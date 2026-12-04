@@ -1,0 +1,374 @@
+package com.simplify.client.test;
+
+import com.simplify.Simplify;
+import com.simplify.SimplifyConfig;
+import com.simplify.client.Stats;
+import com.simplify.client.cull.OcclusionCuller;
+import com.simplify.client.cull.TerrainCuller;
+import com.simplify.client.particle.GpuParticles;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.opengl.GL11;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Automated in-game test, used by CI (.github/workflows/ingame-test.yml).
+ * <p>
+ * Completely inert unless the game is started with {@code -Dsimplify.autotest=true}. It then creates a superflat
+ * test world, builds a scene that exercises every culling feature, captures screenshots plus F3 statistics in
+ * several configurations, writes {@code simplify-autotest.txt} into the game folder and quits.
+ * <p>
+ * Scene, seen from the camera at (0.5, 64, 0.5) looking south (+Z):
+ * <ul>
+ *   <li>stone wall at z=12 (x -6..6): husks, chests and flame particles behind it -> occlusion</li>
+ *   <li>husks and particles in front of the wall -> must stay visible</li>
+ *   <li>60 cows packed into one spot at (24, 20) -> high-density LOD</li>
+ *   <li>armoured husks at ~36 and ~60 blocks -> LOD1 / LOD2</li>
+ *   <li>diamond item stacks at ~61 blocks -> item distance culling</li>
+ *   <li>a cave room under the surface, joined to the surface by a 1x1 shaft -> Relictium's graph reaches it,
+ *   rays can't -> cave culling</li>
+ * </ul>
+ */
+public final class AutoTest {
+    public static final boolean ENABLED = Boolean.getBoolean("simplify.autotest");
+
+    private static final String WORLD = "simplify_autotest";
+    private static final int SURFACE = 64; // superflat below gives grass top at y=63, so you stand at 64
+
+    private enum Phase { MENU, LOADING, SETTLE, CAPTURE, DONE }
+
+    private interface Step {
+        void apply(Minecraft mc);
+    }
+
+    private static final class Capture {
+        final String name;
+        final String description;
+        final Step setup;
+        final int waitTicks;
+
+        Capture(String name, String description, int waitTicks, Step setup) {
+            this.name = name;
+            this.description = description;
+            this.waitTicks = waitTicks;
+            this.setup = setup;
+        }
+    }
+
+    private final List<Capture> captures = new ArrayList<>();
+    private final List<String> report = new ArrayList<>();
+    private Phase phase = Phase.MENU;
+    private int ticks;
+    private int phaseTicks;
+    private int captureIndex = -1;
+    private String pendingScreenshot;
+    private int pendingFrames;
+
+    public static void init() {
+        if (ENABLED) {
+            Simplify.LOG.info("[AutoTest] enabled");
+            MinecraftForge.EVENT_BUS.register(new AutoTest());
+        }
+    }
+
+    private AutoTest() {
+        Step mainView = mc -> tp("0.5 " + SURFACE + " 0.5 0 8");
+        Step sideView = mc -> tp("80 95 30 90 30");
+
+        captures.add(new Capture("01_simplify_off", "Main view, Simplify disabled (baseline)", 100, mc -> {
+            setAll(false, false, false);
+            mainView.apply(mc);
+        }));
+        captures.add(new Capture("02_simplify_on", "Main view, Simplify enabled", 100, mc -> {
+            setAll(true, false, false);
+            mainView.apply(mc);
+        }));
+        captures.add(new Capture("03_cull_boxes", "Main view, cull boxes on (F10)", 60, mc -> setAll(true, false, true)));
+        captures.add(new Capture("04_wireframe", "Main view, wireframe + cull boxes (F9 + F10)", 60, mc -> setAll(true, true, true)));
+        captures.add(new Capture("05_frozen_side_on", "Culling frozen at the main view, camera moved above/east, wireframe + boxes", 100, mc -> {
+            setAll(true, true, true);
+            OcclusionCuller.INSTANCE.setFrozen(true);
+            TerrainCuller.requestRebuild();
+            sideView.apply(mc);
+        }));
+        captures.add(new Capture("06_frozen_side_off", "Same side view, Simplify disabled (compare with 05)", 100, mc -> {
+            setAll(false, true, false);
+            sideView.apply(mc);
+        }));
+        captures.add(new Capture("07_side_normal", "Side view, Simplify on, not frozen, normal rendering", 100, mc -> {
+            OcclusionCuller.INSTANCE.setFrozen(false);
+            setAll(true, false, false);
+            TerrainCuller.requestRebuild();
+            sideView.apply(mc);
+        }));
+        captures.add(new Capture("08_gpu_particles", "Main view, GPU compute particles enabled", 100, mc -> {
+            SimplifyConfig.GPU.computeParticles = true;
+            setAll(true, false, false);
+            mainView.apply(mc);
+        }));
+    }
+
+    private static void setAll(boolean enabled, boolean wireframe, boolean boxes) {
+        SimplifyConfig.enabled = enabled;
+        SimplifyConfig.DEBUG.wireframe = wireframe;
+        SimplifyConfig.DEBUG.cullBoxes = boxes;
+        TerrainCuller.requestRebuild();
+    }
+
+    // ------------------------------------------------------------------ driving
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || phase == Phase.DONE) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        ticks++;
+        phaseTicks++;
+        if (ticks > 20 * 60 * 12) {
+            fail("timed out in phase " + phase);
+            return;
+        }
+        try {
+            switch (phase) {
+                case MENU:
+                    if (mc.currentScreen instanceof GuiMainMenu && phaseTicks > 40) {
+                        mc.getSaveLoader().deleteWorldDirectory(WORLD);
+                        WorldSettings ws = new WorldSettings(12345L, GameType.CREATIVE, false, false, WorldType.FLAT)
+                                .enableCommands()
+                                .setGeneratorOptions("3;minecraft:bedrock,59*minecraft:stone,3*minecraft:dirt,minecraft:grass;1;");
+                        log("Creating test world");
+                        mc.launchIntegratedServer(WORLD, WORLD, ws);
+                        next(Phase.LOADING);
+                    }
+                    break;
+                case LOADING:
+                    if (mc.world != null && mc.player != null && mc.getIntegratedServer() != null && phaseTicks > 40) {
+                        log("World loaded, building scene");
+                        buildScene();
+                        next(Phase.SETTLE);
+                    }
+                    break;
+                case SETTLE:
+                    mc.gameSettings.showDebugInfo = true;
+                    if (phaseTicks == 20) {
+                        tp("0.5 " + SURFACE + " 0.5 0 8");
+                    }
+                    if (phaseTicks % 10 == 0) {
+                        emitParticles();
+                    }
+                    if (phaseTicks > 300) { // let Relictium build chunks (software GL is slow)
+                        next(Phase.CAPTURE);
+                        startCapture(mc, 0);
+                    }
+                    break;
+                case CAPTURE:
+                    mc.gameSettings.showDebugInfo = true;
+                    mc.player.capabilities.isFlying = true;
+                    if (phaseTicks % 10 == 0) {
+                        emitParticles();
+                    }
+                    Capture c = captures.get(captureIndex);
+                    if (pendingScreenshot == null && phaseTicks >= c.waitTicks) {
+                        pendingScreenshot = "simplify_" + c.name + ".png";
+                        pendingFrames = 3; // let a few frames render with the final state
+                    }
+                    break;
+                default:
+                    break;
+            }
+        } catch (Throwable t) {
+            fail("exception: " + t);
+            Simplify.LOG.error("[AutoTest] failure", t);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || pendingScreenshot == null || phase != Phase.CAPTURE) {
+            return;
+        }
+        if (--pendingFrames > 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        Capture c = captures.get(captureIndex);
+        ScreenShotHelper.saveScreenshot(mc.gameDir, pendingScreenshot, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        recordStats(mc, c);
+        pendingScreenshot = null;
+        if (captureIndex + 1 < captures.size()) {
+            startCapture(mc, captureIndex + 1);
+        } else {
+            finish(mc);
+        }
+    }
+
+    private void startCapture(Minecraft mc, int index) {
+        captureIndex = index;
+        phaseTicks = 0;
+        Capture c = captures.get(index);
+        log("Capture " + c.name + ": " + c.description);
+        c.setup.apply(mc);
+    }
+
+    private void next(Phase p) {
+        phase = p;
+        phaseTicks = 0;
+    }
+
+    // ------------------------------------------------------------------ scene
+
+    private void buildScene() {
+        List<String> cmds = new ArrayList<>();
+        cmds.add("gamerule doMobSpawning false");
+        cmds.add("gamerule doDaylightCycle false");
+        cmds.add("gamerule doWeatherCycle false");
+        cmds.add("gamerule sendCommandFeedback false");
+        cmds.add("time set 6000");
+        cmds.add("weather clear 1000000");
+
+        // occlusion wall
+        cmds.add("fill -6 64 12 6 72 12 minecraft:stone");
+        // hidden behind the wall: husks + chests
+        for (int x = -4; x <= 4; x += 2) {
+            cmds.add("summon minecraft:husk " + x + ".5 64 16.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
+            cmds.add("setblock " + x + " 64 18 minecraft:chest");
+        }
+        // visible in front of the wall
+        for (int x = -12; x <= -8; x += 2) {
+            cmds.add("summon minecraft:husk " + x + ".5 64 8.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
+        }
+        cmds.add("setblock 10 64 8 minecraft:chest");
+        // density: 60 cows in one spot
+        for (int i = 0; i < 60; i++) {
+            cmds.add("summon minecraft:cow 24.5 64 20.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
+        }
+        // LOD: armoured husks at ~36 (LOD1) and ~60 (LOD2) blocks
+        String armour = "{NoAI:1b,PersistenceRequired:1b,Silent:1b,ArmorItems:[{},{},{id:\"minecraft:iron_chestplate\",Count:1b},"
+                + "{id:\"minecraft:iron_helmet\",Count:1b}],HandItems:[{id:\"minecraft:iron_sword\",Count:1b},{}]}";
+        for (int i = 0; i < 3; i++) {
+            cmds.add("summon minecraft:husk " + (-20 - i * 2) + ".5 64 30.5 " + armour);
+            cmds.add("summon minecraft:husk " + (-35 - i * 2) + ".5 64 50.5 " + armour);
+        }
+        // far item stacks: beyond itemMaxDistance (48)
+        for (int i = 0; i < 10; i++) {
+            cmds.add("summon minecraft:item " + (6 + i) + ".5 64 60.5 {Item:{id:\"minecraft:diamond\",Count:64b},Age:-32768s,PickupDelay:32767s}");
+        }
+        // cave room under the surface, joined to the surface by a tunnel and a 1x1 shaft
+        cmds.add("fill 30 30 40 45 40 55 minecraft:air");
+        cmds.add("fill 33 31 43 35 33 45 minecraft:glowstone");
+        cmds.add("fill 46 35 47 52 37 49 minecraft:air");
+        cmds.add("fill 51 37 48 51 63 48 minecraft:air");
+
+        runServer(cmds);
+    }
+
+    private void emitParticles() {
+        List<String> cmds = new ArrayList<>();
+        cmds.add("particle flame 0.5 65 16.5 1.5 0.6 0.6 0.005 60 force"); // hidden behind wall
+        cmds.add("particle flame -10 65 7 0.6 0.6 0.6 0.005 30 force");   // visible in front
+        cmds.add("particle flame 24.5 65 20.5 0.3 0.3 0.3 0.005 120 force"); // dense, visible
+        runServer(cmds);
+    }
+
+    private void tp(String args) {
+        List<String> cmds = new ArrayList<>();
+        cmds.add("tp @p " + args);
+        runServer(cmds);
+    }
+
+    private static void runServer(List<String> cmds) {
+        MinecraftServer server = Minecraft.getMinecraft().getIntegratedServer();
+        if (server == null) {
+            return;
+        }
+        server.addScheduledTask(() -> {
+            for (String c : cmds) {
+                try {
+                    server.getCommandManager().executeCommand(server, c);
+                } catch (Throwable t) {
+                    Simplify.LOG.warn("[AutoTest] command failed: {}", c, t);
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ reporting
+
+    private void recordStats(Minecraft mc, Capture c) {
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        OcclusionCuller.KeyedResult sr = occ.sectionResult();
+        report.add("");
+        report.add("== " + c.name + " ==  " + c.description);
+        report.add(String.format("fps=%d  simplify=%s wireframe=%s boxes=%s frozen=%s", Minecraft.getDebugFPS(),
+                SimplifyConfig.enabled, SimplifyConfig.DEBUG.wireframe, SimplifyConfig.DEBUG.cullBoxes, occ.isFrozen()));
+        report.add("vanilla: " + mc.renderGlobal.getDebugInfoRenders() + " | " + mc.renderGlobal.getDebugInfoEntities());
+        report.add(String.format("hooks: shouldRender=%d renderEntityStatic=%d terrain=%d",
+                Stats.sHookShouldRender, Stats.sHookRenderStatic, Stats.sHookTerrain));
+        report.add(String.format("entities: checked=%d culled occl=%d dens=%d dist=%d | LOD1=%d LOD2=%d",
+                Stats.sEntChecked, Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance, Stats.sEntLod1, Stats.sEntLod2));
+        report.add(String.format("block entities: checked=%d culled occl=%d dist=%d",
+                Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
+        report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",
+                occ.lastPassMillis(), occ.lastPassTargets(), occ.lastObjectsHidden()));
+        report.add(String.format("cave culling: skipped %d of %d sections (thread: %d hidden of %d tested)",
+                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
+                sr == null ? 0 : sr.hidden.size(), sr == null ? 0 : sr.tested));
+        report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
+                Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
+        report.add("gpu particles: " + GpuParticles.statusString());
+        report.add("screenshot: screenshots/simplify_" + c.name + ".png");
+    }
+
+    private void finish(Minecraft mc) {
+        phase = Phase.DONE;
+        List<String> out = new ArrayList<>();
+        out.add("Simplify in-game autotest: PASS (all captures taken)");
+        out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
+        out.add("Relictium detected: " + Simplify.relictiumPresent);
+        out.addAll(report);
+        write(mc, out);
+        log("Done, shutting down");
+        mc.shutdown();
+    }
+
+    private void fail(String why) {
+        phase = Phase.DONE;
+        Minecraft mc = Minecraft.getMinecraft();
+        List<String> out = new ArrayList<>();
+        out.add("Simplify in-game autotest: FAIL - " + why);
+        out.addAll(report);
+        write(mc, out);
+        log("FAIL: " + why);
+        mc.shutdown();
+    }
+
+    private static void write(Minecraft mc, List<String> lines) {
+        try {
+            Files.write(new File(mc.gameDir, "simplify-autotest.txt").toPath(), lines, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Simplify.LOG.error("[AutoTest] could not write report", e);
+        }
+        for (String l : lines) {
+            Simplify.LOG.info("[AutoTest] {}", l);
+        }
+    }
+
+    private static void log(String s) {
+        Simplify.LOG.info("[AutoTest] {}", s);
+    }
+}

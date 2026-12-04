@@ -41,7 +41,9 @@ dependencies {
     annotationProcessor 'com.google.code.gson:gson:2.8.9'
 
     // Relictium 1.2.0, compile-only: needed for the cave/terrain culling mixin into its chunk renderer.
-    compileOnly rfg.deobf('maven.modrinth:relictium:1.2.0')
+    // Relictium 1.2.0: compiled against for the cave/terrain culling mixin, and present in the test
+    // client (runObfClient) used by the in-game CI test. Never bundled into the Simplify jar.
+    implementation rfg.deobf('maven.modrinth:relictium:1.2.0')
 
     // Include StripLatestForgeRequirements by default for the dev env, saves everyone a hassle
     runtimeOnly 'com.cleanroommc:strip-latest-forge-requirements:1.0'

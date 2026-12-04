@@ -56,6 +56,7 @@ public final class SimplifyClient {
         ClientRegistry.registerKeyBinding(settingsKey);
         MinecraftForge.EVENT_BUS.register(new SimplifyClient());
         ClassFilter.reload();
+        com.simplify.client.test.AutoTest.init(); // no-op unless -Dsimplify.autotest=true
     }
 
     public static void openSettings(GuiScreen parent) {

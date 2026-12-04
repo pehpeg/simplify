@@ -1,0 +1,80 @@
+name: In-game test
+
+# Launches a real Minecraft 1.12.2 client (Forge + MixinBooter + Relictium + Simplify) on a virtual display with
+# software OpenGL, runs the scripted test in AutoTest.java, and publishes screenshots + statistics to the
+# `test-results` branch and as a workflow artifact.
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ingame-test
+  cancel-in-progress: true
+
+jobs:
+  ingame:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display + software OpenGL
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb x11-xserver-utils mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 \
+            libxxf86vm1 libxrandr2 libxcursor1 libxi6 libxtst6 libopenal1
+          xvfb-run -a -s "-screen 0 1280x720x24" glxinfo -B || true
+
+      - name: Run Minecraft with the scripted test
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: 4.5COMPAT
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+        run: |
+          chmod +x gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient \
+            "-Pextra_jvm_args=-Dsimplify.autotest=true -Dfml.queryResult=confirm" || echo "client exited with $?"
+
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/screenshots results/logs
+          find run -name 'simplify_*.png' -exec cp {} results/screenshots/ \; || true
+          find run -name 'simplify-autotest.txt' -exec cp {} results/ \; || true
+          find run -path '*logs/latest.log' -exec cp {} results/logs/ \; || true
+          find run -path '*crash-reports/*' -name '*.txt' -exec cp {} results/logs/ \; || true
+          ls -R results
+          if [ -f results/simplify-autotest.txt ]; then cat results/simplify-autotest.txt; else echo "NO REPORT"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingame-test-results
+          path: results
+
+      - name: Publish results to the test-results branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd results
+          echo "Commit ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}, run ${GITHUB_RUN_ID}" > RUN.txt
+          git init -q
+          git checkout -q -b test-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "In-game test results for ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" test-results
