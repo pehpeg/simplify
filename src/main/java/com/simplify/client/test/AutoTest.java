@@ -506,6 +506,17 @@ public final class AutoTest {
         cmds.add("fill 46 35 47 52 37 49 minecraft:air");
         cmds.add("fill 51 37 48 51 63 48 minecraft:air");
 
+        // buried caves along the fast-flight path: sealed rooms deep under the ground and inside a stone "mountain"
+        for (int i = 0; i < 5; i++) {
+            int z = -112 + i * 16;
+            cmds.add(String.format("fill %d 36 %d %d 48 %d minecraft:air", -14 + (i % 2) * 6, z, 2 + (i % 2) * 6, z + 10));
+            cmds.add(String.format("fill %d 36 %d %d 38 %d minecraft:glowstone", -10 + (i % 2) * 6, z + 3, -6 + (i % 2) * 6, z + 6));
+        }
+        cmds.add("fill 12 64 -112 28 88 -64 minecraft:stone");
+        cmds.add("fill 16 68 -106 24 80 -94 minecraft:air");
+        cmds.add("fill 16 68 -86 24 80 -70 minecraft:air");
+        cmds.add("fill 18 68 -82 22 70 -76 minecraft:glowstone");
+
         // LOD lineup, facing the lineup camera (-Z): vanilla mobs with layers (armour, held items, saddle, wool)
         String noAi = "NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[180f,0f]";
         cmds.add("summon minecraft:enderman -60.5 64 -34.5 {" + noAi + "}");
@@ -619,8 +630,8 @@ public final class AutoTest {
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",
                 occ.lastPassMillis(), occ.lastPassTargets(), occ.lastObjectsHidden()));
-        report.add(String.format("cave culling: skipped %d of %d in view | %d of %d around hidden | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
-                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(),
+        report.add(String.format("cave culling: skipped %d of %d in view | %d of %d around hidden (%d buried) | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
+                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown(),
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",

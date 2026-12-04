@@ -91,12 +91,14 @@ public final class OcclusionCuller implements Runnable {
      */
     private static final class SectionResult {
         final boolean hidden;
+        final boolean deep; // hidden behind >= buriedDepth solid blocks on every tested line of sight
         final double camX, camY, camZ;   // path start
         final double endX, endY, endZ;   // path end
         final long nanos;
 
-        SectionResult(boolean hidden, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
+        SectionResult(boolean hidden, boolean deep, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
             this.hidden = hidden;
+            this.deep = hidden && deep;
             this.camX = camX;
             this.camY = camY;
             this.camZ = camZ;
@@ -131,7 +133,7 @@ public final class OcclusionCuller implements Runnable {
     private volatile int sectionResultVersion;
     private volatile boolean camInsideOpaqueNow;
     private volatile float lastTerrainMs;
-    private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown, lastOrigins = 1;
+    private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown, sectionsBuriedKnown, lastOrigins = 1;
 
     public int lastOrigins() {
         return lastOrigins;
@@ -316,12 +318,26 @@ public final class OcclusionCuller implements Runnable {
 
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
         double cx = camX, cy = camY, cz = camZ;
-        return r.distanceTo(cx, cy, cz) <= tolerance(mx - cx, my - cy, mz - cz);
+        double dx = mx - cx, dy = my - cy, dz = mz - cz;
+        return r.distanceTo(cx, cy, cz) <= tolerance(r, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
 
-    private static double tolerance(double dx, double dy, double dz) {
-        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        return SimplifyConfig.OCCLUSION.maxCameraDrift * Math.max(1.0, d / 32.0);
+    /**
+     * How far the camera may be from a result's tested path. Ordinary results: a block or so (more when far away).
+     * Buried results: a fraction of the distance. Moving the camera by s shifts a line of sight by only s*k/d at k
+     * blocks from a section d blocks away, so a seal of several blocks right around the section can't open up.
+     */
+    private static double tolerance(SectionResult r, double dist) {
+        SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+        double t = oc.maxCameraDrift * Math.max(1.0, dist / 32.0);
+        if (r.deep && oc.buriedDepth > 0) {
+            t = Math.max(t, dist * oc.buriedDriftRatio);
+        }
+        return t;
+    }
+
+    public int sectionsBuriedKnown() {
+        return sectionsBuriedKnown;
     }
 
     // ------------------------------------------------------------------ publishing (client/render thread)
@@ -517,19 +533,23 @@ public final class OcclusionCuller implements Runnable {
         LongOpenHashSet view = inViewSections;
 
         // Test from several points along the predicted path, so results stay valid while moving in a straight line.
-        // Spacing <= 1.5 blocks; the path is cut short at high speed so it never exceeds maxPredictBlocks.
+        // Spacing <= 1.5 blocks near you; the length follows your speed and render distance (predictBlocks()).
         double vx = velX, vy = velY, vz = velZ;
         double spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
         SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
-        double pathLen = Math.min(spd * oc.predictSeconds, oc.maxPredictBlocks);
-        final int origins = spd < 0.5 || pathLen < 0.5 ? 1 : Math.min(16, (int) Math.ceil(pathLen / 1.5) + 1);
-        final double ex = spd > 1e-6 ? cx + vx / spd * pathLen : cx;
-        final double ey = spd > 1e-6 ? cy + vy / spd * pathLen : cy;
-        final double ez = spd > 1e-6 ? cz + vz / spd * pathLen : cz;
+        // Dense part: the first DENSE blocks, every <= 1.5 blocks, for every section.
+        // Sparse part: the rest, out to predictBlocks(), only for buried sections (spacing grows with their distance).
+        final double pathLen = spd < 0.5 ? 0 : Math.min(spd * oc.predictAheadSeconds, oc.predictBlocks());
+        final double denseLen = Math.min(pathLen, DENSE);
+        final int origins = pathLen < 0.5 ? 1 : Math.min(17, (int) Math.ceil(denseLen / 1.5) + 1);
+        final double ux = spd > 1e-6 ? vx / spd : 0, uy = spd > 1e-6 ? vy / spd : 0, uz = spd > 1e-6 ? vz / spd : 0;
+        final double ex = cx + ux * denseLen, ey = cy + uy * denseLen, ez = cz + uz * denseLen;
+        final int buried = oc.buriedDepth;
+        final double ratio = oc.buriedDriftRatio;
         lastOrigins = origins;
         long[] order = new long[n];
         int queued = 0;
-        int hiddenKnown = 0;
+        int hiddenKnown = 0, buriedKnown = 0;
         java.util.HashSet<Long> live = new java.util.HashSet<>(n * 2);
         for (int i = 0; i < n; i++) {
             long key = secs.keys[i];
@@ -547,9 +567,12 @@ public final class OcclusionCuller implements Runnable {
             } else {
                 if (r.hidden) {
                     hiddenKnown++;
+                    if (r.deep) {
+                        buriedKnown++;
+                    }
                 }
                 double drift = r.distanceTo(cx, cy, cz);
-                double tol = SimplifyConfig.OCCLUSION.maxCameraDrift * Math.max(1.0, dist / 32.0);
+                double tol = tolerance(r, dist);
                 if (drift > tol * 0.5) {
                     urgency = inView ? 1 : 3;
                 } else if (t0 - r.nanos > 2_000_000_000L) {
@@ -569,6 +592,7 @@ public final class OcclusionCuller implements Runnable {
         java.util.Arrays.sort(order, 0, queued);
         sectionsKnown = n;
         sectionsHiddenKnown = hiddenKnown;
+        sectionsBuriedKnown = buriedKnown;
         lastTerrainQueued = queued;
 
         final long deadline = t0 + SimplifyConfig.OCCLUSION.terrainBudgetMs * 1_000_000L;
@@ -584,6 +608,9 @@ public final class OcclusionCuller implements Runnable {
             int k;
             while ((k = next.getAndIncrement()) < total && System.nanoTime() < deadline) {
                 int i = (int) (work[k] & 0xFFFFFF);
+                int[] depth = depthState.get();
+                depth[0] = buried;
+                depth[1] = 0;
                 boolean visible = false;
                 for (int p = 0; p < origins && !visible; p++) {
                     double f = origins == 1 ? 0 : p / (double) (origins - 1);
@@ -591,8 +618,35 @@ public final class OcclusionCuller implements Runnable {
                     visible = isOpaque(w, floor(ox), floor(oy), floor(oz)) // a predicted point inside rock: be safe
                             || isSectionVisible(w, ox, oy, oz, secs.boxes, i * 6);
                 }
+                boolean deep = !visible && buried > 0 && depth[1] == 0;
+                double rx = ex, ry = ey, rz = ez;
+                if (deep && pathLen > denseLen + 0.5 && ratio > 0) {
+                    // Buried: extend along the rest of the path. Spacing <= 2 x the drift a buried result tolerates
+                    // at this distance, so every point between two tested ones is covered.
+                    int o = i * 6;
+                    double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5 - cx, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5 - cy,
+                            mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5 - cz;
+                    double step = Math.max(1.5, Math.sqrt(mx * mx + my * my + mz * mz) * ratio * 1.5);
+                    for (int n2 = 1; n2 <= 24; n2++) {
+                        double along = Math.min(pathLen, denseLen + step * n2);
+                        double ox = cx + ux * along, oy = cy + uy * along, oz = cz + uz * along;
+                        depth[1] = 0;
+                        if (isOpaque(w, floor(ox), floor(oy), floor(oz)) || isSectionVisible(w, ox, oy, oz, secs.boxes, i * 6)
+                                || depth[1] != 0) {
+                            break;
+                        }
+                        rx = ox;
+                        ry = oy;
+                        rz = oz;
+                        if (along >= pathLen) {
+                            break;
+                        }
+                    }
+                }
+                depth[0] = 0;
                 SectionResult old = sectionResults.put(secs.keys[i],
-                        new SectionResult(!visible, cx, cy, cz, origins == 1 ? cx : ex, origins == 1 ? cy : ey, origins == 1 ? cz : ez, now));
+                        new SectionResult(!visible, deep, cx, cy, cz, origins == 1 && rx == ex ? cx : rx, origins == 1 && rx == ex ? cy : ry,
+                                origins == 1 && rx == ex ? cz : rz, now));
                 if (old == null ? !visible : old.hidden == visible) {
                     changed.set(true);
                 }
@@ -711,12 +765,18 @@ public final class OcclusionCuller implements Runnable {
         double qz = Math.max(Math.max(z0 - cz, 0), cz - z1);
         double d2 = qx * qx + qy * qy + qz * qz;
         double min = Math.max(1.0, cfg.terrainMinDistance);
-        if (d2 < min * min || d2 > (double) cfg.terrainRange * cfg.terrainRange) {
+        if (d2 < min * min || d2 > cfg.terrainRangeBlocks() * cfg.terrainRangeBlocks()) {
             return true;
         }
 
         // Cheap first: a few rays at the air just outside each camera-facing side. Most visible sections stop here.
-        if (quickFaces(w, cx, cy, cz, x0, y0, z0, x1, y1, z1)) return true;
+        // (no depth measuring here: these rays may end inside solid blocks; the exact shell test below covers every gap)
+        int[] depth = depthState.get();
+        int need = depth[0];
+        depth[0] = 0;
+        boolean quick = quickFaces(w, cx, cy, cz, x0, y0, z0, x1, y1, z1);
+        depth[0] = need;
+        if (quick) return true;
 
         // Exact: every non-solid block in the one-block shell outside the camera-facing sides.
         if (cx < x0 && shellX(w, cx, cy, cz, x0 - 1, y0, y1, z0, z1)) return true;
@@ -804,11 +864,27 @@ public final class OcclusionCuller implements Runnable {
      * first crosses all the open air above the ground. Hidden results, the expensive ones, get much cheaper.
      */
     private boolean rayClear(WorldClient w, double ox, double oy, double oz, double tx, double ty, double tz) {
-        return walk(w, tx, ty, tz, ox, oy, oz);
+        int[] depth = depthState.get();
+        int need = depth[0];
+        int solid = walk(w, tx, ty, tz, ox, oy, oz, need > 0 ? need : 1);
+        if (solid == 0) {
+            return true;
+        }
+        if (need > 0 && solid < need) {
+            depth[1] = 1; // blocked, but by a thin layer only
+        }
+        return false;
     }
 
-    /** Voxel DDA from (ox,oy,oz) to (tx,ty,tz); neither end voxel is tested. */
-    private boolean walk(WorldClient w, double ox, double oy, double oz, double tx, double ty, double tz) {
+    /** Terrain tests: {required buried depth (0 = don't measure), set to 1 when a blocked ray was too thin}. */
+    private final ThreadLocal<int[]> depthState = ThreadLocal.withInitial(() -> new int[2]);
+    private static final double DENSE = 24;
+
+    /**
+     * Voxel DDA from (ox,oy,oz) to (tx,ty,tz); neither end voxel is tested. Returns how many opaque blocks lie in
+     * between, counting stops at {@code need} (or 48 blocks after the first one).
+     */
+    private int walk(WorldClient w, double ox, double oy, double oz, double tx, double ty, double tz, int need) {
         int x = floor(ox), y = floor(oy), z = floor(oz);
         int ex = floor(tx), ey = floor(ty), ez = floor(tz);
         double dx = tx - ox, dy = ty - oy, dz = tz - oz;
@@ -826,6 +902,7 @@ public final class OcclusionCuller implements Runnable {
         double tMaxZ = stepZ > 0 ? (z + 1 - oz) * tDeltaZ : stepZ < 0 ? (oz - z) * tDeltaZ : Double.POSITIVE_INFINITY;
 
         int steps = Math.abs(ex - x) + Math.abs(ey - y) + Math.abs(ez - z);
+        int solid = 0, firstHit = -1;
         for (int i = 0; i < steps; i++) {
             if (tMaxX < tMaxY) {
                 if (tMaxX < tMaxZ) {
@@ -843,13 +920,21 @@ public final class OcclusionCuller implements Runnable {
                 tMaxZ += tDeltaZ;
             }
             if (x == ex && y == ey && z == ez) {
-                return true;
+                return solid;
             }
             if (isOpaque(w, x, y, z)) {
-                return false;
+                if (++solid >= need) {
+                    return solid;
+                }
+                if (firstHit < 0) {
+                    firstHit = i;
+                }
+            }
+            if (firstHit >= 0 && i - firstHit > 48) {
+                return solid;
             }
         }
-        return true;
+        return solid;
     }
 
     private boolean isOpaque(WorldClient w, int x, int y, int z) {

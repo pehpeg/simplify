@@ -167,7 +167,7 @@ public final class TerrainCuller {
     private static void gatherAll() {
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
         final double cx = occ.camX(), cy = occ.camY(), cz = occ.camZ();
-        final double range = SimplifyConfig.OCCLUSION.terrainRange + 16;
+        final double range = SimplifyConfig.OCCLUSION.terrainRangeBlocks() + 16;
         final double r2 = range * range;
         final LongArrayList keys = new LongArrayList();
         final DoubleArrayList boxes = new DoubleArrayList();

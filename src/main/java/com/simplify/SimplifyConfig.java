@@ -242,9 +242,9 @@ public final class SimplifyConfig {
                 + "blocks, e.g. caves under the surface. Needs Relictium. Turn off if you ever see holes in the world.")
         public boolean cullTerrain = true;
 
-        @Config.Comment("Terrain sections further than this (blocks) are never culled by Simplify.")
-        @Config.RangeInt(min = 16, max = 1024)
-        public int terrainRange = 192;
+        @Config.Comment("Terrain sections further than this (blocks) are never culled by Simplify. 0 = your render distance.")
+        @Config.RangeInt(min = 0, max = 1024)
+        public int terrainMaxDistance = 0;
 
         @Config.Comment("Terrain sections closer than this (blocks) are never culled by Simplify.")
         @Config.RangeDouble(min = 1, max = 128)
@@ -257,12 +257,23 @@ public final class SimplifyConfig {
 
         @Config.Comment({"While moving, terrain is tested from points along your predicted path for this many seconds ahead,",
                 "so results stay valid as you travel (mounts, elytra, horses). Hidden = hidden from the whole path."})
-        @Config.RangeDouble(min = 0, max = 3)
-        public double predictSeconds = 0.6;
+        @Config.RangeDouble(min = 0, max = 5)
+        public double predictAheadSeconds = 1.0;
 
-        @Config.Comment("Longest predicted path (blocks) tested per result. Very fast travel uses a shorter time window instead.")
-        @Config.RangeDouble(min = 0, max = 128)
-        public double maxPredictBlocks = 24;
+        @Config.Comment("Longest predicted path (blocks). 0 = half your render distance (256 blocks at 32 chunks).")
+        @Config.RangeInt(min = 0, max = 1024)
+        public int predictDistance = 0;
+
+        @Config.Comment({"Buried sections: a section hidden behind at least this many solid blocks on every line of sight",
+                "(caves inside the ground or a mountain) stays culled while you move, instead of waiting to be re-tested.",
+                "0 = off."})
+        @Config.RangeInt(min = 0, max = 16)
+        public int buriedDepth = 4;
+
+        @Config.Comment({"How far you may travel before a buried section is re-checked, as a fraction of its distance",
+                "(0.2 = 20 blocks for a section 100 blocks away). It is re-tested continuously anyway."})
+        @Config.RangeDouble(min = 0, max = 1)
+        public double buriedDriftRatio = 0.2;
 
         @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads minus one, at most 4).")
         @Config.RangeInt(min = 0, max = 16)
@@ -273,6 +284,23 @@ public final class SimplifyConfig {
                 + "distance (x1 up to 32 blocks away, x2 at 64, x4 at 128...).")
         @Config.RangeDouble(min = 0.1, max = 16)
         public double maxCameraDrift = 1.0;
+
+        /** Render distance in blocks. */
+        public static double renderBlocks() {
+            try {
+                return net.minecraft.client.Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0;
+            } catch (Throwable t) {
+                return 192;
+            }
+        }
+
+        public double terrainRangeBlocks() {
+            return terrainMaxDistance > 0 ? terrainMaxDistance : renderBlocks() + 16;
+        }
+
+        public double predictBlocks() {
+            return predictDistance > 0 ? predictDistance : Math.max(24, renderBlocks() / 2);
+        }
     }
 
     public static final class TileEntities {
