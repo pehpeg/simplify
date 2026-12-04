@@ -228,10 +228,10 @@ public final class AutoTest {
         captures.add(new Capture("30_moving_mid", "Gliding at 10 blocks/s, stats mid-movement (F3)", 40, mc -> {
             setAll(true, false, true);
         }).moving(glide(80)));
-        captures.add(new Capture("31_moving_end_on", "Glide 40 ticks then stop, Simplify on", 40, mc -> {
+        captures.add(new Capture("31_moving_end_on", "Glide 40 ticks then stop, Simplify on", 70, mc -> {
             setAll(true, false, false);
         }).moving(glide(40)).clean());
-        captures.add(new Capture("32_moving_end_off", "Same glide, Simplify off (must match 31)", 40, mc -> {
+        captures.add(new Capture("32_moving_end_off", "Same glide, Simplify off (must match 31)", 70, mc -> {
             setAll(false, false, false);
         }).moving(glide(40)).clean());
 
@@ -555,7 +555,7 @@ public final class AutoTest {
         out.add(compare(mc, "22_ravine_off", "23_ravine_on"));
         out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
-        out.add(compare(mc, "32_moving_end_off", "31_moving_end_on"));
+        out.add(compare(mc, "32_moving_end_off", "31_moving_end_on", 0.45)); // below the horizon: clouds drift
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
@@ -566,12 +566,18 @@ public final class AutoTest {
 
     /** Pixel comparison of two clean screenshots; culling must not change what's on screen. */
     private static String compare(Minecraft mc, String a, String b) {
+        return compare(mc, a, b, 0.0);
+    }
+
+    /** @param fromRow fraction of the image height to start comparing at (skip the sky). */
+    private static String compare(Minecraft mc, String a, String b, double fromRow) {
         try {
             java.awt.image.BufferedImage ia = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + a + ".png"));
             java.awt.image.BufferedImage ib = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + b + ".png"));
             int w = Math.min(ia.getWidth(), ib.getWidth()), h = Math.min(ia.getHeight(), ib.getHeight());
             long diff = 0;
-            for (int y = 0; y < h; y++) {
+            int y0 = (int) (h * fromRow);
+            for (int y = y0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int p = ia.getRGB(x, y), q = ib.getRGB(x, y);
                     int d = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
@@ -580,7 +586,7 @@ public final class AutoTest {
                     }
                 }
             }
-            double pct = 100.0 * diff / ((double) w * h);
+            double pct = 100.0 * diff / ((double) w * (h - y0));
             return String.format("HOLES CHECK %s vs %s: %.2f%% of pixels differ -> %s", a, b, pct,
                     pct < 1.0 ? "OK" : "FAIL (something visible was culled)");
         } catch (Throwable t) {
