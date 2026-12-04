@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
@@ -44,7 +45,10 @@ import java.util.List;
  * </ul>
  */
 public final class AutoTest {
-    public static final boolean ENABLED = Boolean.getBoolean("simplify.autotest");
+    private static final String MODE = System.getProperty("simplify.autotest", "");
+    public static final boolean ENABLED = "true".equals(MODE) || "natural".equals(MODE);
+    /** -Dsimplify.autotest=natural: a normal generated world instead of the superflat scene. */
+    static final boolean NATURAL = "natural".equals(MODE);
 
     private static final String WORLD = "simplify_autotest";
     private static final int SURFACE = 64; // superflat below gives grass top at y=63, so you stand at 64
@@ -98,6 +102,7 @@ public final class AutoTest {
         boolean hud;   // normal HUD without F3 (to see the FPS counter)
         boolean keepScreen; // don't close the open GUI (to photograph a screen)
         boolean quiet; // no particles: holes checks compare terrain, and particles spawn randomly
+        boolean onFoot; // not flying (so the culler treats the camera as a walking player)
         TickStep perTick; // optional: runs every tick of this capture (e.g. moving the camera)
 
         Capture(String name, String description, int waitTicks, Step setup) {
@@ -114,6 +119,11 @@ public final class AutoTest {
 
         Capture hud() {
             this.hud = true;
+            return this;
+        }
+
+        Capture onFoot() {
+            this.onFoot = true;
             return this;
         }
 
@@ -150,6 +160,10 @@ public final class AutoTest {
     }
 
     private AutoTest() {
+        if (NATURAL) {
+            defineNatural();
+            return;
+        }
         Step mainView = mc -> tp("0.5 " + SURFACE + " 0.5 0 8");
         Step sideView = mc -> tp("80 95 30 90 30");
 
@@ -388,9 +402,15 @@ public final class AutoTest {
                 case MENU:
                     if (mc.currentScreen instanceof GuiMainMenu && phaseTicks > 40) {
                         mc.getSaveLoader().deleteWorldDirectory(WORLD);
-                        WorldSettings ws = new WorldSettings(12345L, GameType.CREATIVE, false, false, WorldType.FLAT)
-                                .enableCommands()
-                                .setGeneratorOptions("3;minecraft:bedrock,59*minecraft:stone,3*minecraft:dirt,minecraft:grass;1;");
+                        WorldSettings ws;
+                        if (NATURAL) {
+                            mc.gameSettings.renderDistanceChunks = NATURAL_RD;
+                            ws = new WorldSettings(NATURAL_SEED, GameType.CREATIVE, true, false, WorldType.DEFAULT).enableCommands();
+                        } else {
+                            ws = new WorldSettings(12345L, GameType.CREATIVE, false, false, WorldType.FLAT)
+                                    .enableCommands()
+                                    .setGeneratorOptions("3;minecraft:bedrock,59*minecraft:stone,3*minecraft:dirt,minecraft:grass;1;");
+                        }
                         log("Creating test world");
                         mc.launchIntegratedServer(WORLD, WORLD, ws);
                         next(Phase.LOADING);
@@ -399,24 +419,35 @@ public final class AutoTest {
                 case LOADING:
                     if (mc.world != null && mc.player != null && mc.getIntegratedServer() != null && phaseTicks > 40) {
                         log("World loaded, moving to the test area");
-                        tp("0.5 " + SURFACE + " 0.5 0 8");
+                        if (NATURAL) {
+                            BlockPos sp = mc.world.getSpawnPoint();
+                            nx = sp.getX();
+                            nz = sp.getZ();
+                            tp(nx + ".5 160 " + nz + ".5 0 15");
+                        } else {
+                            tp("0.5 " + SURFACE + " 0.5 0 8");
+                        }
                         next(Phase.PREPARE);
                     }
                     break;
                 case PREPARE:
                     // commands outside loaded chunks fail ("outside of the world"), so wait for the area to load
-                    if (phaseTicks > 120) {
+                    if (phaseTicks > (NATURAL ? 400 : 120)) {
                         log("Building scene");
-                        buildScene();
+                        if (NATURAL) {
+                            prepareNatural(mc);
+                        } else {
+                            buildScene();
+                        }
                         next(Phase.SETTLE);
                     }
                     break;
                 case SETTLE:
                     mc.gameSettings.showDebugInfo = true;
                     if (phaseTicks == 20) {
-                        tp("0.5 " + SURFACE + " 0.5 0 8");
+                        tp(NATURAL ? surfaceView() : "0.5 " + SURFACE + " 0.5 0 8");
                     }
-                    if (phaseTicks % 10 == 0) {
+                    if (phaseTicks % 10 == 0 && !NATURAL) {
                         emitParticles();
                     }
                     if (phaseTicks > 300) { // let Relictium build chunks (software GL is slow)
@@ -428,9 +459,14 @@ public final class AutoTest {
                     Capture cur = captures.get(captureIndex);
                     mc.gameSettings.showDebugInfo = !cur.clean && !cur.hud;
                     mc.gameSettings.hideGUI = cur.clean;
-                    mc.player.capabilities.isFlying = true;
                     Capture c = captures.get(captureIndex);
-                    if (c.quiet) {
+                    mc.player.capabilities.isFlying = !c.onFoot;
+                    OcclusionCuller occ = OcclusionCuller.INSTANCE;
+                    if (phaseTicks > 2) {
+                        maxQueued = Math.max(maxQueued, occ.lastTerrainQueued() - occ.lastTerrainTested());
+                        minSkipped = Math.min(minSkipped, TerrainCuller.sectionsSkipped);
+                    }
+                    if (c.quiet || NATURAL) {
                         mc.effectRenderer.clearEffects(mc.world);
                     } else if (phaseTicks % 10 == 0) {
                         emitParticles();
@@ -475,6 +511,8 @@ public final class AutoTest {
     private void startCapture(Minecraft mc, int index) {
         captureIndex = index;
         phaseTicks = 0;
+        maxQueued = 0;
+        minSkipped = Integer.MAX_VALUE;
         Capture c = captures.get(index);
         log("Capture " + c.name + ": " + c.description);
         c.setup.apply(mc);
@@ -593,6 +631,12 @@ public final class AutoTest {
         runServer(cmds);
     }
 
+    private void command(String c) {
+        List<String> cmds = new ArrayList<>();
+        cmds.add(c);
+        runServer(cmds);
+    }
+
     private void tp(String args) {
         List<String> cmds = new ArrayList<>();
         cmds.add("tp @p " + args);
@@ -658,6 +702,8 @@ public final class AutoTest {
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
+        report.add(String.format("during this capture: at most %d sections waiting for a re-test, at least %d culled in view, render distance %d",
+                maxQueued, minSkipped == Integer.MAX_VALUE ? -1 : minSkipped, mc.gameSettings.renderDistanceChunks));
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
                 Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
         report.add("gpu particles: " + GpuParticles.statusString());
@@ -667,7 +713,11 @@ public final class AutoTest {
     private void finish(Minecraft mc) {
         phase = Phase.DONE;
         List<String> out = new ArrayList<>();
-        out.add("Simplify in-game autotest: PASS (all captures taken)");
+        out.add("Simplify in-game autotest: PASS (all captures taken)" + (NATURAL ? " [normal world, seed " + NATURAL_SEED + "]" : ""));
+        if (NATURAL) {
+            finishNatural(mc, out);
+            return;
+        }
         out.add(compare(mc, "22_ravine_off", "23_ravine_on"));
         out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
@@ -714,6 +764,195 @@ public final class AutoTest {
         } catch (Throwable t) {
             return "HOLES CHECK " + a + " vs " + b + ": could not compare (" + t + ")";
         }
+    }
+
+    // ------------------------------------------------------------------ normal-world run
+
+    private static final long NATURAL_SEED = 8091867987493326313L;
+    private static final int NATURAL_RD = 12;
+    private int nx, nz;            // spawn column
+    private double flyY = 120;     // above everything along the flight line
+    private int[] cave;            // a spot inside a cave, or null
+    private int maxQueued;
+    private int minSkipped;
+
+    private int ground(Minecraft mc, double x, double z) {
+        return mc.world.getHeight((int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    private String surfaceView() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return String.format(java.util.Locale.ROOT, "%d.5 %d %d.5 0 12", nx, ground(mc, nx + 0.5, nz + 0.5), nz);
+    }
+
+    /** Walk along +X at 8 blocks/s (a horse is faster) following the ground, jumping every 12 ticks, then stop. */
+    private TickStep walkN(int ticks) {
+        return (mc, t) -> {
+            int k = Math.min(t, ticks);
+            double x = nx - 40 + k * 0.4;
+            double h = 0;
+            if (t < ticks) {
+                double q = (k % 12 - 6) / 6.0;
+                h = 1.25 * (1 - q * q);
+            }
+            tp(String.format(java.util.Locale.ROOT, "%.2f %.3f %d.5 90 10", x, ground(mc, x, nz + 0.5) + h, nz));
+        };
+    }
+
+    private TickStep jumpsN() {
+        return (mc, t) -> {
+            double h = 0;
+            if (t < 36) {
+                double q = (t % 12 - 6) / 6.0;
+                h = 1.25 * (1 - q * q);
+            }
+            tp(String.format(java.util.Locale.ROOT, "%d.5 %.3f %d.5 0 12", nx, ground(mc, nx + 0.5, nz + 0.5) + h, nz));
+        };
+    }
+
+    /** Fly along +X over the terrain at perTick blocks/tick from nx-80. */
+    private TickStep flyN(double perTick, int ticks) {
+        return (mc, t) -> {
+            int k = Math.min(t, ticks);
+            tp(String.format(java.util.Locale.ROOT, "%.2f %.1f %d.5 90 25", nx - 80 + k * perTick, flyY, nz));
+        };
+    }
+
+    private Step caveView(float yaw) {
+        return mc -> {
+            if (cave != null) {
+                tp(String.format(java.util.Locale.ROOT, "%d.5 %d %d.5 %.0f 5", cave[0], cave[1], cave[2], yaw));
+            }
+        };
+    }
+
+    private void defineNatural() {
+        Step surface = mc -> tp(surfaceView());
+        captures.add(new Capture("N01_surface_off", "Spawn, looking north, Simplify off", 100, mc -> {
+            setAll(false, false, false);
+            surface.apply(mc);
+        }).clean());
+        captures.add(new Capture("N02_surface_on", "Same view, Simplify on (must match N01)", 100, mc -> {
+            setAll(true, false, false);
+            surface.apply(mc);
+        }).clean());
+        captures.add(new Capture("N03_surface_stats", "Same view, F3 + cull boxes", 40, mc -> setAll(true, false, true)));
+
+        captures.add(new Capture("N04_walk_mid", "Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk", 60,
+                mc -> setAll(true, false, true)).moving(walkN(100)).onFoot());
+        captures.add(new Capture("N05_walk_end_on", "Walk 100 ticks then stop, screenshot right after, Simplify on", 104,
+                mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean());
+        captures.add(new Capture("N06_walk_end_off", "Same walk, Simplify off (must match N05)", 104,
+                mc -> setAll(false, false, false)).moving(walkN(100)).onFoot().clean());
+
+        captures.add(new Capture("N07_still", "Standing still at spawn", 100, mc -> {
+            setAll(true, false, false);
+            surface.apply(mc);
+        }).onFoot());
+        captures.add(new Capture("N08_after_jumps", "Three jumps at spawn, stats 0.4 s after landing", 44,
+                mc -> setAll(true, false, false)).moving(jumpsN()).onFoot());
+
+        captures.add(new Capture("N09_fly_warmup", "Flight path once, so both compared flights see generated chunks", 100,
+                mc -> setAll(true, false, false)).moving(flyN(2, 80)));
+        captures.add(new Capture("N10_fly40_mid", "Flying east at 40 blocks/s, stats mid-flight", 40,
+                mc -> setAll(true, false, true)).moving(flyN(2, 80)));
+        captures.add(new Capture("N11_fly80_mid", "Flying east at 80 blocks/s, stats mid-flight", 25,
+                mc -> setAll(true, false, true)).moving(flyN(4, 40)));
+        captures.add(new Capture("N12_fly80_end_on", "80 blocks/s for 40 ticks, screenshot right after stopping, Simplify on", 44,
+                mc -> setAll(true, false, false)).moving(flyN(4, 40)).clean());
+        captures.add(new Capture("N13_fly80_end_off", "Same flight, Simplify off (must match N12)", 44,
+                mc -> setAll(false, false, false)).moving(flyN(4, 40)).clean());
+
+        captures.add(new Capture("N14_cave_off", "Inside a cave, Simplify off", 120, mc -> {
+            setAll(false, false, false);
+            caveView(0).apply(mc);
+        }).clean());
+        captures.add(new Capture("N15_cave_on", "Same cave view, Simplify on (must match N14)", 120, mc -> {
+            setAll(true, false, false);
+            caveView(0).apply(mc);
+        }).clean());
+        captures.add(new Capture("N16_cave_stats", "Same cave view, F3 + cull boxes + wireframe", 40, mc -> setAll(true, true, true)));
+        captures.add(new Capture("N17_cave_turn", "Turning around in the cave (2 s), stats at the end", 44, mc -> setAll(true, false, true))
+                .moving((mc, t) -> {
+                    if (cave != null) {
+                        tp(String.format(java.util.Locale.ROOT, "%d.5 %d %d.5 %.1f 5", cave[0], cave[1], cave[2], Math.min(t, 40) * 9.0));
+                    }
+                }));
+        captures.add(new Capture("N18_cave_back_off", "Cave, looking the other way, Simplify off", 80, mc -> {
+            setAll(false, false, false);
+            caveView(180).apply(mc);
+        }).clean());
+        captures.add(new Capture("N19_cave_back_on", "Same, Simplify on (must match N18)", 80, mc -> {
+            setAll(true, false, false);
+            caveView(180).apply(mc);
+        }).clean());
+    }
+
+    private void prepareNatural(Minecraft mc) {
+        for (String c : new String[]{"gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
+                "gamerule sendCommandFeedback false", "gamerule randomTickSpeed 0", "time set 6000", "weather clear 1000000",
+                "kill @e[type=!player]"}) {
+            command(c);
+        }
+        int top = 0;
+        for (int x = nx - 90; x <= nx + 90; x += 2) {
+            for (int dz = -12; dz <= 12; dz += 4) {
+                top = Math.max(top, ground(mc, x, nz + dz));
+            }
+        }
+        flyY = Math.min(200, top + 14);
+        // a roomy spot in a cave: floor below, 2 blocks of air, well under the surface, most air around it
+        int best = 0;
+        for (int x = nx - 64; x <= nx + 64; x += 2) {
+            for (int z = nz - 64; z <= nz + 64; z += 2) {
+                int surf = ground(mc, x, z);
+                for (int y = 12; y < surf - 14; y++) {
+                    if (!air(mc, x, y, z) || !air(mc, x, y + 1, z) || air(mc, x, y - 1, z)) {
+                        continue;
+                    }
+                    int score = 0;
+                    for (int a = -4; a <= 4; a += 2) {
+                        for (int b = 0; b <= 4; b += 2) {
+                            for (int c = -4; c <= 4; c += 2) {
+                                if (air(mc, x + a, y + b, z + c)) {
+                                    score++;
+                                }
+                            }
+                        }
+                    }
+                    if (score > best) {
+                        best = score;
+                        cave = new int[]{x, y, z};
+                    }
+                }
+            }
+        }
+        log("Natural world: spawn " + nx + "," + nz + ", flight height " + flyY
+                + (cave == null ? ", no cave found" : ", cave at " + cave[0] + "," + cave[1] + "," + cave[2] + " (score " + best + ")"));
+        report.add("natural world: spawn " + nx + "," + nz + ", flight height " + flyY
+                + (cave == null ? ", NO CAVE FOUND" : ", cave spot " + cave[0] + " " + cave[1] + " " + cave[2]));
+    }
+
+    private static boolean air(Minecraft mc, int x, int y, int z) {
+        return mc.world.isAirBlock(new BlockPos(x, y, z));
+    }
+
+    private void finishNatural(Minecraft mc, List<String> out) {
+        out.add(compare(mc, "N01_surface_off", "N02_surface_on"));
+        out.add(compare(mc, "N06_walk_end_off", "N05_walk_end_on", 0.3));
+        out.add(compare(mc, "N13_fly80_end_off", "N12_fly80_end_on", 0.3));
+        out.add(compare(mc, "N14_cave_off", "N15_cave_on"));
+        out.add(compare(mc, "N18_cave_back_off", "N19_cave_back_on"));
+        Integer still = skippedAt.get("N07_still"), jumped = skippedAt.get("N08_after_jumps");
+        if (still != null && jumped != null) {
+            out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,
+                    jumped >= still * 0.8 ? "OK" : "FAIL"));
+        }
+        out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
+        out.addAll(report);
+        write(mc, out);
+        log("Done, shutting down");
+        mc.shutdown();
     }
 
     private void fail(String why) {
