@@ -447,8 +447,8 @@ public final class SimplifyClient {
             } else if (!Simplify.relictiumPresent || Stats.sHookTerrain == 0 && TerrainCuller.sectionsConsidered == 0) {
                 out.add("Cave culling: \u00a77waiting for Relictium chunk renderer\u00a7r");
             } else {
-                out.add(String.format("Cave culling: %d/%d sections in view hidden \u00a77(%d of %d around you, %d buried)\u00a7r",
-                        TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
+                out.add(String.format("Cave culling: %d/%d sections in view hidden, %d waiting for a re-check \u00a77(%d of %d around you, %d buried)\u00a7r",
+                        TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, TerrainCuller.sectionsWaiting,
                         occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown()));
                 out.add(String.format("Terrain thread: %d re-tested in %.1f ms on %d thread%s, %d still queued | %.1f blocks/s, %d path points",
                         occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(),

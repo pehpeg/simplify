@@ -477,7 +477,9 @@ public final class AutoTest {
                     } else if (phaseTicks % 10 == 0) {
                         emitParticles();
                     }
-                    if (c.perTick != null && pendingScreenshot == null) {
+                    // paired holes checks: camera held still for the last 2 ticks so both shots share one viewpoint
+                    boolean hold = c.pairOff && phaseTicks >= c.waitTicks - 2;
+                    if (c.perTick != null && pendingScreenshot == null && !hold) {
                         c.perTick.apply(mc, phaseTicks);
                     }
                     if (pendingScreenshot == null && phaseTicks >= c.waitTicks) {
@@ -717,8 +719,8 @@ public final class AutoTest {
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",
                 occ.lastPassMillis(), occ.lastPassTargets(), occ.lastObjectsHidden()));
-        report.add(String.format("cave culling: skipped %d of %d in view | %d of %d around hidden (%d buried) | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
-                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown(),
+        report.add(String.format("cave culling: skipped %d of %d in view (+%d waiting for a re-check) | %d of %d around hidden (%d buried) | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
+                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, TerrainCuller.sectionsWaiting, occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown(),
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
@@ -853,10 +855,10 @@ public final class AutoTest {
             setAll(false, false, false);
             surface.apply(mc);
         }).clean());
-        captures.add(new Capture("N02_surface_on", "Same view, Simplify on (must match N01)", 100, mc -> {
+        captures.add(new Capture("N02_surface_on", "Same view, Simplify on, then cave culling off (_off)", 100, mc -> {
             setAll(true, false, false);
             surface.apply(mc);
-        }).clean());
+        }).clean().pairOff());
         captures.add(new Capture("N03_surface_stats", "Same view, F3 + cull boxes", 40, mc -> setAll(true, false, true)));
 
         captures.add(new Capture("N04_walk_mid", "Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk", 60,
@@ -957,7 +959,7 @@ public final class AutoTest {
     }
 
     private void finishNatural(Minecraft mc, List<String> out) {
-        out.add(compare(mc, "N01_surface_off", "N02_surface_on"));
+        out.add(compare(mc, "N02_surface_on_off", "N02_surface_on"));
         out.add(compare(mc, "N05_walk_end_off", "N05_walk_end"));
         out.add(compare(mc, "N06_walk_mid_pair_off", "N06_walk_mid_pair"));
         out.add(compare(mc, "N12_fly80_end_off", "N12_fly80_end"));

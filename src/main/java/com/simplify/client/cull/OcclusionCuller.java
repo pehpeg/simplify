@@ -317,6 +317,12 @@ public final class OcclusionCuller implements Runnable {
         return driftOk(r, mx, my, mz);
     }
 
+    /** Last test said hidden (whether or not the camera has moved away since). */
+    public boolean hasHiddenResult(long key) {
+        SectionResult r = sectionResults.get(key);
+        return r != null && r.hidden;
+    }
+
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
         double cx = camX, cy = camY, cz = camZ;
         double dx = mx - cx, dy = my - cy, dz = mz - cz;

@@ -50,6 +50,9 @@ public final class TerrainCuller {
     private static int lastCheckedVersion = -1;
 
     public static int sectionsConsidered, sectionsSkipped;
+    /** In view, last tested hidden, but the camera has since moved too far: drawn until re-tested. */
+    public static int sectionsWaiting;
+    private static int curWaiting;
 
     public static boolean isActive() {
         return SimplifyConfig.enabled && SimplifyConfig.OCCLUSION.enabled && SimplifyConfig.OCCLUSION.cullTerrain;
@@ -96,6 +99,7 @@ public final class TerrainCuller {
             curCenters.clear();
             curSkipped.clear();
             curSkippedBoxes.clear();
+            curWaiting = 0;
         }
         if (!isActive()) {
             return false;
@@ -111,6 +115,9 @@ public final class TerrainCuller {
             exactBounds(originX, originY, originZ, x1, y1, z1, x2, y2, z2, curSkippedBoxes);
             return true;
         }
+        if (OcclusionCuller.INSTANCE.hasHiddenResult(key)) {
+            curWaiting++;
+        }
         return false;
     }
 
@@ -124,6 +131,7 @@ public final class TerrainCuller {
             lastSkippedBoxes = curSkippedBoxes.toDoubleArray();
             sectionsConsidered = lastKeys.length;
             sectionsSkipped = lastSkipped.size();
+            sectionsWaiting = curWaiting;
             OcclusionCuller.INSTANCE.publishInView(new LongOpenHashSet(lastKeys));
         }
 
