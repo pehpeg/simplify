@@ -398,6 +398,7 @@ public final class AutoTest {
             mc.gameSettings.pauseOnLostFocus = false;
             mc.gameSettings.fancyGraphics = true;
             mc.gameSettings.clouds = 0; // drifting clouds would show up in the pixel comparison
+            mc.gameSettings.viewBobbing = false; // walking captures: bobbing would shift the camera between paired shots
             SimplifyConfig.MISC.unfocusedFps = 0;
             SimplifyConfig.MISC.minimizedFps = 0;
             boolean keep = phase == Phase.CAPTURE && captures.get(captureIndex).keepScreen;
