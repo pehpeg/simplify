@@ -83,6 +83,7 @@ public final class AutoTest {
         boolean clean; // no F3 / HUD, for side-by-side pictures
         boolean hud;   // normal HUD without F3 (to see the FPS counter)
         boolean keepScreen; // don't close the open GUI (to photograph a screen)
+        boolean quiet; // no particles: holes checks compare terrain, and particles spawn randomly
         TickStep perTick; // optional: runs every tick of this capture (e.g. moving the camera)
 
         Capture(String name, String description, int waitTicks, Step setup) {
@@ -99,6 +100,11 @@ public final class AutoTest {
 
         Capture hud() {
             this.hud = true;
+            return this;
+        }
+
+        Capture quiet() {
+            this.quiet = true;
             return this;
         }
 
@@ -250,10 +256,10 @@ public final class AutoTest {
         }).moving(glide(80)));
         captures.add(new Capture("31_moving_end_on", "Glide 40 ticks then stop, Simplify on", 70, mc -> {
             setAll(true, false, false);
-        }).moving(glide(40)).clean());
+        }).moving(glide(40)).clean().quiet());
         captures.add(new Capture("32_moving_end_off", "Same glide, Simplify off (must match 31)", 70, mc -> {
             setAll(false, false, false);
-        }).moving(glide(40)).clean());
+        }).moving(glide(40)).clean().quiet());
 
         // Blacklist: forced LOD3 lineup, then neverLod = EntityZombie (husks are a subclass) -> husks back to full detail.
         captures.add(new Capture("33_lineup_lod3_before_blacklist", "Lineup forced to LOD3", 60, mc -> {
@@ -282,10 +288,10 @@ public final class AutoTest {
         }).moving(fly(-120, 4, 60)));
         captures.add(new Capture("38_fly80_end_on", "80 blocks/s for 30 ticks, screenshot 3 ticks after stopping, Simplify on", 33, mc -> {
             setAll(true, false, false);
-        }).moving(fly(-120, 4, 30)).clean());
+        }).moving(fly(-120, 4, 30)).clean().quiet());
         captures.add(new Capture("39_fly80_end_off", "Same flight, Simplify off (must match 38)", 33, mc -> {
             setAll(false, false, false);
-        }).moving(fly(-120, 4, 30)).clean());
+        }).moving(fly(-120, 4, 30)).clean().quiet());
 
         // FPS counter: dragged to a custom spot at 3x, and the editor screen itself.
         captures.add(new Capture("40_fps_custom", "FPS counter at a custom position (60%, 75%), size 3x", 40, mc -> {
@@ -400,10 +406,12 @@ public final class AutoTest {
                     mc.gameSettings.showDebugInfo = !cur.clean && !cur.hud;
                     mc.gameSettings.hideGUI = cur.clean;
                     mc.player.capabilities.isFlying = true;
-                    if (phaseTicks % 10 == 0) {
+                    Capture c = captures.get(captureIndex);
+                    if (c.quiet) {
+                        mc.effectRenderer.clearEffects(mc.world);
+                    } else if (phaseTicks % 10 == 0) {
                         emitParticles();
                     }
-                    Capture c = captures.get(captureIndex);
                     if (c.perTick != null && pendingScreenshot == null) {
                         c.perTick.apply(mc, phaseTicks);
                     }
