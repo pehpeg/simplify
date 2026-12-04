@@ -41,6 +41,8 @@ public final class SimplifyClient {
     private static KeyBinding cullBoxesKey;
     private static KeyBinding freezeKey;
     private static String lastLeafState = "";
+    private static int chunksThisSecond, chunksPerSecond;
+    private static long chunkSecond;
     private static KeyBinding settingsKey;
 
     public static void init() {
@@ -168,6 +170,27 @@ public final class SimplifyClient {
     }
 
     @SubscribeEvent
+    public void onChunkLoad(net.minecraftforge.event.world.ChunkEvent.Load event) {
+        if (event.getWorld().isRemote) {
+            chunksThisSecond++;
+        }
+    }
+
+    public static int chunksPerSecond() {
+        updateChunkRate();
+        return chunksPerSecond;
+    }
+
+    private static void updateChunkRate() {
+        long now = System.currentTimeMillis();
+        if (now - chunkSecond >= 1000) {
+            chunksPerSecond = chunksThisSecond;
+            chunksThisSecond = 0;
+            chunkSecond = now;
+        }
+    }
+
+    @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.getWorld().isRemote) {
             OcclusionCuller.INSTANCE.reset();
@@ -289,6 +312,23 @@ public final class SimplifyClient {
         if (d.f3ShowTileEntities) {
             out.add(String.format("Block entities: %d checked, %d drawn §7|§r culled §c%d occl§r §9%d dist",
                     Stats.sTeChecked, Stats.sTeChecked - Stats.teCulled(), Stats.sTeOccluded, Stats.sTeDistance));
+        }
+
+        updateChunkRate();
+        net.minecraft.server.integrated.IntegratedServer server = mc.getIntegratedServer();
+        if (server != null) {
+            long sum = 0;
+            for (long t : server.tickTimeArray) {
+                sum += t;
+            }
+            double mspt = sum / (double) server.tickTimeArray.length / 1.0e6;
+            int missing = com.simplify.client.chunk.ChunkPriority.lastMissing;
+            String hint = missing > 0 && mspt > 45 ? "  §c(world generation is the bottleneck, not rendering)§r"
+                    : missing > 0 ? "  §e(generating)§r" : "";
+            out.add(String.format("Chunks: +%d/s received | server %.1f ms/tick (%.1f TPS) | %d waiting to generate%s",
+                    chunksPerSecond, mspt, Math.min(20.0, 1000.0 / Math.max(mspt, 1e-3)), missing, hint));
+        } else {
+            out.add(String.format("Chunks: +%d/s received (multiplayer: generation speed is up to the server)", chunksPerSecond));
         }
 
         if (d.f3ShowOcclusion && SimplifyConfig.OCCLUSION.enabled) {

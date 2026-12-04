@@ -1,0 +1,79 @@
+package com.simplify.client.chunk;
+
+import com.simplify.SimplifyConfig;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.server.management.PlayerChunkMapEntry;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.WorldServer;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Orders the integrated server's chunk queues so that chunks ahead of the player (movement direction when moving
+ * fast, otherwise view direction) are generated and sent first. Runs on the server thread.
+ */
+public final class ChunkPriority {
+    /** Size of the "chunks still to generate/load" queue at the last sort, for F3. Written by the server thread. */
+    public static volatile int lastMissing;
+
+    public static boolean isActive(WorldServer world) {
+        return SimplifyConfig.enabled && world != null && world.getMinecraftServer() != null
+                && !world.getMinecraftServer().isDedicatedServer();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> Comparator<? super T> comparatorFor(WorldServer world, List<T> list, Comparator<? super T> vanilla) {
+        if (!isActive(world) || !SimplifyConfig.CHUNKS.prioritizeAhead || list.isEmpty()
+                || !(list.get(0) instanceof PlayerChunkMapEntry) || world.playerEntities.isEmpty()) {
+            return vanilla;
+        }
+        final List<EntityPlayer> players = world.playerEntities;
+        final double weight = SimplifyConfig.CHUNKS.aheadWeight;
+        // Precompute each player's position and preferred direction once per sort.
+        final int n = players.size();
+        final double[] px = new double[n], pz = new double[n], dx = new double[n], dz = new double[n];
+        for (int i = 0; i < n; i++) {
+            EntityPlayer p = players.get(i);
+            px[i] = p.posX;
+            pz[i] = p.posZ;
+            double mx = p.posX - p.prevPosX, mz = p.posZ - p.prevPosZ;
+            double speed = Math.sqrt(mx * mx + mz * mz);
+            if (speed > 0.3) { // flying/running: where you're going matters most
+                dx[i] = mx / speed;
+                dz[i] = mz / speed;
+            } else {
+                Vec3d look = p.getLookVec();
+                double l = Math.sqrt(look.x * look.x + look.z * look.z);
+                dx[i] = l > 1e-4 ? look.x / l : 0;
+                dz[i] = l > 1e-4 ? look.z / l : 0;
+            }
+        }
+        return (Comparator<? super T>) (Comparator<PlayerChunkMapEntry>) (a, b) -> Double.compare(score(a, px, pz, dx, dz, weight),
+                score(b, px, pz, dx, dz, weight));
+    }
+
+    /** Distance, stretched for chunks behind the player (up to (1 + weight) times further). Nearby chunks are unweighted. */
+    private static double score(PlayerChunkMapEntry e, double[] px, double[] pz, double[] dx, double[] dz, double weight) {
+        ChunkPos c = e.getPos();
+        double cx = (c.x << 4) + 8, cz = (c.z << 4) + 8;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < px.length; i++) {
+            double ox = cx - px[i], oz = cz - pz[i];
+            double dist = Math.sqrt(ox * ox + oz * oz);
+            double s = dist;
+            if (dist > 40) {
+                double cos = (ox * dx[i] + oz * dz[i]) / dist;
+                s = dist * (1 + weight * (1 - cos) * 0.5);
+            }
+            if (s < best) {
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    private ChunkPriority() {
+    }
+}

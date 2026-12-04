@@ -41,6 +41,10 @@ public final class SimplifyConfig {
     @Config.Comment("Leaf culling: skip leaf faces hidden inside tree canopies (only matters with fancy leaves).")
     public static final Leaves LEAVES = new Leaves();
 
+    @Config.Name("chunks")
+    @Config.Comment("Singleplayer chunk loading (the built-in server). Has no effect on multiplayer servers.")
+    public static final Chunks CHUNKS = new Chunks();
+
     @Config.Name("hud")
     @Config.Comment("On-screen FPS counter.")
     public static final Hud HUD = new Hud();
@@ -381,6 +385,26 @@ public final class SimplifyConfig {
     }
 
     public enum LeafMode { OFF, SMART, HOLLOW }
+
+    public static final class Chunks {
+        @Config.Comment("Generate and send chunks in front of you (movement direction when moving fast, otherwise where you look) "
+                + "before chunks behind you. New terrain appears sooner where you're heading.")
+        public boolean prioritizeAhead = true;
+
+        @Config.Comment("How strongly chunks behind you are pushed back in the queue: a chunk directly behind counts as (1 + this) "
+                + "times further away. 0 = plain distance like vanilla.")
+        @Config.RangeDouble(min = 0, max = 10)
+        public double aheadWeight = 2.0;
+
+        @Config.Comment("Milliseconds per server tick the built-in server may spend generating/loading chunks. Vanilla: 50. "
+                + "Higher = terrain arrives faster, but mobs/machines lag more while new terrain is being generated.")
+        @Config.RangeInt(min = 5, max = 500)
+        public int generationBudgetMs = 50;
+
+        @Config.Comment("Maximum new chunks generated/loaded per server tick. Vanilla: 49.")
+        @Config.RangeInt(min = 1, max = 1000)
+        public int maxChunksPerTick = 49;
+    }
 
     public static final class Hud {
         @Config.Comment("Show a large FPS counter on screen.")

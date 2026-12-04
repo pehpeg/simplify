@@ -197,6 +197,15 @@ public final class AutoTest {
             tp("-99.5 49 70.5 -90 0");
         }).clean());
 
+        // Chunk loading: jump 3000 blocks into ungenerated terrain and watch the pipeline.
+        captures.add(new Capture("28_new_terrain", "Teleported 3000 blocks into new terrain, 3 s later", 60, mc -> {
+            setAll(true, false, false);
+            tp("3000.5 70 0.5 0 10");
+        }));
+        captures.add(new Capture("29_new_terrain_later", "Same spot, 8 s later", 160, mc -> {
+            setAll(true, false, false);
+        }));
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
@@ -483,6 +492,18 @@ public final class AutoTest {
                 com.simplify.client.cull.EntityCuller.cut(2), com.simplify.client.cull.EntityCuller.cut(3),
                 com.simplify.client.particle.ParticleCuller.adaptiveCount(), com.simplify.client.particle.ParticleCuller.adaptiveFactor(),
                 com.simplify.client.particle.ParticleCuller.adaptiveNearCut(), Stats.sPartAdaptive));
+        net.minecraft.server.integrated.IntegratedServer srv = mc.getIntegratedServer();
+        double mspt = 0;
+        if (srv != null) {
+            long sum = 0;
+            for (long t : srv.tickTimeArray) {
+                sum += t;
+            }
+            mspt = sum / (double) srv.tickTimeArray.length / 1.0e6;
+        }
+        report.add(String.format("chunks: +%d/s received, server %.1f ms/tick, %d waiting to generate, client chunks: %s",
+                com.simplify.client.SimplifyClient.chunksPerSecond(), mspt, com.simplify.client.chunk.ChunkPriority.lastMissing,
+                mc.world.getChunkProvider().makeString()));
         report.add(String.format("block entities: checked=%d culled occl=%d dist=%d",
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",
