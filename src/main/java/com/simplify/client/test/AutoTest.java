@@ -148,6 +148,26 @@ public final class AutoTest {
             tp("-52.5 66 -104.5 0 2");
         }));
 
+        // Adaptive LOD: 200 mobs 6-18 blocks away plus a particle flood, adaptive on vs off.
+        Step crowdView = mc -> tp("60.5 64 -52.5 0 15");
+        captures.add(new Capture("19_crowd_adaptive", "200 close mobs + particle flood, adaptive LOD on, cull boxes", 120, mc -> {
+            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.SMART;
+            SimplifyConfig.ENTITIES.adaptiveLod = true;
+            SimplifyConfig.PARTICLES.adaptiveBudget = 1500;
+            setAll(true, false, true);
+            crowdView.apply(mc);
+        }));
+        captures.add(new Capture("20_crowd_adaptive_clean", "Same, without F3/boxes (how it looks)", 60, mc -> {
+            setAll(true, false, false);
+            crowdView.apply(mc);
+        }).clean());
+        captures.add(new Capture("21_crowd_no_adaptive", "Same scene, adaptive LOD off (compare)", 120, mc -> {
+            SimplifyConfig.ENTITIES.adaptiveLod = false;
+            SimplifyConfig.PARTICLES.adaptiveBudget = 0;
+            setAll(true, false, true);
+            crowdView.apply(mc);
+        }));
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
@@ -349,16 +369,30 @@ public final class AutoTest {
         cmds.add("summon minecraft:pig -46.5 64 -34.5 {" + noAi + ",Saddle:1b}");
         cmds.add("summon minecraft:spider -44.5 64 -34.5 {" + noAi + "}");
 
+        // adaptive LOD crowd: 200 husks 6-18 blocks in front of the crowd camera
+        for (int x = 52; x <= 68; x += 2) {
+            for (int z = -46; z <= -34; z += 2) {
+                for (int k = 0; k < 3 && cmdsCount(cmds) < 100000; k++) {
+                    cmds.add("summon minecraft:husk " + x + ".5 64 " + z + ".5 {NoAI:1b,PersistenceRequired:1b,Silent:1b}");
+                }
+            }
+        }
+
         // leaf culling test block (oak leaves that never decay)
         cmds.add("fill -70 64 -24 -64 70 -18 minecraft:leaves 4");
 
         runServer(cmds);
     }
 
+    private static int cmdsCount(List<String> c) {
+        return c.size();
+    }
+
     private void emitParticles() {
         List<String> cmds = new ArrayList<>();
         cmds.add("particle flame 0.5 65 16.5 1.5 0.6 0.6 0.005 60 force"); // hidden behind wall
         cmds.add("particle flame -10 65 7 0.6 0.6 0.6 0.005 30 force");   // visible in front
+        cmds.add("particle flame 60.5 66 -40 4 1.5 4 0.01 700 force");      // flood at the crowd
         cmds.add("particle flame 24.5 65 20.5 0.3 0.3 0.3 0.005 120 force"); // dense, visible
         runServer(cmds);
     }
@@ -403,6 +437,11 @@ public final class AutoTest {
         report.add(String.format("entities: checked=%d culled occl=%d dens=%d dist=%d | LOD1=%d LOD2=%d LOD3=%d impostorsDrawn=%d looks=%d",
                 Stats.sEntChecked, Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance, Stats.sEntLod1, Stats.sEntLod2,
                 Stats.sEntLod3, Stats.sEntImpostorsDrawn, com.simplify.client.lod.ImpostorManager.count()));
+        report.add(String.format("adaptive: mobs on screen=%d cut1=%.1f cut2=%.1f cut3=%.1f | particles on screen=%d factor=%d nearCut=%.1f thinned=%d",
+                com.simplify.client.cull.EntityCuller.adaptiveCount(), com.simplify.client.cull.EntityCuller.cut(1),
+                com.simplify.client.cull.EntityCuller.cut(2), com.simplify.client.cull.EntityCuller.cut(3),
+                com.simplify.client.particle.ParticleCuller.adaptiveCount(), com.simplify.client.particle.ParticleCuller.adaptiveFactor(),
+                com.simplify.client.particle.ParticleCuller.adaptiveNearCut(), Stats.sPartAdaptive));
         report.add(String.format("block entities: checked=%d culled occl=%d dist=%d",
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",

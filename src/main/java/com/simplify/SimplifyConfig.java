@@ -114,6 +114,31 @@ public final class SimplifyConfig {
         @Config.Comment("Entity class names (or prefixes ending with *) that never use impostors, e.g. mobs with glowing or animated parts.")
         public String[] impostorNever = new String[0];
 
+        @Config.Comment("Adaptive LOD: the more mobs are on screen, the closer each LOD level starts. Only the nearest "
+                + "fullDetailBudget mobs keep full detail, the next ones drop to LOD1, LOD2 and finally LOD3 impostors, "
+                + "even close to you. The normal LOD distances above still apply as the maximum.")
+        public boolean adaptiveLod = true;
+
+        @Config.Comment("Adaptive LOD: how many on-screen mobs may be drawn at full detail (LOD0).")
+        @Config.RangeInt(min = 1, max = 4096)
+        public int fullDetailBudget = 40;
+
+        @Config.Comment("Adaptive LOD: how many on-screen mobs may be drawn at LOD1 or better.")
+        @Config.RangeInt(min = 1, max = 4096)
+        public int lod1Budget = 80;
+
+        @Config.Comment("Adaptive LOD: how many on-screen mobs may be drawn at LOD2 or better; the rest become LOD3 impostors.")
+        @Config.RangeInt(min = 1, max = 8192)
+        public int lod2Budget = 150;
+
+        @Config.Comment("Adaptive LOD never puts mobs closer than this (blocks) at LOD2.")
+        @Config.RangeDouble(min = 0, max = 64)
+        public double adaptiveLod2MinDistance = 4;
+
+        @Config.Comment("Adaptive LOD never turns mobs closer than this (blocks) into impostors (LOD3).")
+        @Config.RangeDouble(min = 0, max = 128)
+        public double adaptiveLod3MinDistance = 8;
+
         @Config.Comment("Apply LOD and density LOD to other players. Off by default so PvP armor/names stay visible.")
         public boolean lodAffectsPlayers = false;
 
@@ -254,6 +279,11 @@ public final class SimplifyConfig {
         @Config.Comment("Global cap on live particles. 0 = vanilla behaviour (16384 per layer).")
         @Config.RangeInt(min = 0, max = 200000)
         public int globalCap = 8000;
+
+        @Config.Comment("Adaptive particle LOD: when more particles than this would be drawn, the nearest half of the budget "
+                + "are always drawn and the rest are thinned out evenly (stable, no flicker) so roughly this many are drawn. 0 = off.")
+        @Config.RangeInt(min = 0, max = 100000)
+        public int adaptiveBudget = 1500;
 
         @Config.Comment("Particle class names (or prefixes ending with *) never culled, limited or GPU-batched.")
         public String[] neverTouch = new String[0];

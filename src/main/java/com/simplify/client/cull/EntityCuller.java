@@ -3,7 +3,9 @@ package com.simplify.client.cull;
 import com.simplify.SimplifyConfig;
 import com.simplify.client.Stats;
 import com.simplify.client.debug.DebugRenderer;
+import com.simplify.client.lod.AdaptiveBudget;
 import com.simplify.client.lod.ImpostorManager;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
@@ -27,9 +29,43 @@ public final class EntityCuller {
     private static long gridFrame = -1;
     private static boolean worldPassDone;
 
+    // Adaptive LOD: distances of the Nth-nearest on-screen mob last frame, smoothed.
+    private static final AdaptiveBudget BUDGET = new AdaptiveBudget();
+    private static final float[] TARGETS = new float[3];
+    private static final int[] BUDGETS = new int[3];
+    private static float cut1 = Float.POSITIVE_INFINITY, cut2 = Float.POSITIVE_INFINITY, cut3 = Float.POSITIVE_INFINITY;
+    private static Frustum frustum;
+    private static long frustumFrame = -1;
+
     public static void beginFrame() {
+        SimplifyConfig.Entities cfg = SimplifyConfig.ENTITIES;
+        BUDGETS[0] = cfg.fullDetailBudget;
+        BUDGETS[1] = Math.max(BUDGETS[0], cfg.lod1Budget);
+        BUDGETS[2] = Math.max(BUDGETS[1], cfg.lod2Budget);
+        BUDGET.finishFrame(BUDGETS, TARGETS);
+        cut1 = AdaptiveBudget.smooth(cut1, TARGETS[0]);
+        cut2 = AdaptiveBudget.smooth(cut2, TARGETS[1]);
+        cut3 = AdaptiveBudget.smooth(cut3, TARGETS[2]);
         frame++;
         worldPassDone = false;
+    }
+
+    /** For F3: on-screen mob count last frame and the current adaptive cutoffs. */
+    public static int adaptiveCount() {
+        return BUDGET.lastCount();
+    }
+
+    public static float cut(int level) {
+        return level == 1 ? cut1 : level == 2 ? cut2 : cut3;
+    }
+
+    private static boolean onScreen(Entity e, double camX, double camY, double camZ) {
+        if (frustumFrame != frame) {
+            frustumFrame = frame;
+            frustum = new Frustum(); // built from the current world-pass matrices
+            frustum.setPosition(camX, camY, camZ);
+        }
+        return frustum.isBoundingBoxInFrustum(e.getRenderBoundingBox());
     }
 
     /** Called from RenderWorldLastEvent: anything rendered after this (GUIs, hand) gets full detail. */
@@ -130,20 +166,26 @@ public final class EntityCuller {
             return true;
         }
 
-        // 3) Distance LOD.
-        int lod = 0;
-        if (cfg.lodEnabled && lodEligible) {
-            if (distSq > cfg.lod2Distance * cfg.lod2Distance) {
-                lod = 2;
-            } else if (distSq > cfg.lod1Distance * cfg.lod1Distance) {
-                lod = 1;
+        // 3) Distance LOD. With adaptive LOD, crowds pull each level closer (never further than configured).
+        double l1 = cfg.lod1Distance, l2 = cfg.lod2Distance, l3 = cfg.impostorDistance;
+        if (cfg.adaptiveLod) {
+            l1 = Math.min(l1, cut1);
+            l2 = Math.min(l2, Math.max(cfg.adaptiveLod2MinDistance, cut2));
+            if (l3 > 0) {
+                l3 = Math.min(l3, Math.max(cfg.adaptiveLod3MinDistance, cut3));
             }
         }
-
-        // 3b) LOD3 impostors for far living mobs.
-        if (cfg.lodEnabled && lodEligible && cfg.impostorDistance > 0
-                && distSq > cfg.impostorDistance * cfg.impostorDistance && ImpostorManager.isEligible(e)) {
-            lod = 3;
+        int lod = 0;
+        if (cfg.lodEnabled && lodEligible) {
+            if (distSq > l2 * l2) {
+                lod = 2;
+            } else if (distSq > l1 * l1) {
+                lod = 1;
+            }
+            // 3b) LOD3 impostors for far (or crowded) living mobs.
+            if (l3 > 0 && distSq > l3 * l3 && ImpostorManager.isEligible(e)) {
+                lod = 3;
+            }
         }
 
         // 4) High-density LOD.
@@ -162,6 +204,11 @@ public final class EntityCuller {
                 boolean farEnough = cfg.impostorDistance > 0 && distSq > half * half;
                 lod = Math.max(lod, farEnough && ImpostorManager.isEligible(e) ? 3 : 2);
             }
+        }
+
+        // Count this mob towards next frame's adaptive budget if it will actually be on screen.
+        if (cfg.adaptiveLod && lodEligible && !important && onScreen(e, camX, camY, camZ)) {
+            BUDGET.add(distSq);
         }
 
         // Preview override (debug.forceLod).

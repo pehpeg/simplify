@@ -47,7 +47,8 @@ public final class SimplifyClient {
         String cat = "key.categories.simplify";
         toggleKey = new KeyBinding("key.simplify.toggle", Keyboard.KEY_NONE, cat);
         wireframeKey = new KeyBinding("key.simplify.wireframe", Keyboard.KEY_F9, cat);
-        cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F10, cat);
+        // F6, not F10: F10 is a Windows system key and is often taken by other mods (1.12 gives a key to one binding only)
+        cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F6, cat);
         freezeKey = new KeyBinding("key.simplify.freeze", Keyboard.KEY_F7, cat);
         settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
         ClientRegistry.registerKeyBinding(toggleKey);
@@ -144,6 +145,7 @@ public final class SimplifyClient {
         if (event.phase == TickEvent.Phase.START) {
             EntityCuller.beginFrame();
             ImpostorManager.processQueue();
+            com.simplify.client.particle.ParticleCuller.beginFrame();
             DebugRenderer.beginFrame();
             TerrainCuller.beginFrame();
         } else {
@@ -263,6 +265,15 @@ public final class SimplifyClient {
                     Stats.sEntLod1, Stats.sEntLod2, Stats.sEntLod3, ec.lod1Distance, ec.lod2Distance, ec.impostorDistance,
                     SimplifyConfig.DEBUG.forceLod >= 0 ? "  §e[forced LOD " + SimplifyConfig.DEBUG.forceLod + "]§r" : ""));
             out.add(String.format("Impostors: %d drawn this frame, %d mob looks captured", Stats.sEntImpostorsDrawn, ImpostorManager.count()));
+            if (ec.adaptiveLod) {
+                out.add(String.format("Adaptive LOD: %d mobs on screen -> LOD1 beyond %s, LOD2 beyond %s, LOD3 beyond %s blocks",
+                        EntityCuller.adaptiveCount(),
+                        com.simplify.client.lod.AdaptiveBudget.fmt(Math.min((float) ec.lod1Distance, EntityCuller.cut(1))),
+                        com.simplify.client.lod.AdaptiveBudget.fmt(Math.min((float) ec.lod2Distance,
+                                Math.max((float) ec.adaptiveLod2MinDistance, EntityCuller.cut(2)))),
+                        ec.impostorDistance <= 0 ? "off" : com.simplify.client.lod.AdaptiveBudget.fmt(Math.min((float) ec.impostorDistance,
+                                Math.max((float) ec.adaptiveLod3MinDistance, EntityCuller.cut(3))))));
+            }
         }
 
         if (d.f3ShowTileEntities) {
@@ -299,9 +310,19 @@ public final class SimplifyClient {
                     Stats.sPartLive, Stats.sPartChecked, Stats.sPartChecked - Stats.partCulled(),
                     Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity));
             out.add(String.format("Particle spawns dropped: %d/s  GPU-drawn: %d", Stats.sPartSpawnDroppedPerSec, Stats.sPartGpu));
+            if (SimplifyConfig.PARTICLES.adaptiveBudget > 0) {
+                int f = com.simplify.client.particle.ParticleCuller.adaptiveFactor();
+                out.add(String.format("Adaptive particles: %d on screen (budget %d) -> %s",
+                        com.simplify.client.particle.ParticleCuller.adaptiveCount(), SimplifyConfig.PARTICLES.adaptiveBudget,
+                        f <= 1 ? "no thinning" : String.format("1 in %d kept beyond %s blocks, %d thinned", f,
+                                com.simplify.client.lod.AdaptiveBudget.fmt(com.simplify.client.particle.ParticleCuller.adaptiveNearCut()),
+                                Stats.sPartAdaptive)));
+            }
         }
 
         if (d.f3ShowDebugModes) {
+            out.add("Keys: freeze " + keyInfo(freezeKey) + ", wireframe " + keyInfo(wireframeKey)
+                    + ", cull boxes " + keyInfo(cullBoxesKey));
             out.add("GPU particles: " + GpuParticles.statusString()
                     + "  Wireframe: " + onOff(d.wireframe) + "  Cull boxes: " + onOff(d.cullBoxes));
             if (d.cullBoxes) {
@@ -309,6 +330,22 @@ public final class SimplifyClient {
                         + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2 §5purple§r=LOD3" : ""));
             }
         }
+    }
+
+    /** Key name, plus a red warning if another binding uses the same key (only one of them would work). */
+    private static String keyInfo(KeyBinding kb) {
+        int code = kb.getKeyCode();
+        if (code == 0) {
+            return "§7unbound§r";
+        }
+        String name = net.minecraft.client.settings.GameSettings.getKeyDisplayString(code);
+        for (KeyBinding other : Minecraft.getMinecraft().gameSettings.keyBindings) {
+            if (other != kb && other.getKeyCode() == code) {
+                return name + " §c(also used by \"" + net.minecraft.client.resources.I18n.format(other.getKeyDescription())
+                        + "\" - rebind in Controls)§r";
+            }
+        }
+        return name;
     }
 
     private static String onOff(boolean b) {

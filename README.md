@@ -22,6 +22,7 @@ per-object checkpoints Relictium already calls, so the two stack instead of figh
 | **Entity LOD** | LOD1 (>24 blocks): no shadow, item stacks render as one model. LOD2 (>48): no armor/held-item/extra layers, no name tags | `Render`, `RenderLivingBase`, `RenderEntityItem` |
 | **LOD3 impostors** | Past 64 blocks, living mobs (vanilla and modded) are drawn as a flat picture of themselves captured once per mob look from 8 angles, using the mob's own renderer. Lit by the world like the real mob. Preview any level with `debug.forceLod` | `renderEntityStatic` |
 | **Leaf culling** | With fancy leaves, hides leaf faces buried inside canopies (SMART) or all leaf-to-leaf faces (HOLLOW). Works for modded leaves | `BlockLeaves.shouldSideBeRendered` |
+| **Adaptive LOD** | The more mobs/particles on screen, the closer each LOD level starts: only the nearest 40 mobs keep full detail, the next ones drop to LOD1/LOD2/impostors even close to you; particles beyond a budget of 1500 are thinned evenly. Cutoffs shown live on F3 | per-frame distance histogram |
 | **High-density entity LOD** | 3D grid finds crowds (mob farms, item piles); over-budget entities are hidden or simplified. Selection is stable (hash-based, power-of-two factors) so it doesn't flicker | per-frame density grid |
 | **High-density particle LOD** | Render-time thinning per cell, plus a **spawn cap** per cell and a global cap so floods are dropped before they ever tick | `ParticleManager.addEffect` / `updateEffects` |
 | **Compute shaders + SSBOs** | *Experimental, off by default.* Standard particles write one 48-byte record into an SSBO; a GL 4.3 compute shader builds the exact vanilla billboard, drops sub-pixel particles, and writes triangles into a second SSBO drawn as a vertex buffer. Fog, lightmap and blending stay fixed-function, so it looks the same | `Particle.renderParticle` + batch flush |
@@ -37,7 +38,7 @@ All rebindable in Options → Controls → Simplify.
 |---|---|---|
 | Toggle Simplify | unbound | Master on/off, for A/B FPS comparison |
 | Wireframe mode | F9 | Draws the whole world pass as lines (terrain, entities, particles, sky) so you can see exactly what geometry is submitted. GUI/HUD unaffected |
-| Show culled boxes | F10 | Outlines, through walls, everything Simplify skipped this frame: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2, magenta = hidden cave section, orange = hidden particle cell |
+| Show culled boxes | F6 | Outlines, through walls, everything Simplify skipped this frame: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2, magenta = hidden cave section, orange = hidden particle cell |
 | Freeze culling camera | F7 | Freezes the viewpoint culling is computed from (white marker). Fly around, ideally in wireframe, to see exactly what was culled from that spot |
 | Open Simplify settings | unbound | Opens the settings screen |
 

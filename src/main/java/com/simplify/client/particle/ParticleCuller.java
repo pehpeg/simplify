@@ -5,6 +5,8 @@ import com.simplify.client.Stats;
 import com.simplify.client.cull.ClassFilter;
 import com.simplify.client.cull.DensityGrid;
 import com.simplify.client.cull.OcclusionCuller;
+import com.simplify.client.lod.AdaptiveBudget;
+import net.minecraft.client.renderer.culling.Frustum;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -24,6 +26,46 @@ public final class ParticleCuller {
     private static int spawnedTotal;
     private static final LongArrayList CELL_KEYS = new LongArrayList();
     private static final DoubleArrayList CELL_BOXES = new DoubleArrayList();
+
+    // Adaptive particle LOD
+    private static final AdaptiveBudget BUDGET = new AdaptiveBudget();
+    private static final int[] BUDGETS = new int[1];
+    private static final float[] TARGETS = new float[1];
+    private static float nearCut = Float.POSITIVE_INFINITY;
+    private static int adaptiveFactor = 1;
+    private static Frustum frustum;
+    private static boolean frustumValid;
+
+    /** Start of every frame: turn last frame's on-screen particle count into a thinning factor. */
+    public static void beginFrame() {
+        int b = SimplifyConfig.PARTICLES.adaptiveBudget;
+        BUDGETS[0] = Math.max(1, b / 2);
+        BUDGET.finishFrame(BUDGETS, TARGETS);
+        int n = BUDGET.lastCount();
+        if (b <= 0 || n <= b) {
+            adaptiveFactor = 1;
+            nearCut = AdaptiveBudget.smooth(nearCut, Float.POSITIVE_INFINITY);
+        } else {
+            // nearest b/2 always drawn; the remaining (n - b/2) thinned down to about b/2
+            int half = Math.max(1, b / 2);
+            int ratio = (n - half + half - 1) / half;
+            adaptiveFactor = ratio <= 1 ? 1 : Integer.highestOneBit(ratio - 1) << 1;
+            nearCut = AdaptiveBudget.smooth(nearCut, TARGETS[0]);
+        }
+        frustumValid = false;
+    }
+
+    public static int adaptiveFactor() {
+        return adaptiveFactor;
+    }
+
+    public static float adaptiveNearCut() {
+        return nearCut;
+    }
+
+    public static int adaptiveCount() {
+        return BUDGET.lastCount();
+    }
 
     /** End of ParticleManager.updateEffects: recount live particles per cell. */
     public static void rebuild(ArrayDeque<Particle>[][] layers) {
@@ -121,12 +163,11 @@ public final class ParticleCuller {
         AxisAlignedBB bb = p.getBoundingBox();
         double cx = (bb.minX + bb.maxX) * 0.5, cy = (bb.minY + bb.maxY) * 0.5, cz = (bb.minZ + bb.maxZ) * 0.5;
 
-        if (cfg.renderDistance > 0) {
-            double dx = cx - Particle.interpPosX, dy = cy - Particle.interpPosY, dz = cz - Particle.interpPosZ;
-            if (dx * dx + dy * dy + dz * dz > cfg.renderDistance * cfg.renderDistance) {
-                Stats.partDistance++;
-                return false;
-            }
+        double dx = cx - Particle.interpPosX, dy = cy - Particle.interpPosY, dz = cz - Particle.interpPosZ;
+        double d2 = dx * dx + dy * dy + dz * dz;
+        if (cfg.renderDistance > 0 && d2 > cfg.renderDistance * cfg.renderDistance) {
+            Stats.partDistance++;
+            return false;
         }
         long key = LIVE.key(cx, cy, cz);
         SimplifyConfig.Occlusion occ = SimplifyConfig.OCCLUSION;
@@ -143,6 +184,21 @@ public final class ParticleCuller {
             if (!DensityGrid.keep(System.identityHashCode(p), factor)) {
                 Stats.partDensity++;
                 return false;
+            }
+        }
+        if (cfg.adaptiveBudget > 0) {
+            if (!frustumValid) {
+                frustumValid = true;
+                frustum = new Frustum(); // current world-pass matrices
+                frustum.setPosition(Particle.interpPosX, Particle.interpPosY, Particle.interpPosZ);
+            }
+            if (frustum.isBoxInFrustum(bb.minX - 0.5, bb.minY - 0.5, bb.minZ - 0.5, bb.maxX + 0.5, bb.maxY + 0.5, bb.maxZ + 0.5)) {
+                BUDGET.add(d2);
+                if (adaptiveFactor > 1 && d2 > (double) nearCut * nearCut
+                        && !DensityGrid.keep(System.identityHashCode(p) * 31 + 0x5bd1e995, adaptiveFactor)) {
+                    Stats.partAdaptive++;
+                    return false;
+                }
             }
         }
         return true;
