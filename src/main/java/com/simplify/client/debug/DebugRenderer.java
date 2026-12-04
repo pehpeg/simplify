@@ -32,6 +32,7 @@ public final class DebugRenderer {
         DISTANCE(0.3f, 0.55f, 1.0f),
         LOD1(0.3f, 1.0f, 0.3f),
         LOD2(0.2f, 1.0f, 1.0f),
+        LOD3(0.65f, 0.3f, 1.0f),
         TERRAIN(1.0f, 0.3f, 1.0f),
         PARTICLE(1.0f, 0.55f, 0.1f),
         CAMERA(1.0f, 1.0f, 1.0f);
@@ -70,7 +71,7 @@ public final class DebugRenderer {
         if (count >= cfg.cullBoxesMax && reason != Reason.CAMERA) {
             return;
         }
-        if ((reason == Reason.LOD1 || reason == Reason.LOD2) && !cfg.cullBoxesShowLod) {
+        if ((reason == Reason.LOD1 || reason == Reason.LOD2 || reason == Reason.LOD3) && !cfg.cullBoxesShowLod) {
             return;
         }
         if (count == reasons.length) {

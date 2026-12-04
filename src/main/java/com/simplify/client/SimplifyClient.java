@@ -8,6 +8,7 @@ import com.simplify.client.cull.OcclusionCuller;
 import com.simplify.client.cull.TerrainCuller;
 import com.simplify.client.debug.DebugRenderer;
 import com.simplify.client.gui.SimplifyGuiFactory;
+import com.simplify.client.lod.ImpostorManager;
 import com.simplify.client.particle.GpuParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -40,6 +41,7 @@ public final class SimplifyClient {
     private static KeyBinding wireframeKey;
     private static KeyBinding cullBoxesKey;
     private static KeyBinding freezeKey;
+    private static String lastLeafState = "";
     private static KeyBinding settingsKey;
 
     public static void init() {
@@ -113,6 +115,16 @@ public final class SimplifyClient {
             }
         }
 
+        // Leaf culling changes block geometry, so chunks must be rebuilt when it is switched.
+        String leafState = SimplifyConfig.enabled + "/" + SimplifyConfig.LEAVES.mode;
+        if (!leafState.equals(lastLeafState)) {
+            boolean first = lastLeafState.isEmpty();
+            lastLeafState = leafState;
+            if (!first && mc.renderGlobal != null && mc.world != null) {
+                mc.renderGlobal.loadRenderers();
+            }
+        }
+
         if (mc.world != null && SimplifyConfig.enabled && SimplifyConfig.OCCLUSION.enabled) {
             OcclusionCuller.INSTANCE.publishSnapshot(mc);
         } else {
@@ -132,6 +144,7 @@ public final class SimplifyClient {
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             EntityCuller.beginFrame();
+            ImpostorManager.processQueue();
             DebugRenderer.beginFrame();
             TerrainCuller.beginFrame();
         } else {
@@ -156,6 +169,7 @@ public final class SimplifyClient {
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.getWorld().isRemote) {
             OcclusionCuller.INSTANCE.reset();
+            ImpostorManager.clear();
         }
     }
 
@@ -233,18 +247,23 @@ public final class SimplifyClient {
                     + (e.densityLodEnabled ? "§7(" + e.densityMode.name().toLowerCase() + ")§r" : ""));
             out.add("TEDist " + flag(SimplifyConfig.TILE_ENTITIES.distanceCulling)
                     + " PartDist " + flag(p.renderDistance > 0) + " PartDens " + flag(p.densityLodEnabled)
-                    + " SpawnCap " + flag(p.spawnCapPerCell > 0) + " GPU " + flag(SimplifyConfig.GPU.computeParticles));
+                    + " SpawnCap " + flag(p.spawnCapPerCell > 0) + " GPU " + flag(SimplifyConfig.GPU.computeParticles)
+                    + " Leaves §b" + SimplifyConfig.LEAVES.mode.name().toLowerCase() + "§r");
         }
 
         if (d.f3ShowEntities) {
             out.add(String.format("Entities: %d checked, %d drawn §7|§r culled §c%d occl§r §e%d dens§r §9%d dist",
                     Stats.sEntChecked, Stats.sEntChecked - Stats.entCulled(),
                     Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance));
-            out.add(String.format("Entity hooks: shouldRender %d, renderEntityStatic %d%s",
-                    Stats.sHookShouldRender, Stats.sHookRenderStatic,
-                    Stats.sHookShouldRender == 0 && Stats.sHookRenderStatic == 0 ? "  \u00a7c(no entity hook reached!)\u00a7r" : ""));
-            out.add(String.format("Entity LOD: §a%d LOD1§r  §b%d LOD2§r  (%.0f / %.0f blocks)",
-                    Stats.sEntLod1, Stats.sEntLod2, SimplifyConfig.ENTITIES.lod1Distance, SimplifyConfig.ENTITIES.lod2Distance));
+            out.add(String.format("Entity hooks: inPass %d, shouldRender %d, renderEntityStatic %d%s",
+                    Stats.sHookRenderPass, Stats.sHookShouldRender, Stats.sHookRenderStatic,
+                    Stats.sHookRenderPass == 0 && Stats.sHookShouldRender == 0 && Stats.sHookRenderStatic == 0
+                            ? "  \u00a7c(no entity hook reached!)\u00a7r" : ""));
+            SimplifyConfig.Entities ec = SimplifyConfig.ENTITIES;
+            out.add(String.format("Entity LOD: §a%d LOD1§r  §b%d LOD2§r  §5%d LOD3§r (%.0f / %.0f / %.0f blocks)%s",
+                    Stats.sEntLod1, Stats.sEntLod2, Stats.sEntLod3, ec.lod1Distance, ec.lod2Distance, ec.impostorDistance,
+                    SimplifyConfig.DEBUG.forceLod >= 0 ? "  §e[forced LOD " + SimplifyConfig.DEBUG.forceLod + "]§r" : ""));
+            out.add(String.format("Impostors: %d drawn this frame, %d mob looks captured", Stats.sEntImpostorsDrawn, ImpostorManager.count()));
         }
 
         if (d.f3ShowTileEntities) {
@@ -285,7 +304,7 @@ public final class SimplifyClient {
                     + "  Wireframe: " + onOff(d.wireframe) + "  Cull boxes: " + onOff(d.cullBoxes));
             if (d.cullBoxes) {
                 out.add("§cred§r=occluded §eyellow§r=density §9blue§r=distance §dmagenta§r=cave section §6orange§r=particle cell"
-                        + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2" : ""));
+                        + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2 §5purple§r=LOD3" : ""));
             }
         }
     }

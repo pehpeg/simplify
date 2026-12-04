@@ -37,6 +37,10 @@ public final class SimplifyConfig {
     @Config.Comment("F3 overlay, wireframe mode and cull-box visualisation.")
     public static final Debug DEBUG = new Debug();
 
+    @Config.Name("leaves")
+    @Config.Comment("Leaf culling: skip leaf faces hidden inside tree canopies (only matters with fancy leaves).")
+    public static final Leaves LEAVES = new Leaves();
+
     @Config.Name("menu")
     @Config.Comment("The settings button on the pause (Esc) menu.")
     public static final Menu MENU = new Menu();
@@ -94,6 +98,22 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = 0, max = 2)
         public int skipNameTagsAtLod = 2;
 
+        @Config.Comment("Distance (blocks) where LOD3 starts: living mobs (vanilla and modded) are drawn as an 'impostor', a flat "
+                + "picture of the mob captured once per mob type from 8 angles, instead of the full model. 0 = off.")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double impostorDistance = 64;
+
+        @Config.Comment("Impostor picture size in pixels per angle. Higher = sharper, more VRAM.")
+        @Config.RangeInt(min = 16, max = 256)
+        public int impostorResolution = 64;
+
+        @Config.Comment("Maximum number of different mob looks that get an impostor (each uses one small texture).")
+        @Config.RangeInt(min = 1, max = 4096)
+        public int impostorMaxTypes = 256;
+
+        @Config.Comment("Entity class names (or prefixes ending with *) that never use impostors, e.g. mobs with glowing or animated parts.")
+        public String[] impostorNever = new String[0];
+
         @Config.Comment("Apply LOD and density LOD to other players. Off by default so PvP armor/names stay visible.")
         public boolean lodAffectsPlayers = false;
 
@@ -117,7 +137,7 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 16, max = 512)
         public double densityScanRange = 160;
 
-        @Config.Comment("Over-budget entities: SIMPLIFY = draw at LOD2, HIDE = skip entirely (stable selection, no flicker).")
+        @Config.Comment("Over-budget entities: SIMPLIFY = draw at LOD2 (or LOD3 impostor if enabled), HIDE = skip entirely (stable selection, no flicker).")
         public DensityMode densityMode = DensityMode.HIDE;
 
         // ---- exemptions
@@ -287,8 +307,12 @@ public final class SimplifyConfig {
                 + "Red = occluded, yellow = density, blue = distance.")
         public boolean cullBoxes = false;
 
-        @Config.Comment("Cull-box mode: also outline LOD1 (green) and LOD2 (cyan) entities.")
+        @Config.Comment("Cull-box mode: also outline LOD1 (green), LOD2 (cyan) and LOD3/impostor (purple) entities.")
         public boolean cullBoxesShowLod = true;
+
+        @Config.Comment("Preview: force every LOD-eligible entity to this level regardless of distance (0-3). -1 = normal behaviour.")
+        @Config.RangeInt(min = -1, max = 3)
+        public int forceLod = -1;
 
         @Config.Comment("Cull-box mode: maximum boxes drawn per frame.")
         @Config.RangeInt(min = 16, max = 20000)
@@ -319,6 +343,15 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = -500, max = 500)
         public int buttonOffsetY = 0;
     }
+
+    public static final class Leaves {
+        @Config.Comment("OFF = vanilla. SMART = hide a leaf face when the leaf it touches is covered by another leaf or solid block "
+                + "behind it (canopies look the same from outside, far fewer faces). HOLLOW = hide every face between two leaves "
+                + "(fastest, trees look hollow from inside). Works for modded leaves that extend vanilla's leaves class.")
+        public LeafMode mode = LeafMode.SMART;
+    }
+
+    public enum LeafMode { OFF, SMART, HOLLOW }
 
     public enum ButtonPosition { BELOW_MENU, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 

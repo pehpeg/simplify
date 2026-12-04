@@ -14,14 +14,18 @@ import java.util.Map;
 public final class ClassFilter {
     private static final Map<Class<?>, Boolean> TILE_CACHE = new IdentityHashMap<>();
     private static final Map<Class<?>, Boolean> PARTICLE_CACHE = new IdentityHashMap<>();
+    private static final Map<Class<?>, Boolean> IMPOSTOR_CACHE = new IdentityHashMap<>();
+    private static List<String> impostorRules = new ArrayList<>();
     private static List<String> tileRules = new ArrayList<>();
     private static List<String> particleRules = new ArrayList<>();
 
     public static void reload() {
         tileRules = normalize(SimplifyConfig.TILE_ENTITIES.neverCull);
         particleRules = normalize(SimplifyConfig.PARTICLES.neverTouch);
+        impostorRules = normalize(SimplifyConfig.ENTITIES.impostorNever);
         TILE_CACHE.clear();
         PARTICLE_CACHE.clear();
+        IMPOSTOR_CACHE.clear();
     }
 
     public static boolean isTileExempt(Class<?> cls) {
@@ -29,6 +33,18 @@ public final class ClassFilter {
         if (v == null) {
             v = matches(cls.getName(), tileRules);
             TILE_CACHE.put(cls, v);
+        }
+        return v;
+    }
+
+    public static boolean isImpostorExempt(Class<?> cls) {
+        if (impostorRules.isEmpty()) {
+            return false;
+        }
+        Boolean v = IMPOSTOR_CACHE.get(cls);
+        if (v == null) {
+            v = matches(cls.getName(), impostorRules);
+            IMPOSTOR_CACHE.put(cls, v);
         }
         return v;
     }

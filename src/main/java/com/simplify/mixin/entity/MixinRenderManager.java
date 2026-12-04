@@ -2,6 +2,9 @@ package com.simplify.mixin.entity;
 
 import com.simplify.client.Stats;
 import com.simplify.client.cull.EntityCuller;
+import com.simplify.client.cull.LodHolder;
+import com.simplify.client.lod.ImpostorManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
@@ -13,14 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Two hooks, because large modpacks can take over either call:
- * <ul>
- *   <li>shouldRender: the visibility query vanilla's and Relictium's entity loops make first;</li>
- *   <li>renderEntityStatic: the call that actually draws each entity in the world. This one is the safety net:
- *   if another mod intercepts shouldRender, culling and LOD still apply here.</li>
- * </ul>
- * The decision is cached per entity per frame, so whichever hook fires first decides and the other reuses it.
- * Both hook counts are shown on F3 so it's obvious which path a modpack uses.
+ * Entity hooks, earliest first (the first is in MixinEntity):
+ * <ol>
+ *   <li>Entity.shouldRenderInPass: the first check in every entity loop; culling there costs almost nothing.</li>
+ *   <li>RenderManager.shouldRender: the visibility query.</li>
+ *   <li>RenderManager.renderEntityStatic: the actual draw call. Safety net for modpacks where another mod takes over
+ *   the earlier calls, and the place where LOD3 impostors replace the real model.</li>
+ * </ol>
+ * The decision is cached per entity per frame, so whichever hook fires first decides and the others reuse it.
+ * All hook counts are shown on F3.
  */
 @Mixin(RenderManager.class)
 public abstract class MixinRenderManager {
@@ -43,6 +47,14 @@ public abstract class MixinRenderManager {
         }
         if (EntityCuller.decide(entityIn, TileEntityRendererDispatcher.staticPlayerX,
                 TileEntityRendererDispatcher.staticPlayerY, TileEntityRendererDispatcher.staticPlayerZ)) {
+            ci.cancel();
+            // The entity loop already counted this one as rendered before calling us; take it back so the
+            // vanilla "Entities: x/y" line on F3 reflects what was actually drawn.
+            RenderGlobalAccessor rg = (RenderGlobalAccessor) Minecraft.getMinecraft().renderGlobal;
+            rg.simplify$setCountEntitiesRendered(Math.max(0, rg.simplify$getCountEntitiesRendered() - 1));
+            return;
+        }
+        if (((LodHolder) entityIn).simplify$getLod() == 3 && ImpostorManager.tryDraw(entityIn, partialTicks)) {
             ci.cancel();
         }
     }

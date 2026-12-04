@@ -60,12 +60,18 @@ public final class AutoTest {
         final String description;
         final Step setup;
         final int waitTicks;
+        boolean clean; // no F3 / HUD, for side-by-side pictures
 
         Capture(String name, String description, int waitTicks, Step setup) {
             this.name = name;
             this.description = description;
             this.waitTicks = waitTicks;
             this.setup = setup;
+        }
+
+        Capture clean() {
+            this.clean = true;
+            return this;
         }
     }
 
@@ -120,6 +126,44 @@ public final class AutoTest {
             setAll(true, false, false);
             mainView.apply(mc);
         }));
+
+        // LOD preview: the same mob lineup at each forced level (no F3, for a clean side-by-side picture).
+        Step lineupView = mc -> tp("-52.5 64.5 -45.5 0 5");
+        for (int lod = 0; lod <= 3; lod++) {
+            final int level = lod;
+            captures.add(new Capture("1" + lod + "_lineup_lod" + lod, "Mob lineup forced to LOD" + lod, 80, mc -> {
+                SimplifyConfig.GPU.computeParticles = false;
+                SimplifyConfig.DEBUG.forceLod = level;
+                setAll(true, false, false);
+                lineupView.apply(mc);
+            }).clean());
+        }
+        captures.add(new Capture("14_lineup_far_natural", "Lineup from ~80 blocks, normal LOD (LOD3 impostors), cull boxes", 100, mc -> {
+            SimplifyConfig.DEBUG.forceLod = -1;
+            setAll(true, false, true);
+            tp("-52.5 66 -115.5 0 2");
+        }));
+        captures.add(new Capture("15_lineup_far_off", "Same far view, Simplify off (compare with 14)", 100, mc -> {
+            setAll(false, false, false);
+            tp("-52.5 66 -115.5 0 2");
+        }));
+
+        // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
+        Step leafView = mc -> tp("-67 66 -31 0 10");
+        captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
+            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF;
+            setAll(true, true, false);
+            leafView.apply(mc);
+        }).clean());
+        captures.add(new Capture("17_leaves_smart_wire", "Leaf block, leaf culling SMART, wireframe", 120, mc -> {
+            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.SMART;
+            setAll(true, true, false);
+            leafView.apply(mc);
+        }).clean());
+        captures.add(new Capture("18_leaves_smart_normal", "Leaf block, leaf culling SMART, normal rendering", 60, mc -> {
+            setAll(true, false, false);
+            leafView.apply(mc);
+        }).clean());
     }
 
     private static void setAll(boolean enabled, boolean wireframe, boolean boxes) {
@@ -146,6 +190,7 @@ public final class AutoTest {
         try {
             // The virtual display never has focus: don't let Minecraft auto-pause or cap the frame rate.
             mc.gameSettings.pauseOnLostFocus = false;
+            mc.gameSettings.fancyGraphics = true;
             SimplifyConfig.MISC.unfocusedFps = 0;
             SimplifyConfig.MISC.minimizedFps = 0;
             if (phase != Phase.MENU && phase != Phase.LOADING && mc.currentScreen != null) {
@@ -192,7 +237,8 @@ public final class AutoTest {
                     }
                     break;
                 case CAPTURE:
-                    mc.gameSettings.showDebugInfo = true;
+                    mc.gameSettings.showDebugInfo = !captures.get(captureIndex).clean;
+                    mc.gameSettings.hideGUI = captures.get(captureIndex).clean;
                     mc.player.capabilities.isFlying = true;
                     if (phaseTicks % 10 == 0) {
                         emitParticles();
@@ -289,6 +335,23 @@ public final class AutoTest {
         cmds.add("fill 46 35 47 52 37 49 minecraft:air");
         cmds.add("fill 51 37 48 51 63 48 minecraft:air");
 
+        // LOD lineup, facing the lineup camera (-Z): vanilla mobs with layers (armour, held items, saddle, wool)
+        String noAi = "NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[180f,0f]";
+        cmds.add("summon minecraft:enderman -60.5 64 -34.5 {" + noAi + "}");
+        cmds.add("summon minecraft:husk -58.5 64 -34.5 {" + noAi + ",ArmorItems:[{id:\"minecraft:iron_boots\",Count:1b},"
+                + "{id:\"minecraft:iron_leggings\",Count:1b},{id:\"minecraft:iron_chestplate\",Count:1b},{id:\"minecraft:golden_helmet\",Count:1b}],"
+                + "HandItems:[{id:\"minecraft:iron_sword\",Count:1b},{}]}");
+        cmds.add("summon minecraft:wither_skeleton -56.5 64 -34.5 {" + noAi + ",HandItems:[{id:\"minecraft:stone_sword\",Count:1b},{}]}");
+        cmds.add("summon minecraft:creeper -54.5 64 -34.5 {" + noAi + "}");
+        cmds.add("summon minecraft:cow -52.5 64 -34.5 {" + noAi + "}");
+        cmds.add("summon minecraft:sheep -50.5 64 -34.5 {" + noAi + ",Color:14b}");
+        cmds.add("summon minecraft:villager -48.5 64 -34.5 {" + noAi + ",Profession:2}");
+        cmds.add("summon minecraft:pig -46.5 64 -34.5 {" + noAi + ",Saddle:1b}");
+        cmds.add("summon minecraft:spider -44.5 64 -34.5 {" + noAi + "}");
+
+        // leaf culling test block (oak leaves that never decay)
+        cmds.add("fill -70 64 -24 -64 70 -18 minecraft:leaves 4");
+
         runServer(cmds);
     }
 
@@ -332,10 +395,11 @@ public final class AutoTest {
         report.add(String.format("fps=%d  simplify=%s wireframe=%s boxes=%s frozen=%s", Minecraft.getDebugFPS(),
                 SimplifyConfig.enabled, SimplifyConfig.DEBUG.wireframe, SimplifyConfig.DEBUG.cullBoxes, occ.isFrozen()));
         report.add("vanilla: " + mc.renderGlobal.getDebugInfoRenders() + " | " + mc.renderGlobal.getDebugInfoEntities());
-        report.add(String.format("hooks: shouldRender=%d renderEntityStatic=%d terrain=%d",
-                Stats.sHookShouldRender, Stats.sHookRenderStatic, Stats.sHookTerrain));
-        report.add(String.format("entities: checked=%d culled occl=%d dens=%d dist=%d | LOD1=%d LOD2=%d",
-                Stats.sEntChecked, Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance, Stats.sEntLod1, Stats.sEntLod2));
+        report.add(String.format("hooks: inPass=%d shouldRender=%d renderEntityStatic=%d terrain=%d",
+                Stats.sHookRenderPass, Stats.sHookShouldRender, Stats.sHookRenderStatic, Stats.sHookTerrain));
+        report.add(String.format("entities: checked=%d culled occl=%d dens=%d dist=%d | LOD1=%d LOD2=%d LOD3=%d impostorsDrawn=%d looks=%d",
+                Stats.sEntChecked, Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance, Stats.sEntLod1, Stats.sEntLod2,
+                Stats.sEntLod3, Stats.sEntImpostorsDrawn, com.simplify.client.lod.ImpostorManager.count()));
         report.add(String.format("block entities: checked=%d culled occl=%d dist=%d",
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",

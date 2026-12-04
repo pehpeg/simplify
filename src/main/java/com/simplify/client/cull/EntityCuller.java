@@ -3,6 +3,7 @@ package com.simplify.client.cull;
 import com.simplify.SimplifyConfig;
 import com.simplify.client.Stats;
 import com.simplify.client.debug.DebugRenderer;
+import com.simplify.client.lod.ImpostorManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
@@ -139,6 +140,12 @@ public final class EntityCuller {
             }
         }
 
+        // 3b) LOD3 impostors for far living mobs.
+        if (cfg.lodEnabled && lodEligible && cfg.impostorDistance > 0
+                && distSq > cfg.impostorDistance * cfg.impostorDistance && ImpostorManager.isEligible(e)) {
+            lod = 3;
+        }
+
         // 4) High-density LOD.
         if (cfg.densityLodEnabled && !important && lodEligible
                 && distSq > cfg.densityMinDistance * cfg.densityMinDistance) {
@@ -150,8 +157,17 @@ public final class EntityCuller {
                     DebugRenderer.record(e.getRenderBoundingBox(), DebugRenderer.Reason.DENSITY);
                     return true;
                 }
-                lod = 2;
+                // Crowd members over budget: LOD2 nearby, impostors only from half the impostor distance on.
+                double half = cfg.impostorDistance * 0.5;
+                boolean farEnough = cfg.impostorDistance > 0 && distSq > half * half;
+                lod = Math.max(lod, farEnough && ImpostorManager.isEligible(e) ? 3 : 2);
             }
+        }
+
+        // Preview override (debug.forceLod).
+        int forced = SimplifyConfig.DEBUG.forceLod;
+        if (forced >= 0 && lodEligible && !important) {
+            lod = forced == 3 && !ImpostorManager.isEligible(e) ? 2 : forced;
         }
 
         if (lod == 1) {
@@ -160,6 +176,9 @@ public final class EntityCuller {
         } else if (lod == 2) {
             Stats.entLod2++;
             DebugRenderer.record(e.getRenderBoundingBox(), DebugRenderer.Reason.LOD2);
+        } else if (lod == 3) {
+            Stats.entLod3++;
+            DebugRenderer.record(e.getRenderBoundingBox(), DebugRenderer.Reason.LOD3);
         }
         lodHolder.simplify$setLod(lod);
         return false;
