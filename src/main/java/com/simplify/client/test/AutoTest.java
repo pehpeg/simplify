@@ -144,6 +144,13 @@ public final class AutoTest {
             return;
         }
         try {
+            // The virtual display never has focus: don't let Minecraft auto-pause or cap the frame rate.
+            mc.gameSettings.pauseOnLostFocus = false;
+            SimplifyConfig.MISC.unfocusedFps = 0;
+            SimplifyConfig.MISC.minimizedFps = 0;
+            if (phase != Phase.MENU && phase != Phase.LOADING && mc.currentScreen != null) {
+                mc.displayGuiScreen(null);
+            }
             switch (phase) {
                 case MENU:
                     if (mc.currentScreen instanceof GuiMainMenu && phaseTicks > 40) {

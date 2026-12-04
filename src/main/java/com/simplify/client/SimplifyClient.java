@@ -155,7 +155,7 @@ public final class SimplifyClient {
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.getWorld().isRemote) {
-            OcclusionCuller.INSTANCE.clear();
+            OcclusionCuller.INSTANCE.reset();
         }
     }
 

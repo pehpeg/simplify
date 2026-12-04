@@ -148,8 +148,15 @@ public final class OcclusionCuller implements Runnable {
         particleResult = null;
         sectionResult = null;
         world = null;
-        camValid = false;
+        if (!frozen) {
+            camValid = false; // keep the frozen viewpoint across an off/on toggle
+        }
+    }
+
+    /** World unload: also drop the freeze. */
+    public void reset() {
         frozen = false;
+        clear();
     }
 
     // ------------------------------------------------------------------ stats
