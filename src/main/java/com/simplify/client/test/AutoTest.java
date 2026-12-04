@@ -60,6 +60,20 @@ public final class AutoTest {
     }
 
     /** Fly along +Z at `perTick` blocks per tick (x20 = blocks/s) from z, for `ticks` ticks, then hold. */
+    private final java.util.Map<String, Integer> skippedAt = new java.util.HashMap<>();
+
+    /** Three jumps in place (~1.25 blocks high, 12 ticks each), then stand still. */
+    private TickStep jumps(double x, double z) {
+        return (mc, t) -> {
+            double h = 0;
+            if (t < 36) {
+                double k = (t % 12 - 6) / 6.0;
+                h = 1.25 * (1 - k * k);
+            }
+            tp(String.format(java.util.Locale.ROOT, "%.2f %.3f %.2f 0 8", x, SURFACE + h, z));
+        };
+    }
+
     private TickStep fly(double fromZ, double perTick, int ticks) {
         return (mc, t) -> {
             int k = Math.min(t, ticks);
@@ -292,6 +306,15 @@ public final class AutoTest {
         captures.add(new Capture("39_fly80_end_off", "Same flight, Simplify off (must match 38)", 33, mc -> {
             setAll(false, false, false);
         }).moving(fly(-120, 4, 30)).clean().quiet());
+
+        // Jumping must not undo culling: hidden count 8 ticks after landing vs standing still at the same spot.
+        captures.add(new Capture("43_still", "Standing still above the caves", 80, mc -> {
+            setAll(true, false, false);
+            tp(String.format(java.util.Locale.ROOT, "0.5 %d -5.5 0 8", SURFACE));
+        }));
+        captures.add(new Capture("44_after_jumps", "Three jumps in place, stats 0.4 s after landing", 44, mc -> {
+            setAll(true, false, false);
+        }).moving(jumps(0.5, -5.5)));
 
         // FPS counter: dragged to a custom spot at 3x, and the editor screen itself.
         captures.add(new Capture("40_fps_custom", "FPS counter at a custom position (60%, 75%), size 3x", 40, mc -> {
@@ -634,6 +657,7 @@ public final class AutoTest {
                 TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown(),
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
+        skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
                 Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
         report.add("gpu particles: " + GpuParticles.statusString());
@@ -649,6 +673,11 @@ public final class AutoTest {
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
         out.add(compare(mc, "32_moving_end_off", "31_moving_end_on", 0.45)); // below the horizon: clouds drift
         out.add(compare(mc, "39_fly80_end_off", "38_fly80_end_on", 0.45));
+        Integer still = skippedAt.get("43_still"), jumped = skippedAt.get("44_after_jumps");
+        if (still != null && jumped != null) {
+            out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,
+                    jumped >= still * 0.8 ? "OK" : "FAIL"));
+        }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);

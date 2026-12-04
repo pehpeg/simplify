@@ -260,6 +260,9 @@ public final class SimplifyClient {
         if (mc.getRenderViewEntity() != null) {
             CameraTracker.update(mc, event.getPartialTicks());
             OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
+            net.minecraft.client.entity.EntityPlayerSP p = mc.player;
+            OcclusionCuller.INSTANCE.setGroundBound(p != null && mc.getRenderViewEntity() == p && !p.capabilities.isFlying
+                    && !p.isElytraFlying() && !p.isRiding());
         }
     }
 

@@ -275,6 +275,11 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 0, max = 1)
         public double buriedDriftRatio = 0.2;
 
+        @Config.Comment({"How far you may travel before any other hidden section is re-checked, as a fraction of its distance",
+                "(0.05 = 5 blocks for a section 100 blocks away). Higher = more culling while moving, small risk of pop-in."})
+        @Config.RangeDouble(min = 0, max = 0.5)
+        public double hiddenDriftRatio = 0.05;
+
         @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads minus one, at most 4).")
         @Config.RangeInt(min = 0, max = 16)
         public int terrainThreads = 0;
