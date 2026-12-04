@@ -479,8 +479,13 @@ public final class AutoTest {
                     }
                     // paired holes checks: camera held still for the last 2 ticks so both shots share one viewpoint
                     boolean hold = c.pairOff && phaseTicks >= c.waitTicks - 2;
-                    if (c.perTick != null && pendingScreenshot == null && !hold) {
-                        c.perTick.apply(mc, phaseTicks);
+                    if (hold) {
+                        // no gravity while held (mid-jump): same spot every tick
+                        mc.player.capabilities.isFlying = true;
+                        mc.player.motionX = mc.player.motionY = mc.player.motionZ = 0;
+                    }
+                    if (c.perTick != null && (pendingScreenshot == null || hold)) {
+                        c.perTick.apply(mc, hold ? c.waitTicks - 2 : phaseTicks);
                     }
                     if (pendingScreenshot == null && phaseTicks >= c.waitTicks) {
                         pendingScreenshot = "simplify_" + c.name + ".png";
