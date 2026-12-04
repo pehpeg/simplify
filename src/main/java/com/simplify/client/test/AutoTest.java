@@ -180,13 +180,21 @@ public final class AutoTest {
             setAll(true, false, false);
             ravineView.apply(mc);
         }).clean());
-        captures.add(new Capture("24_ravine_side_off", "Ravine, looking through the side crack, Simplify off", 120, mc -> {
+        captures.add(new Capture("24_ravine_side_off", "Ravine, looking west down the 2-high side tunnel, Simplify off", 120, mc -> {
             setAll(false, false, false);
-            tp("-99.5 50 59.5 -90 0");
+            tp("-100.5 49 59.5 90 0");
         }).clean());
         captures.add(new Capture("25_ravine_side_on", "Same, Simplify on (must match 24)", 160, mc -> {
             setAll(true, false, false);
-            tp("-99.5 50 59.5 -90 0");
+            tp("-100.5 49 59.5 90 0");
+        }).clean());
+        captures.add(new Capture("26_slit_off", "Ravine, looking east through a 1-wide slit into a room, Simplify off", 120, mc -> {
+            setAll(false, false, false);
+            tp("-99.5 49 70.5 -90 0");
+        }).clean());
+        captures.add(new Capture("27_slit_on", "Same, Simplify on (must match 26)", 160, mc -> {
+            setAll(true, false, false);
+            tp("-99.5 49 70.5 -90 0");
         }).clean());
 
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
@@ -494,6 +502,7 @@ public final class AutoTest {
         out.add("Simplify in-game autotest: PASS (all captures taken)");
         out.add(compare(mc, "22_ravine_off", "23_ravine_on"));
         out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
+        out.add(compare(mc, "26_slit_off", "27_slit_on"));
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
