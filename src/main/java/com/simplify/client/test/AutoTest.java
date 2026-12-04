@@ -81,6 +81,8 @@ public final class AutoTest {
         final Step setup;
         final int waitTicks;
         boolean clean; // no F3 / HUD, for side-by-side pictures
+        boolean hud;   // normal HUD without F3 (to see the FPS counter)
+        boolean keepScreen; // don't close the open GUI (to photograph a screen)
         TickStep perTick; // optional: runs every tick of this capture (e.g. moving the camera)
 
         Capture(String name, String description, int waitTicks, Step setup) {
@@ -92,6 +94,16 @@ public final class AutoTest {
 
         Capture moving(TickStep s) {
             this.perTick = s;
+            return this;
+        }
+
+        Capture hud() {
+            this.hud = true;
+            return this;
+        }
+
+        Capture keepScreen() {
+            this.keepScreen = true;
             return this;
         }
 
@@ -275,6 +287,24 @@ public final class AutoTest {
             setAll(false, false, false);
         }).moving(fly(-120, 4, 30)).clean());
 
+        // FPS counter: dragged to a custom spot at 3x, and the editor screen itself.
+        captures.add(new Capture("40_fps_custom", "FPS counter at a custom position (60%, 75%), size 3x", 40, mc -> {
+            setAll(true, false, false);
+            SimplifyConfig.HUD.fpsPosition = SimplifyConfig.Corner.CUSTOM;
+            SimplifyConfig.HUD.fpsX = 0.6;
+            SimplifyConfig.HUD.fpsY = 0.75;
+            SimplifyConfig.HUD.fpsScale = 3.0;
+            tp("0.5 64 0.5 0 8");
+        }).hud());
+        captures.add(new Capture("41_fps_editor", "The Move FPS Counter screen", 20, mc -> {
+            mc.displayGuiScreen(new com.simplify.client.hud.FpsEditScreen(null));
+        }).hud().keepScreen());
+        captures.add(new Capture("42_fps_restore", "Back to defaults", 10, mc -> {
+            mc.displayGuiScreen(null);
+            SimplifyConfig.HUD.fpsPosition = SimplifyConfig.Corner.TOP_LEFT;
+            SimplifyConfig.HUD.fpsScale = 2.0;
+        }));
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
@@ -321,7 +351,8 @@ public final class AutoTest {
             mc.gameSettings.clouds = 0; // drifting clouds would show up in the pixel comparison
             SimplifyConfig.MISC.unfocusedFps = 0;
             SimplifyConfig.MISC.minimizedFps = 0;
-            if (phase != Phase.MENU && phase != Phase.LOADING && mc.currentScreen != null) {
+            boolean keep = phase == Phase.CAPTURE && captures.get(captureIndex).keepScreen;
+            if (phase != Phase.MENU && phase != Phase.LOADING && mc.currentScreen != null && !keep) {
                 mc.displayGuiScreen(null);
             }
             switch (phase) {
@@ -365,8 +396,9 @@ public final class AutoTest {
                     }
                     break;
                 case CAPTURE:
-                    mc.gameSettings.showDebugInfo = !captures.get(captureIndex).clean;
-                    mc.gameSettings.hideGUI = captures.get(captureIndex).clean;
+                    Capture cur = captures.get(captureIndex);
+                    mc.gameSettings.showDebugInfo = !cur.clean && !cur.hud;
+                    mc.gameSettings.hideGUI = cur.clean;
                     mc.player.capabilities.isFlying = true;
                     if (phaseTicks % 10 == 0) {
                         emitParticles();

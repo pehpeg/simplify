@@ -27,7 +27,7 @@ per-object checkpoints Relictium already calls, so the two stack instead of figh
 | **High-density particle LOD** | Render-time thinning per cell, plus a **spawn cap** per cell and a global cap so floods are dropped before they ever tick | `ParticleManager.addEffect` / `updateEffects` |
 | **Compute shaders + SSBOs** | *Experimental, off by default.* Standard particles write one 48-byte record into an SSBO; a GL 4.3 compute shader builds the exact vanilla billboard, drops sub-pixel particles, and writes triangles into a second SSBO drawn as a vertex buffer. Fog, lightmap and blending stay fixed-function, so it looks the same | `Particle.renderParticle` + batch flush |
 | **Faster singleplayer chunk loading** | The built-in server generates and sends chunks ahead of you first (movement/view direction), and its per-tick generation budget is configurable. F3 shows chunks received per second, server tick time and the generation queue | `PlayerChunkMap.tick` |
-| **FPS counter** | Large on-screen FPS with 1% low and frame time; corner, size and colour configurable (`hud`) | overlay |
+| **FPS counter** | Large on-screen FPS with 1% low and frame time. Drag it anywhere and resize it (scroll or -/+) in the Move FPS Counter screen (pause menu button or key); colour and contents in `hud` | overlay |
 | **Background FPS cap** | 30 fps unfocused, 5 fps minimized | `Minecraft.getLimitFramerate` |
 
 Exempt from culling: you, anything you ride, glowing entities, bosses, entities with always-on name tags, and anything in `entities.neverCull`. Ice and Fire dragons are in `entities.neverLod` and `entities.neverCull` by default. Entries match subclasses and accept `*` wildcards.

@@ -390,6 +390,9 @@ public final class SimplifyConfig {
         @Config.Comment("Add a Simplify settings button to the pause (Esc) menu.")
         public boolean pauseMenuButton = true;
 
+        @Config.Comment("Also add a 'Move FPS Counter' button under it.")
+        public boolean fpsEditButton = true;
+
         @Config.Comment("Where the button goes. BELOW_MENU = centred under the vanilla buttons.")
         public ButtonPosition buttonPosition = ButtonPosition.BELOW_MENU;
 
@@ -438,8 +441,17 @@ public final class SimplifyConfig {
         @Config.Comment("Show a large FPS counter on screen.")
         public boolean fpsCounter = true;
 
-        @Config.Comment("Corner of the screen.")
+        @Config.Comment("Where the counter sits. CUSTOM uses fpsX/fpsY, set by dragging it in the 'Move FPS Counter' screen "
+                + "(pause menu button or its key).")
         public Corner fpsPosition = Corner.TOP_LEFT;
+
+        @Config.Comment("CUSTOM position: left edge as a fraction of the screen width (0 = left, 1 = right).")
+        @Config.RangeDouble(min = 0, max = 1)
+        public double fpsX = 0.01;
+
+        @Config.Comment("CUSTOM position: top edge as a fraction of the screen height (0 = top, 1 = bottom).")
+        @Config.RangeDouble(min = 0, max = 1)
+        public double fpsY = 0.01;
 
         @Config.Comment("Text size multiplier.")
         @Config.RangeDouble(min = 0.5, max = 6)
@@ -468,7 +480,7 @@ public final class SimplifyConfig {
         public int fpsMargin = 4;
     }
 
-    public enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+    public enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, CUSTOM }
 
     public enum FpsColorMode { DYNAMIC, FIXED }
 

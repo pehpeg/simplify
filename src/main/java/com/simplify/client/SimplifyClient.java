@@ -35,12 +35,14 @@ import java.util.List;
 
 public final class SimplifyClient {
     private static final int MENU_BUTTON_ID = 0x51A7;
+    private static final int FPS_BUTTON_ID = 0x51A8;
 
     private static KeyBinding toggleKey;
     private static KeyBinding wireframeKey;
     private static KeyBinding cullBoxesKey;
     private static KeyBinding freezeKey;
     private static KeyBinding exemptKey;
+    private static KeyBinding fpsEditKey;
     private static String lastLeafState = "";
     private static int chunksThisSecond, chunksPerSecond;
     private static long chunkSecond;
@@ -54,12 +56,14 @@ public final class SimplifyClient {
         cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F6, cat);
         freezeKey = new KeyBinding("key.simplify.freeze", Keyboard.KEY_F7, cat);
         exemptKey = new KeyBinding("key.simplify.exempt", Keyboard.KEY_NONE, cat);
+        fpsEditKey = new KeyBinding("key.simplify.fpsedit", Keyboard.KEY_NONE, cat);
         settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
         ClientRegistry.registerKeyBinding(toggleKey);
         ClientRegistry.registerKeyBinding(wireframeKey);
         ClientRegistry.registerKeyBinding(cullBoxesKey);
         ClientRegistry.registerKeyBinding(freezeKey);
         ClientRegistry.registerKeyBinding(exemptKey);
+        ClientRegistry.registerKeyBinding(fpsEditKey);
         ClientRegistry.registerKeyBinding(settingsKey);
         MinecraftForge.EVENT_BUS.register(new SimplifyClient());
         ClassFilter.reload();
@@ -115,6 +119,11 @@ public final class SimplifyClient {
             occ.setFrozen(!occ.isFrozen());
             TerrainCuller.requestRebuild();
             status(mc, "Culling camera frozen", occ.isFrozen());
+        }
+        while (fpsEditKey.isPressed()) {
+            if (mc.currentScreen == null) {
+                mc.displayGuiScreen(new com.simplify.client.hud.FpsEditScreen(null));
+            }
         }
         while (exemptKey.isPressed()) {
             toggleExemption(mc);
@@ -321,12 +330,21 @@ public final class SimplifyClient {
         }
         y += cfg.buttonOffsetY;
         event.getButtonList().add(new GuiButton(MENU_BUTTON_ID, x, y, w, h, cfg.buttonText));
+        if (cfg.fpsEditButton) {
+            // directly below, or above when the settings button sits at the bottom of the screen
+            boolean bottom = cfg.buttonPosition == SimplifyConfig.ButtonPosition.BOTTOM_LEFT
+                    || cfg.buttonPosition == SimplifyConfig.ButtonPosition.BOTTOM_RIGHT;
+            event.getButtonList().add(new GuiButton(FPS_BUTTON_ID, x, bottom ? y - h - 4 : y + h + 4, w, h, "Move FPS Counter"));
+        }
     }
 
     @SubscribeEvent
     public void onGuiAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
         if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == MENU_BUTTON_ID) {
             openSettings(event.getGui());
+            event.setCanceled(true);
+        } else if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == FPS_BUTTON_ID) {
+            Minecraft.getMinecraft().displayGuiScreen(new com.simplify.client.hud.FpsEditScreen(event.getGui()));
             event.setCanceled(true);
         }
     }
