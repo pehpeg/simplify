@@ -59,6 +59,14 @@ public final class AutoTest {
         void apply(Minecraft mc, int tick);
     }
 
+    /** Fly along +Z at `perTick` blocks per tick (x20 = blocks/s) from z, for `ticks` ticks, then hold. */
+    private TickStep fly(double fromZ, double perTick, int ticks) {
+        return (mc, t) -> {
+            int k = Math.min(t, ticks);
+            tp(String.format(java.util.Locale.ROOT, "0.5 70 %.2f 0 12", fromZ + k * perTick));
+        };
+    }
+
     /** Glide along +Z at 10 blocks/s from z=-25 for `ticks` ticks, then hold. */
     private TickStep glide(int ticks) {
         return (mc, t) -> {
@@ -252,6 +260,20 @@ public final class AutoTest {
             com.simplify.client.cull.EntityRules.reload();
             SimplifyConfig.DEBUG.forceLod = -1;
         }));
+
+        // Fast travel (mounts, elytra): culling must keep up and must not leave holes.
+        captures.add(new Capture("36_fly40_mid", "Flying at 40 blocks/s, stats mid-flight", 30, mc -> {
+            setAll(true, false, true);
+        }).moving(fly(-80, 2, 80)));
+        captures.add(new Capture("37_fly80_mid", "Flying at 80 blocks/s, stats mid-flight", 25, mc -> {
+            setAll(true, false, true);
+        }).moving(fly(-120, 4, 60)));
+        captures.add(new Capture("38_fly80_end_on", "80 blocks/s for 30 ticks, screenshot 3 ticks after stopping, Simplify on", 33, mc -> {
+            setAll(true, false, false);
+        }).moving(fly(-120, 4, 30)).clean());
+        captures.add(new Capture("39_fly80_end_off", "Same flight, Simplify off (must match 38)", 33, mc -> {
+            setAll(false, false, false);
+        }).moving(fly(-120, 4, 30)).clean());
 
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
@@ -560,6 +582,7 @@ public final class AutoTest {
         report.add(String.format("cave culling: skipped %d of %d in view | %d of %d around hidden | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
                 TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(),
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
+        report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
                 Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
         report.add("gpu particles: " + GpuParticles.statusString());
@@ -574,6 +597,7 @@ public final class AutoTest {
         out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
         out.add(compare(mc, "32_moving_end_off", "31_moving_end_on", 0.45)); // below the horizon: clouds drift
+        out.add(compare(mc, "39_fly80_end_off", "38_fly80_end_on", 0.45));
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);

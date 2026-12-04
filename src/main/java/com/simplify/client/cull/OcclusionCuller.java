@@ -85,25 +85,57 @@ public final class OcclusionCuller implements Runnable {
     private volatile KeyedResult particleResult;
 
     /** Terrain: one result per section, each remembering the camera it was computed from. */
+    /**
+     * Hidden/visible as seen from every point of a path segment: from the camera at test time to where it is
+     * predicted to be shortly after (start == end when not moving).
+     */
     private static final class SectionResult {
         final boolean hidden;
-        final double camX, camY, camZ;
+        final double camX, camY, camZ;   // path start
+        final double endX, endY, endZ;   // path end
         final long nanos;
 
-        SectionResult(boolean hidden, double camX, double camY, double camZ, long nanos) {
+        SectionResult(boolean hidden, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
             this.hidden = hidden;
             this.camX = camX;
             this.camY = camY;
             this.camZ = camZ;
+            this.endX = endX;
+            this.endY = endY;
+            this.endZ = endZ;
             this.nanos = nanos;
         }
+
+        /** Distance from p to the segment start..end. */
+        double distanceTo(double px, double py, double pz) {
+            double sx = endX - camX, sy = endY - camY, sz = endZ - camZ;
+            double len2 = sx * sx + sy * sy + sz * sz;
+            double t = 0;
+            if (len2 > 1e-9) {
+                t = ((px - camX) * sx + (py - camY) * sy + (pz - camZ) * sz) / len2;
+                t = t < 0 ? 0 : (t > 1 ? 1 : t);
+            }
+            double qx = camX + sx * t - px, qy = camY + sy * t - py, qz = camZ + sz * t - pz;
+            return Math.sqrt(qx * qx + qy * qy + qz * qz);
+        }
+    }
+
+    private volatile LongOpenHashSet inViewSections = new LongOpenHashSet();
+
+    /** Sections Relictium drew (or would draw) in the last list rebuild: re-tested first. */
+    public void publishInView(LongOpenHashSet keys) {
+        inViewSections = keys;
     }
 
     private final java.util.concurrent.ConcurrentHashMap<Long, SectionResult> sectionResults = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile int sectionResultVersion;
     private volatile boolean camInsideOpaqueNow;
     private volatile float lastTerrainMs;
-    private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown;
+    private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown, lastOrigins = 1;
+
+    public int lastOrigins() {
+        return lastOrigins;
+    }
     private java.util.concurrent.ExecutorService workers;
     private int workerCount;
 
@@ -138,14 +170,37 @@ public final class OcclusionCuller implements Runnable {
 
     // ------------------------------------------------------------------ camera / freeze
 
+    private volatile double velX, velY, velZ;
+    private long lastCamNanos;
+
     public void setCamera(double x, double y, double z) {
         if (frozen && camValid) {
+            velX = velY = velZ = 0;
             return;
         }
+        long now = System.nanoTime();
+        if (camValid && lastCamNanos != 0) {
+            double dt = (now - lastCamNanos) / 1e9;
+            if (dt > 1e-4 && dt < 0.5) {
+                // smoothed camera velocity (blocks/s), ~0.15 s time constant
+                double a = Math.min(1.0, dt / 0.15);
+                double jump = Math.abs(x - camX) + Math.abs(y - camY) + Math.abs(z - camZ);
+                if (jump < 64) { // ignore teleports
+                    velX += ((x - camX) / dt - velX) * a;
+                    velY += ((y - camY) / dt - velY) * a;
+                    velZ += ((z - camZ) / dt - velZ) * a;
+                }
+            }
+        }
+        lastCamNanos = now;
         camX = x;
         camY = y;
         camZ = z;
         camValid = true;
+    }
+
+    public double speed() {
+        return Math.sqrt(velX * velX + velY * velY + velZ * velZ);
     }
 
     public boolean isFrozen() {
@@ -261,10 +316,7 @@ public final class OcclusionCuller implements Runnable {
 
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
         double cx = camX, cy = camY, cz = camZ;
-        double ddx = r.camX - cx, ddy = r.camY - cy, ddz = r.camZ - cz;
-        double drift2 = ddx * ddx + ddy * ddy + ddz * ddz;
-        double tol = tolerance(mx - cx, my - cy, mz - cz);
-        return drift2 <= tol * tol;
+        return r.distanceTo(cx, cy, cz) <= tolerance(mx - cx, my - cy, mz - cz);
     }
 
     private static double tolerance(double dx, double dy, double dz) {
@@ -462,6 +514,19 @@ public final class OcclusionCuller implements Runnable {
     private void terrainPass(final WorldClient w, final KeyedTargets secs, final double cx, final double cy, final double cz) {
         long t0 = System.nanoTime();
         int n = secs.size;
+        LongOpenHashSet view = inViewSections;
+
+        // Test from several points along the predicted path, so results stay valid while moving in a straight line.
+        // Spacing <= 1.5 blocks; the path is cut short at high speed so it never exceeds maxPredictBlocks.
+        double vx = velX, vy = velY, vz = velZ;
+        double spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+        double pathLen = Math.min(spd * oc.predictSeconds, oc.maxPredictBlocks);
+        final int origins = spd < 0.5 || pathLen < 0.5 ? 1 : Math.min(16, (int) Math.ceil(pathLen / 1.5) + 1);
+        final double ex = spd > 1e-6 ? cx + vx / spd * pathLen : cx;
+        final double ey = spd > 1e-6 ? cy + vy / spd * pathLen : cy;
+        final double ez = spd > 1e-6 ? cz + vz / spd * pathLen : cz;
+        lastOrigins = origins;
         long[] order = new long[n];
         int queued = 0;
         int hiddenKnown = 0;
@@ -475,20 +540,20 @@ public final class OcclusionCuller implements Runnable {
             double ddx = mx - cx, ddy = my - cy, ddz = mz - cz;
             double dist = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
             SectionResult r = sectionResults.get(key);
+            boolean inView = view.contains(key);
             int urgency;
             if (r == null) {
-                urgency = 0;
+                urgency = inView ? 0 : 2;
             } else {
                 if (r.hidden) {
                     hiddenKnown++;
                 }
-                double ex = r.camX - cx, ey = r.camY - cy, ez = r.camZ - cz;
-                double drift = Math.sqrt(ex * ex + ey * ey + ez * ez);
+                double drift = r.distanceTo(cx, cy, cz);
                 double tol = SimplifyConfig.OCCLUSION.maxCameraDrift * Math.max(1.0, dist / 32.0);
                 if (drift > tol * 0.5) {
-                    urgency = 1;
+                    urgency = inView ? 1 : 3;
                 } else if (t0 - r.nanos > 2_000_000_000L) {
-                    urgency = 2;
+                    urgency = 4;
                 } else {
                     continue; // still good
                 }
@@ -519,8 +584,15 @@ public final class OcclusionCuller implements Runnable {
             int k;
             while ((k = next.getAndIncrement()) < total && System.nanoTime() < deadline) {
                 int i = (int) (work[k] & 0xFFFFFF);
-                boolean visible = isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6);
-                SectionResult old = sectionResults.put(secs.keys[i], new SectionResult(!visible, cx, cy, cz, now));
+                boolean visible = false;
+                for (int p = 0; p < origins && !visible; p++) {
+                    double f = origins == 1 ? 0 : p / (double) (origins - 1);
+                    double ox = cx + (ex - cx) * f, oy = cy + (ey - cy) * f, oz = cz + (ez - cz) * f;
+                    visible = isOpaque(w, floor(ox), floor(oy), floor(oz)) // a predicted point inside rock: be safe
+                            || isSectionVisible(w, ox, oy, oz, secs.boxes, i * 6);
+                }
+                SectionResult old = sectionResults.put(secs.keys[i],
+                        new SectionResult(!visible, cx, cy, cz, origins == 1 ? cx : ex, origins == 1 ? cy : ey, origins == 1 ? cz : ez, now));
                 if (old == null ? !visible : old.hidden == visible) {
                     changed.set(true);
                 }
@@ -725,8 +797,18 @@ public final class OcclusionCuller implements Runnable {
                 || rayClear(w, cx, cy, cz, mx + k, my - k, mz + k) || rayClear(w, cx, cy, cz, mx - k, my + k, mz + k);
     }
 
-    /** Voxel DDA. True if no opaque block lies strictly between the camera voxel and the target voxel. */
+    /**
+     * True if no opaque block lies strictly between the camera voxel and the target voxel.
+     * The walk goes from the TARGET towards the camera: the set of blocks checked is the same, but a hidden target
+     * (a cave, a mob behind a hill) usually hits rock within a few blocks of itself, whereas walking from the camera
+     * first crosses all the open air above the ground. Hidden results, the expensive ones, get much cheaper.
+     */
     private boolean rayClear(WorldClient w, double ox, double oy, double oz, double tx, double ty, double tz) {
+        return walk(w, tx, ty, tz, ox, oy, oz);
+    }
+
+    /** Voxel DDA from (ox,oy,oz) to (tx,ty,tz); neither end voxel is tested. */
+    private boolean walk(WorldClient w, double ox, double oy, double oz, double tx, double ty, double tz) {
         int x = floor(ox), y = floor(oy), z = floor(oz);
         int ex = floor(tx), ey = floor(ty), ez = floor(tz);
         double dx = tx - ox, dy = ty - oy, dz = tz - oz;

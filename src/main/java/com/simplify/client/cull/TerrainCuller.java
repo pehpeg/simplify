@@ -124,6 +124,7 @@ public final class TerrainCuller {
             lastSkippedBoxes = curSkippedBoxes.toDoubleArray();
             sectionsConsidered = lastKeys.length;
             sectionsSkipped = lastSkipped.size();
+            OcclusionCuller.INSTANCE.publishInView(new LongOpenHashSet(lastKeys));
         }
 
         boolean active = isActive();

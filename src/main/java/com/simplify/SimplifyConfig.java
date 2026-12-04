@@ -255,6 +255,15 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = 2, max = 500)
         public int terrainBudgetMs = 30;
 
+        @Config.Comment({"While moving, terrain is tested from points along your predicted path for this many seconds ahead,",
+                "so results stay valid as you travel (mounts, elytra, horses). Hidden = hidden from the whole path."})
+        @Config.RangeDouble(min = 0, max = 3)
+        public double predictSeconds = 0.6;
+
+        @Config.Comment("Longest predicted path (blocks) tested per result. Very fast travel uses a shorter time window instead.")
+        @Config.RangeDouble(min = 0, max = 128)
+        public double maxPredictBlocks = 24;
+
         @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads minus one, at most 4).")
         @Config.RangeInt(min = 0, max = 16)
         public int terrainThreads = 0;

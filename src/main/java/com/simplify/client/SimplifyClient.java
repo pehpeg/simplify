@@ -429,9 +429,10 @@ public final class SimplifyClient {
                 out.add(String.format("Cave culling: %d/%d sections in view hidden \u00a77(%d of %d around you)\u00a7r",
                         TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
                         occ.sectionsHiddenKnown(), occ.sectionsKnown()));
-                out.add(String.format("Terrain thread: %d re-tested in %.1f ms on %d thread%s, %d still queued",
+                out.add(String.format("Terrain thread: %d re-tested in %.1f ms on %d thread%s, %d still queued | %.1f blocks/s, %d path points",
                         occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(),
-                        occ.terrainWorkers() == 1 ? "" : "s", Math.max(0, occ.lastTerrainQueued() - occ.lastTerrainTested())));
+                        occ.terrainWorkers() == 1 ? "" : "s", Math.max(0, occ.lastTerrainQueued() - occ.lastTerrainTested()),
+                        occ.speed(), occ.lastOrigins()));
             }
             out.add(String.format("Cull camera: %.1f %.1f %.1f  §7(vanilla camera value off by %.1f blocks%s)§r",
                     occ.camX(), occ.camY(), occ.camZ(), CameraTracker.activeRenderInfoError,
