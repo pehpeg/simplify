@@ -235,6 +235,24 @@ public final class AutoTest {
             setAll(false, false, false);
         }).moving(glide(40)).clean());
 
+        // Blacklist: forced LOD3 lineup, then neverLod = EntityZombie (husks are a subclass) -> husks back to full detail.
+        captures.add(new Capture("33_lineup_lod3_before_blacklist", "Lineup forced to LOD3", 60, mc -> {
+            SimplifyConfig.DEBUG.forceLod = 3;
+            setAll(true, false, false);
+            tp("-52.5 64.5 -45.5 0 5");
+        }).clean());
+        captures.add(new Capture("34_lineup_lod3_zombie_blacklisted", "Same, with net.minecraft.entity.monster.EntityZombie in neverLod", 60, mc -> {
+            SimplifyConfig.ENTITIES.neverLod = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase",
+                    "net.minecraft.entity.monster.EntityZombie"};
+            com.simplify.client.cull.EntityRules.reload();
+            setAll(true, false, false);
+        }).clean());
+        captures.add(new Capture("35_restore", "Restore defaults", 20, mc -> {
+            SimplifyConfig.ENTITIES.neverLod = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
+            com.simplify.client.cull.EntityRules.reload();
+            SimplifyConfig.DEBUG.forceLod = -1;
+        }));
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {

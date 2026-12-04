@@ -4,3 +4,4 @@ key.simplify.wireframe=Wireframe mode (debug)
 key.simplify.cullboxes=Show culled boxes (debug)
 key.simplify.settings=Open Simplify settings
 key.simplify.freeze=Freeze culling camera (debug)
+key.simplify.exempt=Exempt looked-at mob type from LOD/culling (toggle)

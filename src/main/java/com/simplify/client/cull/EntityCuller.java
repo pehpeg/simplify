@@ -126,8 +126,11 @@ public final class EntityCuller {
 
         SimplifyConfig.Entities cfg = SimplifyConfig.ENTITIES;
         boolean isPlayer = e instanceof EntityPlayer;
-        boolean lodEligible = !isPlayer || cfg.lodAffectsPlayers;
-        boolean important = (cfg.exemptGlowing && e.isGlowing())
+        Class<?> cls = e.getClass();
+        // User blacklists (entities.neverLod / neverCull), matched against the class and its superclasses.
+        boolean lodEligible = (!isPlayer || cfg.lodAffectsPlayers) && !EntityRules.neverLod(cls);
+        boolean important = EntityRules.neverCull(cls)
+                || (cfg.exemptGlowing && e.isGlowing())
                 || (cfg.exemptAlwaysNamed && e.getAlwaysRenderNameTagForRender())
                 || (cfg.exemptBosses && !e.isNonBoss())
                 || (cfg.exemptRiding && e.isRidingOrBeingRiddenBy(view));

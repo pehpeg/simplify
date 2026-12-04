@@ -40,6 +40,7 @@ public final class SimplifyClient {
     private static KeyBinding wireframeKey;
     private static KeyBinding cullBoxesKey;
     private static KeyBinding freezeKey;
+    private static KeyBinding exemptKey;
     private static String lastLeafState = "";
     private static int chunksThisSecond, chunksPerSecond;
     private static long chunkSecond;
@@ -52,14 +53,17 @@ public final class SimplifyClient {
         // F6, not F10: F10 is a Windows system key and is often taken by other mods (1.12 gives a key to one binding only)
         cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F6, cat);
         freezeKey = new KeyBinding("key.simplify.freeze", Keyboard.KEY_F7, cat);
+        exemptKey = new KeyBinding("key.simplify.exempt", Keyboard.KEY_NONE, cat);
         settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
         ClientRegistry.registerKeyBinding(toggleKey);
         ClientRegistry.registerKeyBinding(wireframeKey);
         ClientRegistry.registerKeyBinding(cullBoxesKey);
         ClientRegistry.registerKeyBinding(freezeKey);
+        ClientRegistry.registerKeyBinding(exemptKey);
         ClientRegistry.registerKeyBinding(settingsKey);
         MinecraftForge.EVENT_BUS.register(new SimplifyClient());
         ClassFilter.reload();
+        com.simplify.client.cull.EntityRules.reload();
         com.simplify.client.test.AutoTest.init(); // no-op unless -Dsimplify.autotest=true
     }
 
@@ -78,6 +82,7 @@ public final class SimplifyClient {
         if (Simplify.MODID.equals(event.getModID())) {
             saveConfig();
             ClassFilter.reload();
+            com.simplify.client.cull.EntityRules.reload();
         }
     }
 
@@ -111,6 +116,9 @@ public final class SimplifyClient {
             TerrainCuller.requestRebuild();
             status(mc, "Culling camera frozen", occ.isFrozen());
         }
+        while (exemptKey.isPressed()) {
+            toggleExemption(mc);
+        }
         while (settingsKey.isPressed()) {
             if (mc.currentScreen == null) {
                 openSettings(null);
@@ -132,6 +140,83 @@ public final class SimplifyClient {
         } else {
             OcclusionCuller.INSTANCE.clear();
         }
+    }
+
+    /** The entity under the crosshair, up to 64 blocks away (vanilla's own targeting only reaches a few blocks). */
+    public static Entity lookedAtEntity(Minecraft mc) {
+        Entity view = mc.getRenderViewEntity();
+        if (view == null || mc.world == null) {
+            return null;
+        }
+        net.minecraft.util.math.Vec3d eye = view.getPositionEyes(1f);
+        net.minecraft.util.math.Vec3d end = eye.add(view.getLook(1f).scale(64));
+        net.minecraft.util.math.RayTraceResult block = mc.world.rayTraceBlocks(eye, end, false, true, false);
+        double max = block == null ? 64 : block.hitVec.distanceTo(eye);
+        Entity best = null;
+        double bestDist = max;
+        for (Entity e : mc.world.loadedEntityList) {
+            if (e == view || e.isInvisible()) {
+                continue;
+            }
+            net.minecraft.util.math.RayTraceResult hit = e.getEntityBoundingBox().grow(0.3).calculateIntercept(eye, end);
+            if (hit != null) {
+                double d = hit.hitVec.distanceTo(eye);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = e;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Adds the looked-at mob's class to neverLod + neverCull, or removes the matching entries if already exempt. */
+    private static void toggleExemption(Minecraft mc) {
+        Entity e = lookedAtEntity(mc);
+        if (e == null) {
+            if (mc.player != null) {
+                mc.player.sendStatusMessage(new TextComponentString("§eSimplify: look at a mob (up to 64 blocks) first"), true);
+            }
+            return;
+        }
+        SimplifyConfig.Entities cfg = SimplifyConfig.ENTITIES;
+        String lodEntry = com.simplify.client.cull.EntityRules.matchingEntry(e.getClass(), cfg.neverLod);
+        String cullEntry = com.simplify.client.cull.EntityRules.matchingEntry(e.getClass(), cfg.neverCull);
+        String name = e.getClass().getName();
+        String msg;
+        if (lodEntry != null || cullEntry != null) {
+            cfg.neverLod = without(cfg.neverLod, lodEntry);
+            cfg.neverCull = without(cfg.neverCull, cullEntry);
+            msg = "§e" + e.getName() + "§r: normal LOD/culling again §7(removed " + (lodEntry != null ? lodEntry : cullEntry) + ")";
+        } else {
+            cfg.neverLod = with(cfg.neverLod, name);
+            cfg.neverCull = with(cfg.neverCull, name);
+            msg = "§a" + e.getName() + "§r: always full detail, never culled §7(" + name + ")";
+        }
+        saveConfig();
+        com.simplify.client.cull.EntityRules.reload();
+        if (mc.player != null) {
+            mc.player.sendStatusMessage(new TextComponentString(msg), true);
+        }
+    }
+
+    private static String[] with(String[] arr, String entry) {
+        String[] out = java.util.Arrays.copyOf(arr, arr.length + 1);
+        out[arr.length] = entry;
+        return out;
+    }
+
+    private static String[] without(String[] arr, String entry) {
+        if (entry == null) {
+            return arr;
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String s : arr) {
+            if (s != null && !s.trim().equals(entry)) {
+                out.add(s);
+            }
+        }
+        return out.toArray(new String[0]);
     }
 
     private static void status(Minecraft mc, String what, boolean on) {
@@ -369,6 +454,16 @@ public final class SimplifyClient {
                         f <= 1 ? "no thinning" : String.format("1 in %d kept beyond %s blocks, %d thinned", f,
                                 com.simplify.client.lod.AdaptiveBudget.fmt(com.simplify.client.particle.ParticleCuller.adaptiveNearCut()),
                                 Stats.sPartAdaptive)));
+            }
+        }
+
+        if (d.f3ShowEntities) {
+            Entity looked = lookedAtEntity(mc);
+            if (looked != null) {
+                Class<?> c = looked.getClass();
+                out.add("Looking at: §b" + c.getName() + "§r  LOD " + (com.simplify.client.cull.EntityRules.neverLod(c) ? "§cexempt§r" : "§anormal§r")
+                        + ", culling " + (com.simplify.client.cull.EntityRules.neverCull(c) ? "§cexempt§r" : "§anormal§r")
+                        + "  §7(exempt key: " + keyInfo(exemptKey) + "§7)§r");
             }
         }
 

@@ -30,7 +30,7 @@ per-object checkpoints Relictium already calls, so the two stack instead of figh
 | **FPS counter** | Large on-screen FPS with 1% low and frame time; corner, size and colour configurable (`hud`) | overlay |
 | **Background FPS cap** | 30 fps unfocused, 5 fps minimized | `Minecraft.getLimitFramerate` |
 
-Exempt from culling: you, anything you ride, glowing entities, bosses, entities with always-on name tags.
+Exempt from culling: you, anything you ride, glowing entities, bosses, entities with always-on name tags, and anything in `entities.neverCull`. Ice and Fire dragons are in `entities.neverLod` and `entities.neverCull` by default. Entries match subclasses and accept `*` wildcards.
 Other players are excluded from LOD by default (`lodAffectsPlayers`).
 
 ## Keybinds
@@ -41,6 +41,7 @@ All rebindable in Options → Controls → Simplify.
 | Toggle Simplify | unbound | Master on/off, for A/B FPS comparison |
 | Wireframe mode | F9 | Draws the whole world pass as lines (terrain, entities, particles, sky) so you can see exactly what geometry is submitted. GUI/HUD unaffected |
 | Show culled boxes | F6 | Outlines, through walls, everything Simplify skipped this frame: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2, magenta = hidden cave section, orange = hidden particle cell |
+| Exempt looked-at mob | unbound | Adds/removes the type of the mob under your crosshair (up to 64 blocks) to `entities.neverLod` + `entities.neverCull` |
 | Freeze culling camera | F7 | Freezes the viewpoint culling is computed from (white marker). Fly around, ideally in wireframe, to see exactly what was culled from that spot |
 | Open Simplify settings | unbound | Opens the settings screen |
 

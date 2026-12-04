@@ -119,6 +119,15 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = 1, max = 4096)
         public int impostorMaxTypes = 256;
 
+        @Config.Comment({"Entities that always render at full detail: no LOD, no impostor, never thinned out of crowds.",
+                "Class names; a name also matches every subclass, and * is a wildcard (e.g. *Dragon*).",
+                "Tip: look at a mob and press the 'Exempt looked-at mob' key to add or remove its type."})
+        public String[] neverLod = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
+
+        @Config.Comment({"Entities that are never culled at all: not by distance, occlusion or crowd thinning.",
+                "Same matching rules as neverLod. Ice and Fire dragons are here by default so they are always visible."})
+        public String[] neverCull = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
+
         @Config.Comment("Entity class names (or prefixes ending with *) that never use impostors, e.g. mobs with glowing or animated parts.")
         public String[] impostorNever = new String[0];
 
