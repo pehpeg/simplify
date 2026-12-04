@@ -26,6 +26,7 @@ per-object checkpoints Relictium already calls, so the two stack instead of figh
 | **High-density entity LOD** | 3D grid finds crowds (mob farms, item piles); over-budget entities are hidden or simplified. Selection is stable (hash-based, power-of-two factors) so it doesn't flicker | per-frame density grid |
 | **High-density particle LOD** | Render-time thinning per cell, plus a **spawn cap** per cell and a global cap so floods are dropped before they ever tick | `ParticleManager.addEffect` / `updateEffects` |
 | **Compute shaders + SSBOs** | *Experimental, off by default.* Standard particles write one 48-byte record into an SSBO; a GL 4.3 compute shader builds the exact vanilla billboard, drops sub-pixel particles, and writes triangles into a second SSBO drawn as a vertex buffer. Fog, lightmap and blending stay fixed-function, so it looks the same | `Particle.renderParticle` + batch flush |
+| **FPS counter** | Large on-screen FPS with 1% low and frame time; corner, size and colour configurable (`hud`) | overlay |
 | **Background FPS cap** | 30 fps unfocused, 5 fps minimized | `Minecraft.getLimitFramerate` |
 
 Exempt from culling: you, anything you ride, glowing entities, bosses, entities with always-on name tags.

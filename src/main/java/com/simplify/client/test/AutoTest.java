@@ -168,6 +168,27 @@ public final class AutoTest {
             crowdView.apply(mc);
         }));
 
+        // Holes check: identical clean shots with culling off and on; finish() compares them pixel by pixel.
+        // The ravine is a narrow crack with side openings, like the spot where holes were reported.
+        Step ravineView = mc -> tp("-99.5 52 31.5 0 0");
+        captures.add(new Capture("22_ravine_off", "Inside a narrow ravine, Simplify off", 160, mc -> {
+            SimplifyConfig.DEBUG.forceLod = -1;
+            setAll(false, false, false);
+            ravineView.apply(mc);
+        }).clean());
+        captures.add(new Capture("23_ravine_on", "Same ravine view, Simplify on (must match 22)", 160, mc -> {
+            setAll(true, false, false);
+            ravineView.apply(mc);
+        }).clean());
+        captures.add(new Capture("24_ravine_side_off", "Ravine, looking through the side crack, Simplify off", 120, mc -> {
+            setAll(false, false, false);
+            tp("-99.5 50 59.5 -90 0");
+        }).clean());
+        captures.add(new Capture("25_ravine_side_on", "Same, Simplify on (must match 24)", 160, mc -> {
+            setAll(true, false, false);
+            tp("-99.5 50 59.5 -90 0");
+        }).clean());
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
@@ -211,6 +232,7 @@ public final class AutoTest {
             // The virtual display never has focus: don't let Minecraft auto-pause or cap the frame rate.
             mc.gameSettings.pauseOnLostFocus = false;
             mc.gameSettings.fancyGraphics = true;
+            mc.gameSettings.clouds = 0; // drifting clouds would show up in the pixel comparison
             SimplifyConfig.MISC.unfocusedFps = 0;
             SimplifyConfig.MISC.minimizedFps = 0;
             if (phase != Phase.MENU && phase != Phase.LOADING && mc.currentScreen != null) {
@@ -378,6 +400,17 @@ public final class AutoTest {
             }
         }
 
+        // ravine: a 2-wide, 20-deep crack with a narrow side crack, a cross tunnel and a room at the end
+        cmds.add("fill -101 44 30 -100 63 90 minecraft:air");
+        cmds.add("fill -112 48 59 -102 51 60 minecraft:air");          // 2-high side tunnel to the west
+        cmds.add("fill -101 46 70 -86 58 70 minecraft:air");           // 1-wide vertical slit to the east
+        cmds.add("fill -86 44 66 -76 56 76 minecraft:air");            // room behind the slit
+        cmds.add("fill -82 44 70 -80 47 72 minecraft:glowstone");
+        cmds.add("fill -107 40 85 -94 56 98 minecraft:air");           // room at the end
+        cmds.add("fill -104 40 92 -97 43 95 minecraft:glowstone");
+        cmds.add("fill -101 44 40 -100 44 88 minecraft:cobblestone");  // floor details
+        cmds.add("fill -112 48 58 -112 51 61 minecraft:glowstone");
+
         // leaf culling test block (oak leaves that never decay)
         cmds.add("fill -70 64 -24 -64 70 -18 minecraft:leaves 4");
 
@@ -459,12 +492,38 @@ public final class AutoTest {
         phase = Phase.DONE;
         List<String> out = new ArrayList<>();
         out.add("Simplify in-game autotest: PASS (all captures taken)");
+        out.add(compare(mc, "22_ravine_off", "23_ravine_on"));
+        out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
         write(mc, out);
         log("Done, shutting down");
         mc.shutdown();
+    }
+
+    /** Pixel comparison of two clean screenshots; culling must not change what's on screen. */
+    private static String compare(Minecraft mc, String a, String b) {
+        try {
+            java.awt.image.BufferedImage ia = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + a + ".png"));
+            java.awt.image.BufferedImage ib = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + b + ".png"));
+            int w = Math.min(ia.getWidth(), ib.getWidth()), h = Math.min(ia.getHeight(), ib.getHeight());
+            long diff = 0;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int p = ia.getRGB(x, y), q = ib.getRGB(x, y);
+                    int d = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
+                    if (d > 48) {
+                        diff++;
+                    }
+                }
+            }
+            double pct = 100.0 * diff / ((double) w * h);
+            return String.format("HOLES CHECK %s vs %s: %.2f%% of pixels differ -> %s", a, b, pct,
+                    pct < 1.0 ? "OK" : "FAIL (something visible was culled)");
+        } catch (Throwable t) {
+            return "HOLES CHECK " + a + " vs " + b + ": could not compare (" + t + ")";
+        }
     }
 
     private void fail(String why) {

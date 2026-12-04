@@ -41,6 +41,10 @@ public final class SimplifyConfig {
     @Config.Comment("Leaf culling: skip leaf faces hidden inside tree canopies (only matters with fancy leaves).")
     public static final Leaves LEAVES = new Leaves();
 
+    @Config.Name("hud")
+    @Config.Comment("On-screen FPS counter.")
+    public static final Hud HUD = new Hud();
+
     @Config.Name("menu")
     @Config.Comment("The settings button on the pause (Esc) menu.")
     public static final Menu MENU = new Menu();
@@ -233,11 +237,6 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 1, max = 128)
         public double terrainMinDistance = 6;
 
-        @Config.Comment("Sample points per axis on each camera-facing side of a section (N x N rays per side). "
-                + "Higher = fewer false holes through tiny gaps, more CPU on the culling thread.")
-        @Config.RangeInt(min = 2, max = 16)
-        public int terrainSamplesPerAxis = 6;
-
         @Config.Comment("Particle and terrain results are ignored once the camera has moved this far (blocks) from where they were "
                 + "computed, until the next pass catches up. Prevents holes while moving.")
         @Config.RangeDouble(min = 0.1, max = 16)
@@ -382,6 +381,44 @@ public final class SimplifyConfig {
     }
 
     public enum LeafMode { OFF, SMART, HOLLOW }
+
+    public static final class Hud {
+        @Config.Comment("Show a large FPS counter on screen.")
+        public boolean fpsCounter = true;
+
+        @Config.Comment("Corner of the screen.")
+        public Corner fpsPosition = Corner.TOP_LEFT;
+
+        @Config.Comment("Text size multiplier.")
+        @Config.RangeDouble(min = 0.5, max = 6)
+        public double fpsScale = 2.0;
+
+        @Config.Comment("Also show the frame time in milliseconds.")
+        public boolean fpsShowFrameTime = true;
+
+        @Config.Comment("Also show the 1% low (the FPS of the slowest 1% of frames over the last few seconds; shows stutter).")
+        public boolean fpsShowOnePercentLow = true;
+
+        @Config.Comment("DYNAMIC = green at 60+, yellow at 30-59, red below 30. FIXED = always fpsColor.")
+        public FpsColorMode fpsColorMode = FpsColorMode.DYNAMIC;
+
+        @Config.Comment("Text colour for FIXED mode, as hex RRGGBB.")
+        public String fpsColor = "FFFFFF";
+
+        @Config.Comment("Draw a dark background behind the counter.")
+        public boolean fpsBackground = true;
+
+        @Config.Comment("Hide the counter while the F3 screen is open.")
+        public boolean fpsHideWithF3 = true;
+
+        @Config.Comment("Offset from the corner in GUI pixels.")
+        @Config.RangeInt(min = 0, max = 500)
+        public int fpsMargin = 4;
+    }
+
+    public enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+    public enum FpsColorMode { DYNAMIC, FIXED }
 
     public enum ButtonPosition { BELOW_MENU, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 

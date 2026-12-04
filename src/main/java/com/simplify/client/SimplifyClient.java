@@ -143,6 +143,7 @@ public final class SimplifyClient {
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
+            com.simplify.client.hud.FpsOverlay.onFrameStart();
             EntityCuller.beginFrame();
             ImpostorManager.processQueue();
             com.simplify.client.particle.ParticleCuller.beginFrame();
@@ -219,6 +220,15 @@ public final class SimplifyClient {
         if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == MENU_BUTTON_ID) {
             openSettings(event.getGui());
             event.setCanceled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ HUD
+
+    @SubscribeEvent
+    public void onOverlay(RenderGameOverlayEvent.Post event) {
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
+            com.simplify.client.hud.FpsOverlay.render();
         }
     }
 

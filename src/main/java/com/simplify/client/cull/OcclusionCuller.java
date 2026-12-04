@@ -360,9 +360,8 @@ public final class OcclusionCuller implements Runnable {
         if (secs != null && cfg.cullTerrain) {
             LongOpenHashSet hidden = new LongOpenHashSet();
             if (!camInsideOpaque) {
-                int samples = Math.max(2, cfg.terrainSamplesPerAxis);
                 for (int i = 0; i < secs.size; i++) {
-                    if (!isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6, samples)) {
+                    if (!isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6)) {
                         hidden.add(secs.keys[i]);
                     }
                 }
@@ -412,11 +411,18 @@ public final class OcclusionCuller implements Runnable {
     }
 
     /**
-     * Terrain sections: a grid of n x n sample points on every face of the geometry bounds that faces the camera.
-     * Any clear ray = visible. Conservative by design; a wrongly hidden section is a hole in the world.
+     * Terrain sections, exact at block level.
+     * <p>
+     * Any line of sight to geometry inside the section's box must enter the box through one of its camera-facing
+     * sides, and the block just outside that entry point is necessarily non-solid (the ray passed through it). So the
+     * section can only be visible if some non-solid block in the one-block "shell" just outside its camera-facing
+     * sides is visible from the camera. We test every such block (solid ones are skipped at once, which keeps buried
+     * caves cheap). Unlike a sparse sample grid, a gap one block wide can't slip between the rays.
+     * The box is grown by one block on every side as a safety margin.
      */
-    private boolean isSectionVisible(WorldClient w, double cx, double cy, double cz, double[] b, int o, int n) {
-        double x0 = b[o], y0 = b[o + 1], z0 = b[o + 2], x1 = b[o + 3], y1 = b[o + 4], z1 = b[o + 5];
+    private boolean isSectionVisible(WorldClient w, double cx, double cy, double cz, double[] b, int o) {
+        int x0 = floor(b[o]) - 1, y0 = floor(b[o + 1]) - 1, z0 = floor(b[o + 2]) - 1;
+        int x1 = ceil(b[o + 3]) + 1, y1 = ceil(b[o + 4]) + 1, z1 = ceil(b[o + 5]) + 1; // exclusive
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
 
         // Distance from camera to the box (0 if inside).
@@ -429,45 +435,64 @@ public final class OcclusionCuller implements Runnable {
             return true;
         }
 
-        // Aim just OUTSIDE each camera-facing side, i.e. at the air in front of the surface. A surface is visible
-        // if that air is reachable. (Aiming inside the blocks makes shallow rays clip neighbouring blocks first,
-        // which wrongly hid distant flat ground.)
-        double e = 0.05;
-        if (cx < x0 && sampleFace(w, cx, cy, cz, 0, x0 - e, y0, y1, z0, z1, n)) return true;
-        if (cx > x1 && sampleFace(w, cx, cy, cz, 0, x1 + e, y0, y1, z0, z1, n)) return true;
-        if (cy < y0 && sampleFace(w, cx, cy, cz, 1, y0 - e, x0, x1, z0, z1, n)) return true;
-        if (cy > y1 && sampleFace(w, cx, cy, cz, 1, y1 + e, x0, x1, z0, z1, n)) return true;
-        if (cz < z0 && sampleFace(w, cx, cy, cz, 2, z0 - e, x0, x1, y0, y1, n)) return true;
-        if (cz > z1 && sampleFace(w, cx, cy, cz, 2, z1 + e, x0, x1, y0, y1, n)) return true;
+        if (cx < x0 && shellX(w, cx, cy, cz, x0 - 1, y0, y1, z0, z1)) return true;
+        if (cx >= x1 && shellX(w, cx, cy, cz, x1, y0, y1, z0, z1)) return true;
+        if (cy < y0 && shellY(w, cx, cy, cz, y0 - 1, x0, x1, z0, z1)) return true;
+        if (cy >= y1 && shellY(w, cx, cy, cz, y1, x0, x1, z0, z1)) return true;
+        if (cz < z0 && shellZ(w, cx, cy, cz, z0 - 1, x0, x1, y0, y1)) return true;
+        if (cz >= z1 && shellZ(w, cx, cy, cz, z1, x0, x1, y0, y1)) return true;
         return false;
     }
 
-    /** axis 0 = face perpendicular to X (u=y, v=z), 1 = Y (u=x, v=z), 2 = Z (u=x, v=y). */
-    private boolean sampleFace(WorldClient w, double cx, double cy, double cz, int axis, double plane,
-                               double u0, double u1, double v0, double v1, int n) {
-        double e = 0.05;
-        u0 += e;
-        u1 -= e;
-        v0 += e;
-        v1 -= e;
-        for (int i = 0; i < n; i++) {
-            double u = u0 + (u1 - u0) * i / (n - 1);
-            for (int j = 0; j < n; j++) {
-                double v = v0 + (v1 - v0) * j / (n - 1);
-                boolean clear;
-                if (axis == 0) {
-                    clear = rayClear(w, cx, cy, cz, plane, u, v);
-                } else if (axis == 1) {
-                    clear = rayClear(w, cx, cy, cz, u, plane, v);
-                } else {
-                    clear = rayClear(w, cx, cy, cz, u, v, plane);
-                }
-                if (clear) {
+    private boolean shellX(WorldClient w, double cx, double cy, double cz, int x, int y0, int y1, int z0, int z1) {
+        for (int y = y0; y < y1; y++) {
+            for (int z = z0; z < z1; z++) {
+                if (!isOpaque(w, x, y, z) && shellVoxelVisible(w, cx, cy, cz, x, y, z)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private boolean shellY(WorldClient w, double cx, double cy, double cz, int y, int x0, int x1, int z0, int z1) {
+        for (int x = x0; x < x1; x++) {
+            for (int z = z0; z < z1; z++) {
+                if (!isOpaque(w, x, y, z) && shellVoxelVisible(w, cx, cy, cz, x, y, z)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean shellZ(WorldClient w, double cx, double cy, double cz, int z, int x0, int x1, int y0, int y1) {
+        for (int x = x0; x < x1; x++) {
+            for (int y = y0; y < y1; y++) {
+                if (!isOpaque(w, x, y, z) && shellVoxelVisible(w, cx, cy, cz, x, y, z)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Is any part of this non-solid shell block visible? Centre ray first; close to the camera (where a block covers
+     * many pixels and can be partly visible through a narrow gap) also try four points near its corners.
+     */
+    private boolean shellVoxelVisible(WorldClient w, double cx, double cy, double cz, int x, int y, int z) {
+        double mx = x + 0.5, my = y + 0.5, mz = z + 0.5;
+        if (rayClear(w, cx, cy, cz, mx, my, mz)) {
+            return true;
+        }
+        double dx = mx - cx, dy = my - cy, dz = mz - cz;
+        if (dx * dx + dy * dy + dz * dz > 32 * 32) {
+            return false;
+        }
+        double k = 0.4;
+        return rayClear(w, cx, cy, cz, mx - k, my - k, mz - k) || rayClear(w, cx, cy, cz, mx + k, my + k, mz - k)
+                || rayClear(w, cx, cy, cz, mx + k, my - k, mz + k) || rayClear(w, cx, cy, cz, mx - k, my + k, mz + k);
     }
 
     /** Voxel DDA. True if no opaque block lies strictly between the camera voxel and the target voxel. */
@@ -536,6 +561,11 @@ public final class OcclusionCuller implements Runnable {
         }
         opacityCache.put(key, opaque ? (byte) 2 : (byte) 1);
         return opaque;
+    }
+
+    static int ceil(double v) {
+        int i = (int) v;
+        return v > i ? i + 1 : i;
     }
 
     static int floor(double v) {
