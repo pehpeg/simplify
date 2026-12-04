@@ -138,14 +138,14 @@ public final class AutoTest {
                 lineupView.apply(mc);
             }).clean());
         }
-        captures.add(new Capture("14_lineup_far_natural", "Lineup from ~80 blocks, normal LOD (LOD3 impostors), cull boxes", 100, mc -> {
+        captures.add(new Capture("14_lineup_far_natural", "Lineup from ~70 blocks, normal LOD (LOD3 impostors), cull boxes", 100, mc -> {
             SimplifyConfig.DEBUG.forceLod = -1;
             setAll(true, false, true);
-            tp("-52.5 66 -115.5 0 2");
+            tp("-52.5 66 -104.5 0 2");
         }));
         captures.add(new Capture("15_lineup_far_off", "Same far view, Simplify off (compare with 14)", 100, mc -> {
             setAll(false, false, false);
-            tp("-52.5 66 -115.5 0 2");
+            tp("-52.5 66 -104.5 0 2");
         }));
 
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
