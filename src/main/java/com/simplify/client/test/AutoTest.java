@@ -153,7 +153,7 @@ public final class AutoTest {
         captures.add(new Capture("19_crowd_adaptive", "200 close mobs + particle flood, adaptive LOD on, cull boxes", 120, mc -> {
             SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.SMART;
             SimplifyConfig.ENTITIES.adaptiveLod = true;
-            SimplifyConfig.PARTICLES.adaptiveBudget = 1500;
+            SimplifyConfig.PARTICLES.adaptiveBudget = 500; // below the ~1100 the flood produces, so thinning is exercised
             setAll(true, false, true);
             crowdView.apply(mc);
         }));
