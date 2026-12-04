@@ -66,6 +66,10 @@ Tips:
   `tile_entities.neverCull` (prefix match with a trailing `*`, e.g. `thaumcraft.client.fx.*`).
 - Keep Relictium's own entity and particle culling **on**. They're cheap coarse checks and Simplify runs after them.
 
+## Download
+Latest jar: https://github.com/pehpeg/simplify/releases/tag/latest (rebuilt automatically on every push to `dev`).
+Use `simplify-1.0.0.jar`.
+
 ## Building
 JDK 8 toolchain is provisioned automatically by Gradle.
 ```
