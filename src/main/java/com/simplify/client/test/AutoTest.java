@@ -509,7 +509,8 @@ public final class AutoTest {
             // Same moment, same camera, same chunk meshes: only Simplify switched off. Any difference is culling.
             recordStats(mc, c);
             pairTaken = true;
-            setAll(false, false, false);
+            SimplifyConfig.OCCLUSION.cullTerrain = false; // only cave culling off: everything else stays identical
+            TerrainCuller.requestRebuild();
             pendingScreenshot = "simplify_" + c.name + "_off.png";
             pendingFrames = 4;
             return;
@@ -517,6 +518,7 @@ public final class AutoTest {
         if (!pairTaken) {
             recordStats(mc, c);
         }
+        SimplifyConfig.OCCLUSION.cullTerrain = true;
         pendingScreenshot = null;
         if (captureIndex + 1 < captures.size()) {
             startCapture(mc, captureIndex + 1);
@@ -859,9 +861,9 @@ public final class AutoTest {
 
         captures.add(new Capture("N04_walk_mid", "Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk", 60,
                 mc -> setAll(true, false, true)).moving(walkN(100)).onFoot());
-        captures.add(new Capture("N05_walk_end", "Walk 100 ticks then stop; screenshot right after, then Simplify off (_off)", 104,
+        captures.add(new Capture("N05_walk_end", "Walk 100 ticks then stop; screenshot right after, then cave culling off (_off)", 104,
                 mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean().pairOff());
-        captures.add(new Capture("N06_walk_mid_pair", "Mid-walk screenshot, then Simplify off a moment later (_off)", 70,
+        captures.add(new Capture("N06_walk_mid_pair", "Mid-walk screenshot, then cave culling off a moment later (_off)", 70,
                 mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean().pairOff());
 
         captures.add(new Capture("N07_still", "Standing still at spawn", 100, mc -> {
@@ -877,7 +879,7 @@ public final class AutoTest {
                 mc -> setAll(true, false, true)).moving(flyN(2, 80)));
         captures.add(new Capture("N11_fly80_mid", "Flying east at 80 blocks/s, stats mid-flight", 25,
                 mc -> setAll(true, false, true)).moving(flyN(4, 40)));
-        captures.add(new Capture("N12_fly80_end", "80 blocks/s for 40 ticks, screenshot right after stopping, then Simplify off (_off)", 44,
+        captures.add(new Capture("N12_fly80_end", "80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)", 44,
                 mc -> setAll(true, false, false)).moving(flyN(4, 40)).clean().pairOff());
 
         captures.add(new Capture("N14_cave_off", "Inside a cave, Simplify off", 120, mc -> {
