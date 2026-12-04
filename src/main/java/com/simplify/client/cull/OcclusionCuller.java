@@ -3,6 +3,7 @@ package com.simplify.client.cull;
 import com.simplify.Simplify;
 import com.simplify.SimplifyConfig;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -17,14 +18,22 @@ import java.util.List;
 /**
  * Asynchronous raycast occlusion culling.
  * <p>
- * The client thread publishes a snapshot of nearby entities / block entities (with copied bounding boxes)
- * once per tick. A daemon thread walks voxel rays (Amanatides & Woo DDA) from the camera to sample points on
- * each box; if every ray hits an opaque full cube first, the object is flagged occluded. The render thread only
- * ever reads a volatile flag, so the frame never waits on this work.
+ * Three kinds of targets are tested on one background thread, all against the same per-pass block opacity cache:
+ * <ul>
+ *   <li><b>objects</b>: entities and block entities, published by the client thread once per tick;</li>
+ *   <li><b>particle cells</b>: small grid cells that currently contain particles, published once per tick;</li>
+ *   <li><b>terrain sections</b>: the 16^3 sections Relictium decided to draw, published after each of its list rebuilds.</li>
+ * </ul>
+ * Rays are voxel walks (Amanatides &amp; Woo DDA) from the camera to sample points on each box. If every ray
+ * hits an opaque full cube first, the target is hidden. The render thread only ever reads published results,
+ * so a frame never waits on this work.
  * <p>
- * Relictium already culls whole 16^3 sections with its visibility graph. This works at block precision, which
- * catches the common cases its graph can't: mobs in caves under you, chests behind a wall in the same section,
- * entities in the next room, etc.
+ * Keyed results (particles, terrain) remember the camera position they were computed from. If the camera has
+ * since drifted further than {@code occlusion.maxCameraDrift}, the result is ignored and everything is shown
+ * until the next pass catches up, so moving never reveals holes.
+ * <p>
+ * <b>Freeze</b>: while frozen, the camera used for culling stops following the player. Fly around (ideally in
+ * wireframe) to see exactly what was culled from the frozen viewpoint.
  */
 public final class OcclusionCuller implements Runnable {
     public static final OcclusionCuller INSTANCE = new OcclusionCuller();
@@ -33,21 +42,55 @@ public final class OcclusionCuller implements Runnable {
         final Cullable[] targets;
         final double[] boxes; // 6 doubles per target
         final int size;
-        final WorldClient world;
 
-        Snapshot(Cullable[] targets, double[] boxes, int size, WorldClient world) {
+        Snapshot(Cullable[] targets, double[] boxes, int size) {
             this.targets = targets;
             this.boxes = boxes;
             this.size = size;
-            this.world = world;
         }
     }
 
+    /** A set of keyed boxes (particle cells or terrain sections) to test. */
+    public static final class KeyedTargets {
+        final long[] keys;
+        final double[] boxes;
+        final int size;
+
+        public KeyedTargets(long[] keys, double[] boxes, int size) {
+            this.keys = keys;
+            this.boxes = boxes;
+            this.size = size;
+        }
+    }
+
+    /** Hidden keys from one pass, plus the camera position they were computed from. */
+    public static final class KeyedResult {
+        public final LongOpenHashSet hidden;
+        public final double camX, camY, camZ;
+        public final int tested;
+
+        KeyedResult(LongOpenHashSet hidden, double camX, double camY, double camZ, int tested) {
+            this.hidden = hidden;
+            this.camX = camX;
+            this.camY = camY;
+            this.camZ = camZ;
+            this.tested = tested;
+        }
+    }
+
+    private volatile WorldClient world;
     private volatile Snapshot snapshot;
+    private volatile KeyedTargets particleCells;
+    private volatile KeyedTargets sections;
+    private volatile KeyedResult particleResult;
+    private volatile KeyedResult sectionResult;
+
     private volatile double camX, camY, camZ;
     private volatile boolean camValid;
+    private volatile boolean frozen;
+
     private volatile float lastPassMs;
-    private volatile int lastPassTargets;
+    private volatile int lastObjects, lastObjectsHidden;
     private Thread thread;
 
     // Owned by the culling thread.
@@ -56,43 +99,114 @@ public final class OcclusionCuller implements Runnable {
     private OcclusionCuller() {
     }
 
+    // ------------------------------------------------------------------ camera / freeze
+
     public void setCamera(double x, double y, double z) {
+        if (frozen && camValid) {
+            return;
+        }
         camX = x;
         camY = y;
         camZ = z;
         camValid = true;
     }
 
+    public boolean isFrozen() {
+        return frozen;
+    }
+
+    public void setFrozen(boolean f) {
+        frozen = f;
+    }
+
+    public double camX() {
+        return camX;
+    }
+
+    public double camY() {
+        return camY;
+    }
+
+    public double camZ() {
+        return camZ;
+    }
+
+    /** True if a keyed result was computed close enough to the current culling camera to be trusted. */
+    public boolean isFresh(KeyedResult r) {
+        if (r == null || !camValid) {
+            return false;
+        }
+        double d = SimplifyConfig.OCCLUSION.maxCameraDrift;
+        double dx = r.camX - camX, dy = r.camY - camY, dz = r.camZ - camZ;
+        return dx * dx + dy * dy + dz * dz <= d * d;
+    }
+
     public void clear() {
         snapshot = null;
+        particleCells = null;
+        sections = null;
+        particleResult = null;
+        sectionResult = null;
+        world = null;
         camValid = false;
+        frozen = false;
     }
+
+    // ------------------------------------------------------------------ stats
 
     public float lastPassMillis() {
         return lastPassMs;
     }
 
     public int lastPassTargets() {
-        return lastPassTargets;
+        return lastObjects;
+    }
+
+    public int lastObjectsHidden() {
+        return lastObjectsHidden;
+    }
+
+    public KeyedResult particleResult() {
+        return particleResult;
+    }
+
+    public KeyedResult sectionResult() {
+        return sectionResult;
+    }
+
+    // ------------------------------------------------------------------ publishing (client/render thread)
+
+    public void publishParticleCells(KeyedTargets t) {
+        particleCells = t;
+    }
+
+    public void publishSections(KeyedTargets t) {
+        sections = t;
     }
 
     /** Client thread, once per tick. */
     public void publishSnapshot(Minecraft mc) {
-        WorldClient world = mc.world;
+        WorldClient w = mc.world;
         Entity view = mc.getRenderViewEntity();
-        if (world == null || view == null) {
+        if (w == null || view == null) {
             clear();
             return;
         }
+        if (w != world) {
+            // new dimension / world: drop results that belong to the old one
+            particleResult = null;
+            sectionResult = null;
+        }
+        world = w;
         ensureThread();
 
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
         double range = cfg.range;
         double r2 = range * range;
-        double cx = view.posX, cy = view.posY, cz = view.posZ;
+        double cx = camValid ? camX : view.posX, cy = camValid ? camY : view.posY, cz = camValid ? camZ : view.posZ;
 
-        List<Entity> entities = world.loadedEntityList;
-        List<TileEntity> tiles = world.loadedTileEntityList;
+        List<Entity> entities = w.loadedEntityList;
+        List<TileEntity> tiles = w.loadedTileEntityList;
         int cap = (cfg.cullEntities ? entities.size() : 0) + (cfg.cullTileEntities ? tiles.size() : 0);
         Cullable[] targets = new Cullable[cap];
         double[] boxes = new double[cap * 6];
@@ -154,7 +268,7 @@ public final class OcclusionCuller implements Runnable {
             }
         }
 
-        snapshot = new Snapshot(targets, boxes, n, world);
+        snapshot = new Snapshot(targets, boxes, n);
     }
 
     private synchronized void ensureThread() {
@@ -167,19 +281,20 @@ public final class OcclusionCuller implements Runnable {
         thread.start();
     }
 
+    // ------------------------------------------------------------------ the culling thread
+
     @Override
     public void run() {
         while (true) {
             try {
                 Thread.sleep(Math.max(1, SimplifyConfig.OCCLUSION.passIntervalMs));
-                Snapshot snap = snapshot;
-                if (snap == null || !camValid || !SimplifyConfig.enabled || !SimplifyConfig.OCCLUSION.enabled) {
+                WorldClient w = world;
+                if (w == null || !camValid || !SimplifyConfig.enabled || !SimplifyConfig.OCCLUSION.enabled) {
                     continue;
                 }
                 long t0 = System.nanoTime();
-                pass(snap, camX, camY, camZ);
+                pass(w, camX, camY, camZ);
                 lastPassMs = (System.nanoTime() - t0) / 1_000_000f;
-                lastPassTargets = snap.size;
             } catch (InterruptedException ie) {
                 return;
             } catch (Throwable t) {
@@ -189,35 +304,73 @@ public final class OcclusionCuller implements Runnable {
         }
     }
 
-    private void pass(Snapshot snap, double cx, double cy, double cz) {
-        boolean wasHuge = opacityCache.size() > (1 << 17);
+    private void pass(WorldClient w, double cx, double cy, double cz) {
+        boolean wasHuge = opacityCache.size() > (1 << 18);
         opacityCache.clear();
         if (wasHuge) {
             opacityCache.trim(1 << 16); // don't keep a giant table around after one huge pass
         }
-        WorldClient world = snap.world;
-        boolean camInsideOpaque = isOpaque(world, floor(cx), floor(cy), floor(cz));
-        double range = SimplifyConfig.OCCLUSION.range;
+        SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
+        boolean camInsideOpaque = isOpaque(w, floor(cx), floor(cy), floor(cz));
         long now = System.nanoTime();
 
-        for (int i = 0; i < snap.size; i++) {
-            Cullable target = snap.targets[i];
-            if (camInsideOpaque) {
-                // Spectator / suffocating: rays are meaningless, show everything.
-                target.simplify$setOcclusionResult(false, now);
-                continue;
+        // --- entities and block entities
+        Snapshot snap = snapshot;
+        int hiddenObjects = 0;
+        if (snap != null) {
+            for (int i = 0; i < snap.size; i++) {
+                Cullable target = snap.targets[i];
+                boolean visible = camInsideOpaque || isObjectVisible(w, cx, cy, cz, snap.boxes, i * 6, cfg.range);
+                target.simplify$setOcclusionResult(!visible, now);
+                if (!visible) {
+                    hiddenObjects++;
+                }
             }
-            int o = i * 6;
-            boolean visible = isBoxVisible(world, cx, cy, cz,
-                    snap.boxes[o], snap.boxes[o + 1], snap.boxes[o + 2],
-                    snap.boxes[o + 3], snap.boxes[o + 4], snap.boxes[o + 5], range);
-            target.simplify$setOcclusionResult(!visible, now);
+            lastObjects = snap.size;
+        } else {
+            lastObjects = 0;
+        }
+        lastObjectsHidden = hiddenObjects;
+
+        // --- particle cells
+        KeyedTargets cells = particleCells;
+        if (cells != null && cfg.cullParticles) {
+            LongOpenHashSet hidden = new LongOpenHashSet();
+            if (!camInsideOpaque) {
+                for (int i = 0; i < cells.size; i++) {
+                    if (!isObjectVisible(w, cx, cy, cz, cells.boxes, i * 6, cfg.range)) {
+                        hidden.add(cells.keys[i]);
+                    }
+                }
+            }
+            particleResult = new KeyedResult(hidden, cx, cy, cz, cells.size);
+        } else {
+            particleResult = null;
+        }
+
+        // --- terrain sections
+        KeyedTargets secs = sections;
+        if (secs != null && cfg.cullTerrain) {
+            LongOpenHashSet hidden = new LongOpenHashSet();
+            if (!camInsideOpaque) {
+                int samples = Math.max(2, cfg.terrainSamplesPerAxis);
+                for (int i = 0; i < secs.size; i++) {
+                    if (!isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6, samples)) {
+                        hidden.add(secs.keys[i]);
+                    }
+                }
+            }
+            sectionResult = new KeyedResult(hidden, cx, cy, cz, secs.size);
+        } else {
+            sectionResult = null;
         }
     }
 
-    private boolean isBoxVisible(WorldClient w, double cx, double cy, double cz,
-                                 double x0, double y0, double z0, double x1, double y1, double z1, double range) {
-        // Camera inside or touching the box.
+    // ------------------------------------------------------------------ visibility tests
+
+    /** Small/medium boxes: centre, 8 corners, and (for larger ones) face centres. */
+    private boolean isObjectVisible(WorldClient w, double cx, double cy, double cz, double[] b, int o, double range) {
+        double x0 = b[o], y0 = b[o + 1], z0 = b[o + 2], x1 = b[o + 3], y1 = b[o + 4], z1 = b[o + 5];
         if (cx >= x0 - 0.5 && cx <= x1 + 0.5 && cy >= y0 - 0.5 && cy <= y1 + 0.5 && cz >= z0 - 0.5 && cz <= z1 + 0.5) {
             return true;
         }
@@ -232,7 +385,6 @@ public final class OcclusionCuller implements Runnable {
             return true;
         }
 
-        // Center first (cheapest common hit), then corners pulled slightly inwards.
         if (rayClear(w, cx, cy, cz, mx, my, mz)) {
             return true;
         }
@@ -244,11 +396,66 @@ public final class OcclusionCuller implements Runnable {
                 || rayClear(w, cx, cy, cz, ax, by, bz) || rayClear(w, cx, cy, cz, bx, by, bz)) {
             return true;
         }
-        // Larger objects: also try face centres so a window onto the middle of a big mob counts.
         if (SimplifyConfig.OCCLUSION.sampleFaceCenters && (sx > 1.5 || sy > 1.5 || sz > 1.5)) {
             return rayClear(w, cx, cy, cz, ax, my, mz) || rayClear(w, cx, cy, cz, bx, my, mz)
                     || rayClear(w, cx, cy, cz, mx, ay, mz) || rayClear(w, cx, cy, cz, mx, by, mz)
                     || rayClear(w, cx, cy, cz, mx, my, az) || rayClear(w, cx, cy, cz, mx, my, bz);
+        }
+        return false;
+    }
+
+    /**
+     * Terrain sections: a grid of n x n sample points on every face of the geometry bounds that faces the camera.
+     * Any clear ray = visible. Conservative by design; a wrongly hidden section is a hole in the world.
+     */
+    private boolean isSectionVisible(WorldClient w, double cx, double cy, double cz, double[] b, int o, int n) {
+        double x0 = b[o], y0 = b[o + 1], z0 = b[o + 2], x1 = b[o + 3], y1 = b[o + 4], z1 = b[o + 5];
+        SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
+
+        // Distance from camera to the box (0 if inside).
+        double qx = Math.max(Math.max(x0 - cx, 0), cx - x1);
+        double qy = Math.max(Math.max(y0 - cy, 0), cy - y1);
+        double qz = Math.max(Math.max(z0 - cz, 0), cz - z1);
+        double d2 = qx * qx + qy * qy + qz * qz;
+        double min = Math.max(1.0, cfg.terrainMinDistance);
+        if (d2 < min * min || d2 > (double) cfg.terrainRange * cfg.terrainRange) {
+            return true;
+        }
+
+        double e = 0.05;
+        if (cx < x0 && sampleFace(w, cx, cy, cz, 0, x0 + e, y0, y1, z0, z1, n)) return true;
+        if (cx > x1 && sampleFace(w, cx, cy, cz, 0, x1 - e, y0, y1, z0, z1, n)) return true;
+        if (cy < y0 && sampleFace(w, cx, cy, cz, 1, y0 + e, x0, x1, z0, z1, n)) return true;
+        if (cy > y1 && sampleFace(w, cx, cy, cz, 1, y1 - e, x0, x1, z0, z1, n)) return true;
+        if (cz < z0 && sampleFace(w, cx, cy, cz, 2, z0 + e, x0, x1, y0, y1, n)) return true;
+        if (cz > z1 && sampleFace(w, cx, cy, cz, 2, z1 - e, x0, x1, y0, y1, n)) return true;
+        return false;
+    }
+
+    /** axis 0 = face perpendicular to X (u=y, v=z), 1 = Y (u=x, v=z), 2 = Z (u=x, v=y). */
+    private boolean sampleFace(WorldClient w, double cx, double cy, double cz, int axis, double plane,
+                               double u0, double u1, double v0, double v1, int n) {
+        double e = 0.05;
+        u0 += e;
+        u1 -= e;
+        v0 += e;
+        v1 -= e;
+        for (int i = 0; i < n; i++) {
+            double u = u0 + (u1 - u0) * i / (n - 1);
+            for (int j = 0; j < n; j++) {
+                double v = v0 + (v1 - v0) * j / (n - 1);
+                boolean clear;
+                if (axis == 0) {
+                    clear = rayClear(w, cx, cy, cz, plane, u, v);
+                } else if (axis == 1) {
+                    clear = rayClear(w, cx, cy, cz, u, plane, v);
+                } else {
+                    clear = rayClear(w, cx, cy, cz, u, v, plane);
+                }
+                if (clear) {
+                    return true;
+                }
+            }
         }
         return false;
     }
@@ -321,7 +528,7 @@ public final class OcclusionCuller implements Runnable {
         return opaque;
     }
 
-    private static int floor(double v) {
+    static int floor(double v) {
         int i = (int) v;
         return v < i ? i - 1 : i;
     }

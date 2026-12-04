@@ -9,4 +9,11 @@ public interface LodHolder {
     int simplify$getLod();
 
     void simplify$setLod(int lod);
+
+    /** Frame in which the cull decision below was made (-1 = never). */
+    long simplify$getCullFrame();
+
+    boolean simplify$wasCulled();
+
+    void simplify$setCullResult(long frame, boolean culled);
 }

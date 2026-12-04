@@ -53,6 +53,24 @@ public final class EntityCuller {
         return atLod > 0 && entityLod >= atLod;
     }
 
+    public static boolean isWorldPassDone() {
+        return worldPassDone;
+    }
+
+    /**
+     * Cached per-frame decision. Several hooks can ask about the same entity in one frame
+     * (shouldRender, renderEntityStatic, outline/multipass passes); only the first one computes.
+     */
+    public static boolean decide(Entity e, double camX, double camY, double camZ) {
+        LodHolder h = (LodHolder) e;
+        if (h.simplify$getCullFrame() == frame) {
+            return h.simplify$wasCulled();
+        }
+        boolean culled = shouldCull(e, camX, camY, camZ);
+        h.simplify$setCullResult(frame, culled);
+        return culled;
+    }
+
     /** @return true if the entity should NOT be rendered. Always sets the entity's LOD. */
     public static boolean shouldCull(Entity e, double camX, double camY, double camZ) {
         LodHolder lodHolder = (LodHolder) e;
@@ -175,6 +193,10 @@ public final class EntityCuller {
         if (!SimplifyConfig.enabled || destroyStage >= 0) {
             return false;
         }
+        double vanillaDistSq = te.getDistanceSq(camX, camY, camZ);
+        if (vanillaDistSq >= te.getMaxRenderDistanceSquared()) {
+            return false; // vanilla skips this one anyway; nothing for us to save or count
+        }
         Stats.teChecked++;
         if (ClassFilter.isTileExempt(te.getClass())) {
             return false;
@@ -184,7 +206,7 @@ public final class EntityCuller {
             return false;
         }
 
-        double distSq = te.getDistanceSq(camX, camY, camZ);
+        double distSq = vanillaDistSq;
         SimplifyConfig.TileEntities tcfg = SimplifyConfig.TILE_ENTITIES;
         double mult = tcfg.distanceMultiplier;
         if (tcfg.distanceCulling && mult < 1.0 && distSq > te.getMaxRenderDistanceSquared() * mult * mult) {

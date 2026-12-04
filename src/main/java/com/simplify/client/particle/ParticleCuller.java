@@ -4,14 +4,17 @@ import com.simplify.SimplifyConfig;
 import com.simplify.client.Stats;
 import com.simplify.client.cull.ClassFilter;
 import com.simplify.client.cull.DensityGrid;
+import com.simplify.client.cull.OcclusionCuller;
+import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.util.math.AxisAlignedBB;
 
 import java.util.ArrayDeque;
 
 /**
- * Particle distance culling, render-time density LOD and spawn-time density limiting.
+ * Particle distance culling, occlusion culling (per grid cell), render-time density LOD and spawn-time density limiting.
  * Everything here runs on the client thread.
  */
 public final class ParticleCuller {
@@ -19,12 +22,16 @@ public final class ParticleCuller {
     private static final Long2IntOpenHashMap SPAWNED_THIS_TICK = new Long2IntOpenHashMap();
     private static int liveTotal;
     private static int spawnedTotal;
+    private static final LongArrayList CELL_KEYS = new LongArrayList();
+    private static final DoubleArrayList CELL_BOXES = new DoubleArrayList();
 
     /** End of ParticleManager.updateEffects: recount live particles per cell. */
     public static void rebuild(ArrayDeque<Particle>[][] layers) {
         LIVE.reset(SimplifyConfig.PARTICLES.densityCellSize);
         SPAWNED_THIS_TICK.clear();
         spawnedTotal = 0;
+        CELL_KEYS.clear();
+        CELL_BOXES.clear();
         int total = 0;
         if (!SimplifyConfig.enabled) {
             liveTotal = 0;
@@ -35,13 +42,50 @@ public final class ParticleCuller {
             for (ArrayDeque<Particle> queue : layer) {
                 for (Particle p : queue) {
                     AxisAlignedBB bb = p.getBoundingBox();
-                    LIVE.add(LIVE.key((bb.minX + bb.maxX) * 0.5, (bb.minY + bb.maxY) * 0.5, (bb.minZ + bb.maxZ) * 0.5));
+                    double x = (bb.minX + bb.maxX) * 0.5, y = (bb.minY + bb.maxY) * 0.5, z = (bb.minZ + bb.maxZ) * 0.5;
+                    long key = LIVE.key(x, y, z);
+                    if (LIVE.add(key) == 0) {
+                        // first particle in this cell: queue the cell for occlusion testing
+                        double cs = LIVE.cellSize();
+                        double x0 = LIVE.cellMin(x), y0 = LIVE.cellMin(y), z0 = LIVE.cellMin(z);
+                        CELL_KEYS.add(key);
+                        CELL_BOXES.add(x0);
+                        CELL_BOXES.add(y0);
+                        CELL_BOXES.add(z0);
+                        CELL_BOXES.add(x0 + cs);
+                        CELL_BOXES.add(y0 + cs);
+                        CELL_BOXES.add(z0 + cs);
+                    }
                     total++;
                 }
             }
         }
         liveTotal = total;
         Stats.setLiveParticles(total);
+        if (SimplifyConfig.OCCLUSION.enabled && SimplifyConfig.OCCLUSION.cullParticles && !CELL_KEYS.isEmpty()) {
+            OcclusionCuller.INSTANCE.publishParticleCells(new OcclusionCuller.KeyedTargets(
+                    CELL_KEYS.toLongArray(), CELL_BOXES.toDoubleArray(), CELL_KEYS.size()));
+        } else {
+            OcclusionCuller.INSTANCE.publishParticleCells(null);
+        }
+    }
+
+    /** Boxes (6 doubles each) of particle cells currently hidden by occlusion, for the cull-box debug view. */
+    public static double[] hiddenCellBoxes() {
+        OcclusionCuller oc = OcclusionCuller.INSTANCE;
+        OcclusionCuller.KeyedResult r = oc.particleResult();
+        if (r == null || r.hidden.isEmpty() || !oc.isFresh(r)) {
+            return new double[0];
+        }
+        DoubleArrayList out = new DoubleArrayList();
+        for (int i = 0, n = CELL_KEYS.size(); i < n; i++) {
+            if (r.hidden.contains(CELL_KEYS.getLong(i))) {
+                for (int k = 0; k < 6; k++) {
+                    out.add(CELL_BOXES.getDouble(i * 6 + k));
+                }
+            }
+        }
+        return out.toDoubleArray();
     }
 
     /** ParticleManager.addEffect: return false to drop the particle before it is ever queued or ticked. */
@@ -84,8 +128,18 @@ public final class ParticleCuller {
                 return false;
             }
         }
+        long key = LIVE.key(cx, cy, cz);
+        SimplifyConfig.Occlusion occ = SimplifyConfig.OCCLUSION;
+        if (occ.enabled && occ.cullParticles) {
+            OcclusionCuller oc = OcclusionCuller.INSTANCE;
+            OcclusionCuller.KeyedResult r = oc.particleResult();
+            if (r != null && r.hidden.contains(key) && oc.isFresh(r)) {
+                Stats.partOccluded++;
+                return false;
+            }
+        }
         if (cfg.densityLodEnabled) {
-            int factor = LIVE.thinningFactor(LIVE.key(cx, cy, cz), cfg.densityBudgetPerCell);
+            int factor = LIVE.thinningFactor(key, cfg.densityBudgetPerCell);
             if (!DensityGrid.keep(System.identityHashCode(p), factor)) {
                 Stats.partDensity++;
                 return false;

@@ -17,6 +17,10 @@ public abstract class MixinEntity implements Cullable, LodHolder {
     private int simplify$lod;
     @Unique
     private long simplify$lodFrame = -1;
+    @Unique
+    private long simplify$cullFrame = -1;
+    @Unique
+    private boolean simplify$culled;
 
     @Override
     public void simplify$setOcclusionResult(boolean occluded, long timeNanos) {
@@ -33,6 +37,22 @@ public abstract class MixinEntity implements Cullable, LodHolder {
     public int simplify$getLod() {
         // Only valid during this frame's world pass; GUI renders (inventory, horse screen) always get full detail.
         return EntityCuller.isLodValid(this.simplify$lodFrame) ? this.simplify$lod : 0;
+    }
+
+    @Override
+    public long simplify$getCullFrame() {
+        return this.simplify$cullFrame;
+    }
+
+    @Override
+    public boolean simplify$wasCulled() {
+        return this.simplify$culled;
+    }
+
+    @Override
+    public void simplify$setCullResult(long frame, boolean culled) {
+        this.simplify$cullFrame = frame;
+        this.simplify$culled = culled;
     }
 
     @Override

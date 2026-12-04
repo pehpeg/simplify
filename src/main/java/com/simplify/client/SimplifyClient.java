@@ -5,6 +5,7 @@ import com.simplify.SimplifyConfig;
 import com.simplify.client.cull.ClassFilter;
 import com.simplify.client.cull.EntityCuller;
 import com.simplify.client.cull.OcclusionCuller;
+import com.simplify.client.cull.TerrainCuller;
 import com.simplify.client.debug.DebugRenderer;
 import com.simplify.client.gui.SimplifyGuiFactory;
 import com.simplify.client.particle.GpuParticles;
@@ -38,6 +39,7 @@ public final class SimplifyClient {
     private static KeyBinding toggleKey;
     private static KeyBinding wireframeKey;
     private static KeyBinding cullBoxesKey;
+    private static KeyBinding freezeKey;
     private static KeyBinding settingsKey;
 
     public static void init() {
@@ -45,10 +47,12 @@ public final class SimplifyClient {
         toggleKey = new KeyBinding("key.simplify.toggle", Keyboard.KEY_NONE, cat);
         wireframeKey = new KeyBinding("key.simplify.wireframe", Keyboard.KEY_F9, cat);
         cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F10, cat);
+        freezeKey = new KeyBinding("key.simplify.freeze", Keyboard.KEY_F7, cat);
         settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
         ClientRegistry.registerKeyBinding(toggleKey);
         ClientRegistry.registerKeyBinding(wireframeKey);
         ClientRegistry.registerKeyBinding(cullBoxesKey);
+        ClientRegistry.registerKeyBinding(freezeKey);
         ClientRegistry.registerKeyBinding(settingsKey);
         MinecraftForge.EVENT_BUS.register(new SimplifyClient());
         ClassFilter.reload();
@@ -96,6 +100,12 @@ public final class SimplifyClient {
             saveConfig();
             status(mc, "Cull boxes", SimplifyConfig.DEBUG.cullBoxes);
         }
+        while (freezeKey.isPressed()) {
+            OcclusionCuller occ = OcclusionCuller.INSTANCE;
+            occ.setFrozen(!occ.isFrozen());
+            TerrainCuller.requestRebuild();
+            status(mc, "Culling camera frozen", occ.isFrozen());
+        }
         while (settingsKey.isPressed()) {
             if (mc.currentScreen == null) {
                 openSettings(null);
@@ -122,6 +132,7 @@ public final class SimplifyClient {
         if (event.phase == TickEvent.Phase.START) {
             EntityCuller.beginFrame();
             DebugRenderer.beginFrame();
+            TerrainCuller.beginFrame();
         } else {
             Stats.endFrame();
         }
@@ -228,6 +239,9 @@ public final class SimplifyClient {
             out.add(String.format("Entities: %d checked, %d drawn §7|§r culled §c%d occl§r §e%d dens§r §9%d dist",
                     Stats.sEntChecked, Stats.sEntChecked - Stats.entCulled(),
                     Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance));
+            out.add(String.format("Entity hooks: shouldRender %d, renderEntityStatic %d%s",
+                    Stats.sHookShouldRender, Stats.sHookRenderStatic,
+                    Stats.sHookShouldRender == 0 && Stats.sHookRenderStatic == 0 ? "  \u00a7c(no entity hook reached!)\u00a7r" : ""));
             out.add(String.format("Entity LOD: §a%d LOD1§r  §b%d LOD2§r  (%.0f / %.0f blocks)",
                     Stats.sEntLod1, Stats.sEntLod2, SimplifyConfig.ENTITIES.lod1Distance, SimplifyConfig.ENTITIES.lod2Distance));
         }
@@ -238,15 +252,30 @@ public final class SimplifyClient {
         }
 
         if (d.f3ShowOcclusion && SimplifyConfig.OCCLUSION.enabled) {
-            out.add(String.format("Occlusion thread: %.2f ms/pass, %d targets, every %d ms, range %d",
-                    OcclusionCuller.INSTANCE.lastPassMillis(), OcclusionCuller.INSTANCE.lastPassTargets(),
-                    SimplifyConfig.OCCLUSION.passIntervalMs, SimplifyConfig.OCCLUSION.range));
+            OcclusionCuller occ = OcclusionCuller.INSTANCE;
+            out.add(String.format("Occlusion thread: %.2f ms/pass, %d objects (%d hidden), every %d ms",
+                    occ.lastPassMillis(), occ.lastPassTargets(), occ.lastObjectsHidden(),
+                    SimplifyConfig.OCCLUSION.passIntervalMs));
+            if (!SimplifyConfig.OCCLUSION.cullTerrain) {
+                out.add("Cave culling: \u00a7coff\u00a7r");
+            } else if (!Simplify.relictiumPresent || Stats.sHookTerrain == 0 && TerrainCuller.sectionsConsidered == 0) {
+                out.add("Cave culling: \u00a77waiting for Relictium chunk renderer\u00a7r");
+            } else {
+                OcclusionCuller.KeyedResult sr = occ.sectionResult();
+                out.add(String.format("Cave culling: %d/%d sections hidden \u00a77(thread: %d of %d hidden)\u00a7r",
+                        TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
+                        sr == null ? 0 : sr.hidden.size(), sr == null ? 0 : sr.tested));
+            }
+            if (occ.isFrozen()) {
+                out.add(String.format("\u00a7b\u00a7lCULLING FROZEN\u00a7r at %.1f %.1f %.1f (press freeze key to resume)",
+                        occ.camX(), occ.camY(), occ.camZ()));
+            }
         }
 
         if (d.f3ShowParticles) {
-            out.add(String.format("Particles: %d live, %d checked, %d drawn §7|§r culled §9%d dist§r §e%d dens",
+            out.add(String.format("Particles: %d live, %d checked, %d drawn §7|§r culled §c%d occl§r §9%d dist§r §e%d dens",
                     Stats.sPartLive, Stats.sPartChecked, Stats.sPartChecked - Stats.partCulled(),
-                    Stats.sPartDistance, Stats.sPartDensity));
+                    Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity));
             out.add(String.format("Particle spawns dropped: %d/s  GPU-drawn: %d", Stats.sPartSpawnDroppedPerSec, Stats.sPartGpu));
         }
 
@@ -254,7 +283,7 @@ public final class SimplifyClient {
             out.add("GPU particles: " + GpuParticles.statusString()
                     + "  Wireframe: " + onOff(d.wireframe) + "  Cull boxes: " + onOff(d.cullBoxes));
             if (d.cullBoxes) {
-                out.add("§cred§r=occluded §eyellow§r=density §9blue§r=distance"
+                out.add("§cred§r=occluded §eyellow§r=density §9blue§r=distance §dmagenta§r=cave section §6orange§r=particle cell"
                         + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2" : ""));
             }
         }

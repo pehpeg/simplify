@@ -1,0 +1,15 @@
+{
+	"package": "${mixin_package}.relictium",
+	"required": false,
+	"refmap": "${mixin_refmap}",
+	"minVersion": "0.8",
+	"compatibilityLevel": "JAVA_8",
+	"injectors": {
+		"defaultRequire": 0
+	},
+	"mixins": [],
+	"server": [],
+	"client": [
+		"MixinChunkRenderManager"
+	]
+}

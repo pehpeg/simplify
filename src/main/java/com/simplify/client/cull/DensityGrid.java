@@ -30,8 +30,18 @@ public final class DensityGrid {
         return pack(cx, cy, cz);
     }
 
-    public void add(long key) {
-        counts.addTo(key, 1);
+    /** @return the count before adding. */
+    public int add(long key) {
+        return counts.addTo(key, 1);
+    }
+
+    public int cellSize() {
+        return cellSize;
+    }
+
+    /** Lower corner (in blocks) of the cell containing v. */
+    public double cellMin(double v) {
+        return Math.floor(v / cellSize) * cellSize;
     }
 
     public int count(long key) {

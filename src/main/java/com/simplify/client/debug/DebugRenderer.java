@@ -1,6 +1,9 @@
 package com.simplify.client.debug;
 
 import com.simplify.SimplifyConfig;
+import com.simplify.client.cull.OcclusionCuller;
+import com.simplify.client.cull.TerrainCuller;
+import com.simplify.client.particle.ParticleCuller;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -16,7 +19,9 @@ import org.lwjgl.opengl.GL11;
  *   with glPolygonMode(GL_LINE), so you can see what geometry is actually submitted. Culled objects simply
  *   aren't there.</li>
  *   <li><b>Cull boxes</b>: outlines, visible through walls, of everything Simplify culled or simplified this frame,
- *   coloured by reason.</li>
+ *   coloured by reason: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2,
+ *   magenta = hidden cave/terrain section, orange = hidden particle cell.</li>
+ *   <li>A white marker at the culling camera while culling is frozen.</li>
  * </ul>
  */
 public final class DebugRenderer {
@@ -26,7 +31,10 @@ public final class DebugRenderer {
         DENSITY(1.0f, 0.9f, 0.1f),
         DISTANCE(0.3f, 0.55f, 1.0f),
         LOD1(0.3f, 1.0f, 0.3f),
-        LOD2(0.2f, 1.0f, 1.0f);
+        LOD2(0.2f, 1.0f, 1.0f),
+        TERRAIN(1.0f, 0.3f, 1.0f),
+        PARTICLE(1.0f, 0.55f, 0.1f),
+        CAMERA(1.0f, 1.0f, 1.0f);
 
         final float r, g, b;
 
@@ -45,8 +53,21 @@ public final class DebugRenderer {
     // ------------------------------------------------------------------ cull boxes
 
     public static void record(AxisAlignedBB bb, Reason reason) {
+        if (bb == null || !SimplifyConfig.DEBUG.cullBoxes) {
+            return;
+        }
+        record(bb.minX, bb.minY, bb.minZ, bb.maxX, bb.maxY, bb.maxZ, reason);
+    }
+
+    private static void recordAll(double[] b, Reason reason) {
+        for (int i = 0; i + 5 < b.length; i += 6) {
+            record(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], reason);
+        }
+    }
+
+    private static void record(double x0, double y0, double z0, double x1, double y1, double z1, Reason reason) {
         SimplifyConfig.Debug cfg = SimplifyConfig.DEBUG;
-        if (!cfg.cullBoxes || bb == null || count >= cfg.cullBoxesMax) {
+        if (count >= cfg.cullBoxesMax && reason != Reason.CAMERA) {
             return;
         }
         if ((reason == Reason.LOD1 || reason == Reason.LOD2) && !cfg.cullBoxesShowLod) {
@@ -62,12 +83,12 @@ public final class DebugRenderer {
             reasons = nr;
         }
         int o = count * 6;
-        boxes[o] = bb.minX;
-        boxes[o + 1] = bb.minY;
-        boxes[o + 2] = bb.minZ;
-        boxes[o + 3] = bb.maxX;
-        boxes[o + 4] = bb.maxY;
-        boxes[o + 5] = bb.maxZ;
+        boxes[o] = x0;
+        boxes[o + 1] = y0;
+        boxes[o + 2] = z0;
+        boxes[o + 3] = x1;
+        boxes[o + 4] = y1;
+        boxes[o + 5] = z1;
         reasons[count++] = reason;
     }
 
@@ -77,7 +98,16 @@ public final class DebugRenderer {
 
     /** RenderWorldLastEvent: draw this frame's boxes, then release wireframe before the hand if configured. */
     public static void onRenderWorldLast() {
-        if (SimplifyConfig.DEBUG.cullBoxes && count > 0) {
+        if (SimplifyConfig.DEBUG.cullBoxes) {
+            recordAll(TerrainCuller.skippedBoxes(), Reason.TERRAIN);
+            recordAll(ParticleCuller.hiddenCellBoxes(), Reason.PARTICLE);
+        }
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        if (occ.isFrozen()) {
+            double x = occ.camX(), y = occ.camY(), z = occ.camZ();
+            record(x - 0.25, y - 0.25, z - 0.25, x + 0.25, y + 0.25, z + 0.25, Reason.CAMERA);
+        }
+        if (count > 0) {
             drawBoxes();
         }
         count = 0;

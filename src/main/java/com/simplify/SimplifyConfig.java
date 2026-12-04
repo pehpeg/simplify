@@ -172,6 +172,31 @@ public final class SimplifyConfig {
 
         @Config.Comment("Also test face centres of objects larger than 1.5 blocks (fewer false culls through windows, a bit more cost).")
         public boolean sampleFaceCenters = true;
+
+        @Config.Comment("Occlusion-cull particles behind walls (tested per small grid cell, see particles.densityCellSize).")
+        public boolean cullParticles = true;
+
+        @Config.Comment("Cave/terrain culling: skip drawing Relictium chunk sections (16x16x16) that are fully hidden behind solid "
+                + "blocks, e.g. caves under the surface. Needs Relictium. Turn off if you ever see holes in the world.")
+        public boolean cullTerrain = true;
+
+        @Config.Comment("Terrain sections further than this (blocks) are never culled by Simplify.")
+        @Config.RangeInt(min = 16, max = 1024)
+        public int terrainRange = 192;
+
+        @Config.Comment("Terrain sections closer than this (blocks) are never culled by Simplify.")
+        @Config.RangeDouble(min = 1, max = 128)
+        public double terrainMinDistance = 6;
+
+        @Config.Comment("Sample points per axis on each camera-facing side of a section (N x N rays per side). "
+                + "Higher = fewer false holes through tiny gaps, more CPU on the culling thread.")
+        @Config.RangeInt(min = 2, max = 16)
+        public int terrainSamplesPerAxis = 6;
+
+        @Config.Comment("Particle and terrain results are ignored once the camera has moved this far (blocks) from where they were "
+                + "computed, until the next pass catches up. Prevents holes while moving.")
+        @Config.RangeDouble(min = 0.1, max = 16)
+        public double maxCameraDrift = 1.0;
     }
 
     public static final class TileEntities {

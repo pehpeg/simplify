@@ -5,12 +5,15 @@ public final class Stats {
     // Live counters for the frame being rendered.
     public static int entChecked, entOccluded, entDensity, entDistance, entLod1, entLod2;
     public static int teChecked, teOccluded, teDistance;
-    public static int partChecked, partDistance, partDensity, partGpu, partSpawnDropped;
+    public static int partChecked, partDistance, partDensity, partOccluded, partGpu, partSpawnDropped;
+    /** How often each hook fired this frame: shows which code path the modpack actually uses. */
+    public static int hookShouldRender, hookRenderStatic, hookTerrain;
 
     // Snapshot of the last finished frame (what F3 shows).
     public static int sEntChecked, sEntOccluded, sEntDensity, sEntDistance, sEntLod1, sEntLod2;
     public static int sTeChecked, sTeOccluded, sTeDistance;
-    public static int sPartChecked, sPartDistance, sPartDensity, sPartGpu;
+    public static int sPartChecked, sPartDistance, sPartDensity, sPartOccluded, sPartGpu;
+    public static int sHookShouldRender, sHookRenderStatic, sHookTerrain;
     public static int sPartSpawnDroppedPerSec;
     public static int sPartLive;
 
@@ -26,7 +29,7 @@ public final class Stats {
     }
 
     public static int partCulled() {
-        return sPartDistance + sPartDensity;
+        return sPartDistance + sPartDensity + sPartOccluded;
     }
 
     public static void setLiveParticles(int n) {
@@ -46,6 +49,13 @@ public final class Stats {
         sPartChecked = partChecked;
         sPartDistance = partDistance;
         sPartDensity = partDensity;
+        sPartOccluded = partOccluded;
+        sHookShouldRender = hookShouldRender;
+        sHookRenderStatic = hookRenderStatic;
+        // terrain lists are only rebuilt when the camera moves, so keep the last non-zero count
+        if (hookTerrain > 0) {
+            sHookTerrain = hookTerrain;
+        }
         sPartGpu = partGpu;
         spawnDroppedAccum += partSpawnDropped;
         long now = System.currentTimeMillis();
@@ -56,7 +66,8 @@ public final class Stats {
         }
         entChecked = entOccluded = entDensity = entDistance = entLod1 = entLod2 = 0;
         teChecked = teOccluded = teDistance = 0;
-        partChecked = partDistance = partDensity = partGpu = partSpawnDropped = 0;
+        partChecked = partDistance = partDensity = partOccluded = partGpu = partSpawnDropped = 0;
+        hookShouldRender = hookRenderStatic = hookTerrain = 0;
     }
 
     private Stats() {

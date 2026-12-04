@@ -15,6 +15,8 @@ per-object checkpoints Relictium already calls, so the two stack instead of figh
 |---|---|---|
 | **Entity culling** | Per-type distance limits for items, XP orbs, item frames/paintings | `RenderManager.shouldRender` (called by Relictium's entity loop) |
 | **Occlusion culling** | Background thread casts voxel rays (DDA) from the camera to sample points on each entity/block entity box; anything fully behind opaque blocks is skipped. Block precision, unlike Relictium's 16³ section graph | async thread → volatile flag |
+| **Cave/terrain culling** | Relictium hides terrain in whole 16×16×16 sections. Simplify raycast-tests each section Relictium is about to draw and skips ones fully hidden behind solid blocks (caves under you, rooms behind walls). Relictium is told to rebuild when a result changes, so dug-open caves appear right away | `ChunkRenderManager.addChunkToRenderLists` (Relictium) |
+| **Particle occlusion** | Particles behind walls are skipped, tested per small grid cell | occlusion thread |
 | **Block entity culling** | Same occlusion test plus a distance multiplier for TESRs (chests, signs, banners, modded machines) | `TileEntityRendererDispatcher.render(TE, float, int)` |
 | **Particle culling** | Render-distance cutoff, chained with Relictium's frustum check | `@WrapWithCondition` (MixinExtras chains both) |
 | **Entity LOD** | LOD1 (>24 blocks): no shadow, item stacks render as one model. LOD2 (>48): no armor/held-item/extra layers, no name tags | `Render`, `RenderLivingBase`, `RenderEntityItem` |
@@ -33,7 +35,8 @@ All rebindable in Options → Controls → Simplify.
 |---|---|---|
 | Toggle Simplify | unbound | Master on/off, for A/B FPS comparison |
 | Wireframe mode | F9 | Draws the whole world pass as lines (terrain, entities, particles, sky) so you can see exactly what geometry is submitted. GUI/HUD unaffected |
-| Show culled boxes | F10 | Outlines, through walls, everything Simplify skipped this frame: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2 |
+| Show culled boxes | F10 | Outlines, through walls, everything Simplify skipped this frame: red = occluded, yellow = density, blue = distance, green/cyan = LOD1/LOD2, magenta = hidden cave section, orange = hidden particle cell |
+| Freeze culling camera | F7 | Freezes the viewpoint culling is computed from (white marker). Fly around, ideally in wireframe, to see exactly what was culled from that spot |
 | Open Simplify settings | unbound | Opens the settings screen |
 
 ## F3 screen
