@@ -35,7 +35,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: simplify
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev.jar
+            !build/libs/*-sources.jar
 
       # Every push to main replaces the "Latest build" pre-release with the new jar,
       # so there's always one stable download link.
@@ -44,8 +47,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Only the player jar: skip the deobfuscated -dev jar and any sources jar.
+          JAR=$(ls build/libs/*.jar | grep -vE -- '-(dev|sources)\.jar$')
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest build/libs/*.jar \
+          gh release create latest $JAR \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Latest build" \
