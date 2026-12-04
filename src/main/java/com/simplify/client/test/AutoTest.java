@@ -468,6 +468,7 @@ public final class AutoTest {
                     mc.gameSettings.hideGUI = cur.clean;
                     Capture c = captures.get(captureIndex);
                     mc.player.capabilities.isFlying = !c.onFoot;
+                    mc.player.setNoGravity(false);
                     OcclusionCuller occ = OcclusionCuller.INSTANCE;
                     if (phaseTicks > 30) { // after the capture's first teleport has settled
                         maxQueued = Math.max(maxQueued, occ.lastTerrainQueued() - occ.lastTerrainTested());
@@ -481,8 +482,8 @@ public final class AutoTest {
                     // paired holes checks: camera held still for the last 2 ticks so both shots share one viewpoint
                     boolean hold = c.pairOff && phaseTicks >= c.waitTicks - 2;
                     if (hold) {
-                        // no gravity while held (mid-jump): same spot every tick
-                        mc.player.capabilities.isFlying = true;
+                        // no gravity while held (mid-jump): same spot every tick. Not "flying": that changes the FOV.
+                        mc.player.setNoGravity(true);
                         mc.player.motionX = mc.player.motionY = mc.player.motionZ = 0;
                     }
                     if (c.perTick != null && (pendingScreenshot == null || hold)) {
