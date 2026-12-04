@@ -330,7 +330,7 @@ public final class OcclusionCuller implements Runnable {
      */
     private static double baseTolerance(double dist) {
         SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
-        return Math.max(oc.maxCameraDrift * Math.max(1.0, dist / 32.0), dist * oc.hiddenDriftRatio);
+        return Math.max(oc.maxCameraDrift * Math.max(1.0, dist / 32.0), Math.max(oc.minHiddenDrift, dist * oc.staleHiddenRatio));
     }
 
     private static double tolerance(SectionResult r, double dist) {
@@ -719,7 +719,7 @@ public final class OcclusionCuller implements Runnable {
             return cfg;
         }
         int cores = Runtime.getRuntime().availableProcessors();
-        return Math.max(1, Math.min(4, cores / 2 - 1));
+        return Math.max(1, Math.min(6, cores / 2));
     }
 
     private java.util.concurrent.ExecutorService pool(int threads) {

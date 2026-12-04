@@ -275,12 +275,18 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 0, max = 1)
         public double buriedDriftRatio = 0.2;
 
-        @Config.Comment({"How far you may travel before any other hidden section is re-checked, as a fraction of its distance",
-                "(0.05 = 5 blocks for a section 100 blocks away). Higher = more culling while moving, small risk of pop-in."})
+        @Config.Comment({"A hidden section stays culled while you move up to this fraction of its distance away from where it",
+                "was tested (0.15 = 15 blocks for a section 100 blocks away, never less than minHiddenDrift). It is queued",
+                "for a re-test at half that, nearest first, so normally it is re-checked long before. Higher = more",
+                "culling while moving, small risk of a brief pop-in."})
         @Config.RangeDouble(min = 0, max = 0.5)
-        public double hiddenDriftRatio = 0.05;
+        public double staleHiddenRatio = 0.15;
 
-        @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads minus one, at most 4).")
+        @Config.Comment("Smallest movement (blocks) a hidden section tolerates before it is drawn again (covers jumps).")
+        @Config.RangeDouble(min = 0, max = 8)
+        public double minHiddenDrift = 2.0;
+
+        @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads, at most 6).")
         @Config.RangeInt(min = 0, max = 16)
         public int terrainThreads = 0;
 

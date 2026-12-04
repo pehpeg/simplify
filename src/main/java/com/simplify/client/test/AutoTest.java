@@ -102,6 +102,7 @@ public final class AutoTest {
         boolean hud;   // normal HUD without F3 (to see the FPS counter)
         boolean keepScreen; // don't close the open GUI (to photograph a screen)
         boolean quiet; // no particles: holes checks compare terrain, and particles spawn randomly
+        boolean pairOff; // right after the screenshot, turn Simplify off and take a second one from the same frame state
         boolean onFoot; // not flying (so the culler treats the camera as a walking player)
         TickStep perTick; // optional: runs every tick of this capture (e.g. moving the camera)
 
@@ -119,6 +120,11 @@ public final class AutoTest {
 
         Capture hud() {
             this.hud = true;
+            return this;
+        }
+
+        Capture pairOff() {
+            this.pairOff = true;
             return this;
         }
 
@@ -462,7 +468,7 @@ public final class AutoTest {
                     Capture c = captures.get(captureIndex);
                     mc.player.capabilities.isFlying = !c.onFoot;
                     OcclusionCuller occ = OcclusionCuller.INSTANCE;
-                    if (phaseTicks > 2) {
+                    if (phaseTicks > 30) { // after the capture's first teleport has settled
                         maxQueued = Math.max(maxQueued, occ.lastTerrainQueued() - occ.lastTerrainTested());
                         minSkipped = Math.min(minSkipped, TerrainCuller.sectionsSkipped);
                     }
@@ -499,7 +505,18 @@ public final class AutoTest {
         Minecraft mc = Minecraft.getMinecraft();
         Capture c = captures.get(captureIndex);
         ScreenShotHelper.saveScreenshot(mc.gameDir, pendingScreenshot, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
-        recordStats(mc, c);
+        if (c.pairOff && !pairTaken) {
+            // Same moment, same camera, same chunk meshes: only Simplify switched off. Any difference is culling.
+            recordStats(mc, c);
+            pairTaken = true;
+            setAll(false, false, false);
+            pendingScreenshot = "simplify_" + c.name + "_off.png";
+            pendingFrames = 4;
+            return;
+        }
+        if (!pairTaken) {
+            recordStats(mc, c);
+        }
         pendingScreenshot = null;
         if (captureIndex + 1 < captures.size()) {
             startCapture(mc, captureIndex + 1);
@@ -513,6 +530,7 @@ public final class AutoTest {
         phaseTicks = 0;
         maxQueued = 0;
         minSkipped = Integer.MAX_VALUE;
+        pairTaken = false;
         Capture c = captures.get(index);
         log("Capture " + c.name + ": " + c.description);
         c.setup.apply(mc);
@@ -774,6 +792,7 @@ public final class AutoTest {
     private double flyY = 120;     // above everything along the flight line
     private int[] cave;            // a spot inside a cave, or null
     private int maxQueued;
+    private boolean pairTaken;
     private int minSkipped;
 
     private int ground(Minecraft mc, double x, double z) {
@@ -840,10 +859,10 @@ public final class AutoTest {
 
         captures.add(new Capture("N04_walk_mid", "Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk", 60,
                 mc -> setAll(true, false, true)).moving(walkN(100)).onFoot());
-        captures.add(new Capture("N05_walk_end_on", "Walk 100 ticks then stop, screenshot right after, Simplify on", 104,
-                mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean());
-        captures.add(new Capture("N06_walk_end_off", "Same walk, Simplify off (must match N05)", 104,
-                mc -> setAll(false, false, false)).moving(walkN(100)).onFoot().clean());
+        captures.add(new Capture("N05_walk_end", "Walk 100 ticks then stop; screenshot right after, then Simplify off (_off)", 104,
+                mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean().pairOff());
+        captures.add(new Capture("N06_walk_mid_pair", "Mid-walk screenshot, then Simplify off a moment later (_off)", 70,
+                mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean().pairOff());
 
         captures.add(new Capture("N07_still", "Standing still at spawn", 100, mc -> {
             setAll(true, false, false);
@@ -858,10 +877,8 @@ public final class AutoTest {
                 mc -> setAll(true, false, true)).moving(flyN(2, 80)));
         captures.add(new Capture("N11_fly80_mid", "Flying east at 80 blocks/s, stats mid-flight", 25,
                 mc -> setAll(true, false, true)).moving(flyN(4, 40)));
-        captures.add(new Capture("N12_fly80_end_on", "80 blocks/s for 40 ticks, screenshot right after stopping, Simplify on", 44,
-                mc -> setAll(true, false, false)).moving(flyN(4, 40)).clean());
-        captures.add(new Capture("N13_fly80_end_off", "Same flight, Simplify off (must match N12)", 44,
-                mc -> setAll(false, false, false)).moving(flyN(4, 40)).clean());
+        captures.add(new Capture("N12_fly80_end", "80 blocks/s for 40 ticks, screenshot right after stopping, then Simplify off (_off)", 44,
+                mc -> setAll(true, false, false)).moving(flyN(4, 40)).clean().pairOff());
 
         captures.add(new Capture("N14_cave_off", "Inside a cave, Simplify off", 120, mc -> {
             setAll(false, false, false);
@@ -939,8 +956,9 @@ public final class AutoTest {
 
     private void finishNatural(Minecraft mc, List<String> out) {
         out.add(compare(mc, "N01_surface_off", "N02_surface_on"));
-        out.add(compare(mc, "N06_walk_end_off", "N05_walk_end_on", 0.3));
-        out.add(compare(mc, "N13_fly80_end_off", "N12_fly80_end_on", 0.3));
+        out.add(compare(mc, "N05_walk_end_off", "N05_walk_end"));
+        out.add(compare(mc, "N06_walk_mid_pair_off", "N06_walk_mid_pair"));
+        out.add(compare(mc, "N12_fly80_end_off", "N12_fly80_end"));
         out.add(compare(mc, "N14_cave_off", "N15_cave_on"));
         out.add(compare(mc, "N18_cave_back_off", "N19_cave_back_on"));
         Integer still = skippedAt.get("N07_still"), jumped = skippedAt.get("N08_after_jumps");
