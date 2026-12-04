@@ -55,18 +55,36 @@ public final class AutoTest {
         void apply(Minecraft mc);
     }
 
+    private interface TickStep {
+        void apply(Minecraft mc, int tick);
+    }
+
+    /** Glide along +Z at 10 blocks/s from z=-25 for `ticks` ticks, then hold. */
+    private TickStep glide(int ticks) {
+        return (mc, t) -> {
+            int k = Math.min(t, ticks);
+            tp(String.format(java.util.Locale.ROOT, "0.5 66 %.2f 0 8", -25.5 + k * 0.5));
+        };
+    }
+
     private static final class Capture {
         final String name;
         final String description;
         final Step setup;
         final int waitTicks;
         boolean clean; // no F3 / HUD, for side-by-side pictures
+        TickStep perTick; // optional: runs every tick of this capture (e.g. moving the camera)
 
         Capture(String name, String description, int waitTicks, Step setup) {
             this.name = name;
             this.description = description;
             this.waitTicks = waitTicks;
             this.setup = setup;
+        }
+
+        Capture moving(TickStep s) {
+            this.perTick = s;
+            return this;
         }
 
         Capture clean() {
@@ -206,6 +224,17 @@ public final class AutoTest {
             setAll(true, false, false);
         }));
 
+        // Moving: culling must keep working (and never make holes) while the camera moves at sprint-flight speed.
+        captures.add(new Capture("30_moving_mid", "Gliding at 10 blocks/s, stats mid-movement (F3)", 40, mc -> {
+            setAll(true, false, true);
+        }).moving(glide(80)));
+        captures.add(new Capture("31_moving_end_on", "Glide 40 ticks then stop, Simplify on", 40, mc -> {
+            setAll(true, false, false);
+        }).moving(glide(40)).clean());
+        captures.add(new Capture("32_moving_end_off", "Same glide, Simplify off (must match 31)", 40, mc -> {
+            setAll(false, false, false);
+        }).moving(glide(40)).clean());
+
         // Leaf culling: a 7x7x7 block of leaves in wireframe, culling off vs smart, then normal rendering.
         Step leafView = mc -> tp("-67 66 -31 0 10");
         captures.add(new Capture("16_leaves_off_wire", "Leaf block, leaf culling OFF, wireframe", 120, mc -> {
@@ -303,6 +332,9 @@ public final class AutoTest {
                         emitParticles();
                     }
                     Capture c = captures.get(captureIndex);
+                    if (c.perTick != null && pendingScreenshot == null) {
+                        c.perTick.apply(mc, phaseTicks);
+                    }
                     if (pendingScreenshot == null && phaseTicks >= c.waitTicks) {
                         pendingScreenshot = "simplify_" + c.name + ".png";
                         pendingFrames = 3; // let a few frames render with the final state
@@ -473,7 +505,6 @@ public final class AutoTest {
 
     private void recordStats(Minecraft mc, Capture c) {
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
-        OcclusionCuller.KeyedResult sr = occ.sectionResult();
         report.add("");
         report.add("== " + c.name + " ==  " + c.description);
         report.add(String.format("fps=%d  simplify=%s wireframe=%s boxes=%s frozen=%s", Minecraft.getDebugFPS(),
@@ -508,9 +539,9 @@ public final class AutoTest {
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));
         report.add(String.format("occlusion thread: %.2f ms/pass, objects=%d hidden=%d",
                 occ.lastPassMillis(), occ.lastPassTargets(), occ.lastObjectsHidden()));
-        report.add(String.format("cave culling: skipped %d of %d sections (thread: %d hidden of %d tested)",
-                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
-                sr == null ? 0 : sr.hidden.size(), sr == null ? 0 : sr.tested));
+        report.add(String.format("cave culling: skipped %d of %d in view | %d of %d around hidden | terrain pass: %d tested in %.1f ms on %d threads, %d queued",
+                TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, occ.sectionsHiddenKnown(), occ.sectionsKnown(),
+                occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
                 Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
         report.add("gpu particles: " + GpuParticles.statusString());
@@ -524,6 +555,7 @@ public final class AutoTest {
         out.add(compare(mc, "22_ravine_off", "23_ravine_on"));
         out.add(compare(mc, "24_ravine_side_off", "25_ravine_side_on"));
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
+        out.add(compare(mc, "32_moving_end_off", "31_moving_end_on"));
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);

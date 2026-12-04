@@ -8,30 +8,46 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 /**
  * Cave/terrain culling layered on Relictium.
  * <p>
- * Relictium's visibility graph decides which 16^3 sections can be seen through open faces, then calls
- * {@code addChunkToRenderLists} for each. We hook that call: sections the occlusion thread found fully hidden
- * are not added to the draw lists. Relictium's traversal, rebuilds and block entities are untouched.
+ * Relictium's visibility graph and frustum decide which 16^3 sections can be seen, then call
+ * {@code addChunkToRenderLists} for each. We hook that call and skip sections the occlusion thread found fully hidden.
+ * Relictium's traversal, rebuilds and block entities are untouched.
  * <p>
- * Relictium only rebuilds its lists when the camera moves or something changes, so when a new occlusion result
- * would change our decision (e.g. you dig into a cave) we call its markDirty() to make it rebuild.
- * Render thread only.
+ * The occlusion thread is fed <b>every</b> section with geometry around the camera (not only the ones currently in
+ * view), so results already exist when you turn around. Each result remembers where it was computed from; see
+ * {@link OcclusionCuller#isSectionHidden}.
+ * <p>
+ * Relictium only rebuilds its lists when the camera moves or something changes, so when new results would change a
+ * decision we call its markDirty(). Render thread only.
  */
 public final class TerrainCuller {
+
+    /** Supplied by the Relictium mixin: visits every loaded section that has geometry. */
+    public interface SectionSource {
+        void forEach(SectionVisitor v);
+    }
+
+    public interface SectionVisitor {
+        void visit(int originX, int originY, int originZ, float x1, float y1, float z1, float x2, float y2, float z2);
+    }
+
     private static Runnable markDirty;
+    private static SectionSource source;
+    private static long lastGatherMs;
 
     // collected during the current Relictium list rebuild
     private static boolean collecting;
     private static final LongArrayList curKeys = new LongArrayList();
-    private static final DoubleArrayList curBoxes = new DoubleArrayList();
+    private static final DoubleArrayList curCenters = new DoubleArrayList();
     private static final LongOpenHashSet curSkipped = new LongOpenHashSet();
     private static final DoubleArrayList curSkippedBoxes = new DoubleArrayList();
 
     // decision of the last finished rebuild
     private static long[] lastKeys = new long[0];
+    private static double[] lastCenters = new double[0];
     private static LongOpenHashSet lastSkipped = new LongOpenHashSet();
     private static double[] lastSkippedBoxes = new double[0];
     private static boolean lastActive;
-    private static OcclusionCuller.KeyedResult lastCheckedResult;
+    private static int lastCheckedVersion = -1;
 
     public static int sectionsConsidered, sectionsSkipped;
 
@@ -39,9 +55,36 @@ public final class TerrainCuller {
         return SimplifyConfig.enabled && SimplifyConfig.OCCLUSION.enabled && SimplifyConfig.OCCLUSION.cullTerrain;
     }
 
-    /** Called by the Relictium mixin with a way to force a list rebuild. */
-    public static void setDirtyHook(Runnable r) {
-        markDirty = r;
+    /** Called by the Relictium mixin. */
+    public static void setHooks(Runnable dirty, SectionSource src) {
+        markDirty = dirty;
+        source = src;
+    }
+
+    /** Converts Relictium's loose frustum bounds into exact block bounds (6 doubles appended to out). */
+    static void exactBounds(int ox, int oy, int oz, float x1, float y1, float z1, float x2, float y2, float z2,
+                            DoubleArrayList out) {
+        // Relictium's bounds are shifted half a block down (block indices -0.5 .. +0.5): convert to [first, last + 1].
+        x1 += 0.5f;
+        y1 += 0.5f;
+        z1 += 0.5f;
+        x2 += 0.5f;
+        y2 += 0.5f;
+        z2 += 0.5f;
+        if (!(x2 > x1) || !(y2 > y1) || !(z2 > z1) || Float.isInfinite(x1) || Float.isInfinite(x2)) {
+            x1 = ox;
+            y1 = oy;
+            z1 = oz;
+            x2 = ox + 16;
+            y2 = oy + 16;
+            z2 = oz + 16;
+        }
+        out.add(x1);
+        out.add(y1);
+        out.add(z1);
+        out.add(x2);
+        out.add(y2);
+        out.add(z2);
     }
 
     /** Relictium is about to add a section to its draw lists. Return true to skip it. */
@@ -50,76 +93,46 @@ public final class TerrainCuller {
         if (!collecting) {
             collecting = true;
             curKeys.clear();
-            curBoxes.clear();
+            curCenters.clear();
             curSkipped.clear();
             curSkippedBoxes.clear();
         }
         if (!isActive()) {
             return false;
         }
-        // Relictium's bounds are loose frustum bounds, shifted half a block down (block indices -0.5 .. +0.5).
-        // Convert to the exact block extent: [firstBlock, lastBlock + 1].
-        x1 += 0.5f;
-        y1 += 0.5f;
-        z1 += 0.5f;
-        x2 += 0.5f;
-        y2 += 0.5f;
-        z2 += 0.5f;
-        // Empty/invalid geometry bounds: fall back to the full section.
-        if (!(x2 > x1) || !(y2 > y1) || !(z2 > z1) || Float.isInfinite(x1) || Float.isInfinite(x2)) {
-            x1 = originX;
-            y1 = originY;
-            z1 = originZ;
-            x2 = originX + 16;
-            y2 = originY + 16;
-            z2 = originZ + 16;
-        }
         long key = pack(originX >> 4, originY >> 4, originZ >> 4);
+        double mx = originX + 8, my = originY + 8, mz = originZ + 8;
         curKeys.add(key);
-        curBoxes.add(x1);
-        curBoxes.add(y1);
-        curBoxes.add(z1);
-        curBoxes.add(x2);
-        curBoxes.add(y2);
-        curBoxes.add(z2);
-
-        OcclusionCuller occ = OcclusionCuller.INSTANCE;
-        OcclusionCuller.KeyedResult r = occ.sectionResult();
-        boolean skip = r != null && occ.isFresh(r) && r.hidden.contains(key);
-        if (skip) {
+        curCenters.add(mx);
+        curCenters.add(my);
+        curCenters.add(mz);
+        if (OcclusionCuller.INSTANCE.isSectionHidden(key, mx, my, mz)) {
             curSkipped.add(key);
-            curSkippedBoxes.add(x1);
-            curSkippedBoxes.add(y1);
-            curSkippedBoxes.add(z1);
-            curSkippedBoxes.add(x2);
-            curSkippedBoxes.add(y2);
-            curSkippedBoxes.add(z2);
+            exactBounds(originX, originY, originZ, x1, y1, z1, x2, y2, z2, curSkippedBoxes);
+            return true;
         }
-        return skip;
+        return false;
     }
 
     /** Start of every frame. */
     public static void beginFrame() {
         if (collecting) {
-            // A Relictium rebuild happened last frame: hand its sections to the culling thread.
             collecting = false;
             lastKeys = curKeys.toLongArray();
+            lastCenters = curCenters.toDoubleArray();
             lastSkipped = new LongOpenHashSet(curSkipped);
             lastSkippedBoxes = curSkippedBoxes.toDoubleArray();
             sectionsConsidered = lastKeys.length;
             sectionsSkipped = lastSkipped.size();
-            if (isActive()) {
-                OcclusionCuller.INSTANCE.publishSections(
-                        new OcclusionCuller.KeyedTargets(lastKeys, curBoxes.toDoubleArray(), lastKeys.length));
-            }
         }
 
         boolean active = isActive();
         if (active != lastActive) {
             lastActive = active;
-            requestRebuild(); // turning it on or off changes every decision
+            requestRebuild(); // switching on/off changes every decision
             if (!active) {
                 OcclusionCuller.INSTANCE.publishSections(null);
+                lastSkippedBoxes = new double[0];
             }
             return;
         }
@@ -127,21 +140,48 @@ public final class TerrainCuller {
             return;
         }
 
-        // New occlusion result: rebuild Relictium's lists only if it would change what we skip.
+        // Every 100 ms, hand the culling thread every section with geometry around the camera, in all directions.
+        long now = System.currentTimeMillis();
+        if (source != null && now - lastGatherMs >= 100) {
+            lastGatherMs = now;
+            gatherAll();
+        }
+
+        // New results: rebuild Relictium's lists if they would change what we skip.
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
-        OcclusionCuller.KeyedResult r = occ.sectionResult();
-        if (r == null || r == lastCheckedResult) {
+        int version = occ.sectionResultVersion();
+        if (version == lastCheckedVersion) {
             return;
         }
-        lastCheckedResult = r;
-        boolean fresh = occ.isFresh(r);
-        for (long key : lastKeys) {
-            boolean wouldSkip = fresh && r.hidden.contains(key);
-            if (wouldSkip != lastSkipped.contains(key)) {
+        lastCheckedVersion = version;
+        for (int i = 0; i < lastKeys.length; i++) {
+            boolean wouldSkip = occ.isSectionHidden(lastKeys[i], lastCenters[i * 3], lastCenters[i * 3 + 1], lastCenters[i * 3 + 2]);
+            if (wouldSkip != lastSkipped.contains(lastKeys[i])) {
                 requestRebuild();
                 return;
             }
         }
+    }
+
+    private static void gatherAll() {
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        final double cx = occ.camX(), cy = occ.camY(), cz = occ.camZ();
+        final double range = SimplifyConfig.OCCLUSION.terrainRange + 16;
+        final double r2 = range * range;
+        final LongArrayList keys = new LongArrayList();
+        final DoubleArrayList boxes = new DoubleArrayList();
+        try {
+            source.forEach((ox, oy, oz, x1, y1, z1, x2, y2, z2) -> {
+                double dx = ox + 8 - cx, dy = oy + 8 - cy, dz = oz + 8 - cz;
+                if (dx * dx + dy * dy + dz * dz <= r2) {
+                    keys.add(pack(ox >> 4, oy >> 4, oz >> 4));
+                    exactBounds(ox, oy, oz, x1, y1, z1, x2, y2, z2, boxes);
+                }
+            });
+        } catch (Throwable t) {
+            return; // Relictium reloading its renderer; try again next time
+        }
+        occ.publishSections(new OcclusionCuller.KeyedTargets(keys.toLongArray(), boxes.toDoubleArray(), keys.size()));
     }
 
     public static void requestRebuild() {

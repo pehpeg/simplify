@@ -83,7 +83,29 @@ public final class OcclusionCuller implements Runnable {
     private volatile KeyedTargets particleCells;
     private volatile KeyedTargets sections;
     private volatile KeyedResult particleResult;
-    private volatile KeyedResult sectionResult;
+
+    /** Terrain: one result per section, each remembering the camera it was computed from. */
+    private static final class SectionResult {
+        final boolean hidden;
+        final double camX, camY, camZ;
+        final long nanos;
+
+        SectionResult(boolean hidden, double camX, double camY, double camZ, long nanos) {
+            this.hidden = hidden;
+            this.camX = camX;
+            this.camY = camY;
+            this.camZ = camZ;
+            this.nanos = nanos;
+        }
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, SectionResult> sectionResults = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile int sectionResultVersion;
+    private volatile boolean camInsideOpaqueNow;
+    private volatile float lastTerrainMs;
+    private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown;
+    private java.util.concurrent.ExecutorService workers;
+    private int workerCount;
 
     private volatile double camX, camY, camZ;
     private volatile boolean camValid;
@@ -93,8 +115,23 @@ public final class OcclusionCuller implements Runnable {
     private volatile int lastObjects, lastObjectsHidden;
     private Thread thread;
 
-    // Owned by the culling thread.
-    private final Long2ByteOpenHashMap opacityCache = new Long2ByteOpenHashMap();
+    // Block opacity cache, one per thread (culling thread + terrain workers), cleared every pass.
+    private final ThreadLocal<Long2ByteOpenHashMap> opacityCache = ThreadLocal.withInitial(Long2ByteOpenHashMap::new);
+    private volatile int passId;
+    private final ThreadLocal<int[]> cachePass = ThreadLocal.withInitial(() -> new int[]{-1});
+
+    private void resetCacheIfNewPass() {
+        int[] p = cachePass.get();
+        if (p[0] != passId) {
+            p[0] = passId;
+            Long2ByteOpenHashMap c = opacityCache.get();
+            boolean wasHuge = c.size() > (1 << 18);
+            c.clear();
+            if (wasHuge) {
+                c.trim(1 << 16);
+            }
+        }
+    }
 
     private OcclusionCuller() {
     }
@@ -146,7 +183,7 @@ public final class OcclusionCuller implements Runnable {
         particleCells = null;
         sections = null;
         particleResult = null;
-        sectionResult = null;
+        sectionResults.clear();
         world = null;
         if (!frozen) {
             camValid = false; // keep the frozen viewpoint across an off/on toggle
@@ -177,8 +214,62 @@ public final class OcclusionCuller implements Runnable {
         return particleResult;
     }
 
-    public KeyedResult sectionResult() {
-        return sectionResult;
+    /** Bumped whenever a section's hidden/visible state changes. */
+    public int sectionResultVersion() {
+        return sectionResultVersion;
+    }
+
+    public float lastTerrainMillis() {
+        return lastTerrainMs;
+    }
+
+    public int lastTerrainTested() {
+        return lastTerrainTested;
+    }
+
+    public int lastTerrainQueued() {
+        return lastTerrainQueued;
+    }
+
+    public int terrainWorkers() {
+        return lastTerrainWorkers;
+    }
+
+    public int sectionsKnown() {
+        return sectionsKnown;
+    }
+
+    public int sectionsHiddenKnown() {
+        return sectionsHiddenKnown;
+    }
+
+    /**
+     * Should this section be treated as hidden right now? Only if its latest result says hidden and the camera hasn't
+     * moved too far from where that result was computed. The allowed movement grows with the section's distance:
+     * moving one block changes almost nothing about what's visible 100 blocks away.
+     */
+    public boolean isSectionHidden(long key, double mx, double my, double mz) {
+        if (camInsideOpaqueNow || !camValid) {
+            return false;
+        }
+        SectionResult r = sectionResults.get(key);
+        if (r == null || !r.hidden) {
+            return false;
+        }
+        return driftOk(r, mx, my, mz);
+    }
+
+    private boolean driftOk(SectionResult r, double mx, double my, double mz) {
+        double cx = camX, cy = camY, cz = camZ;
+        double ddx = r.camX - cx, ddy = r.camY - cy, ddz = r.camZ - cz;
+        double drift2 = ddx * ddx + ddy * ddy + ddz * ddz;
+        double tol = tolerance(mx - cx, my - cy, mz - cz);
+        return drift2 <= tol * tol;
+    }
+
+    private static double tolerance(double dx, double dy, double dz) {
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return SimplifyConfig.OCCLUSION.maxCameraDrift * Math.max(1.0, d / 32.0);
     }
 
     // ------------------------------------------------------------------ publishing (client/render thread)
@@ -189,6 +280,10 @@ public final class OcclusionCuller implements Runnable {
 
     public void publishSections(KeyedTargets t) {
         sections = t;
+        if (t == null) {
+            sectionResults.clear();
+            sectionResultVersion++;
+        }
     }
 
     /** Client thread, once per tick. */
@@ -202,7 +297,7 @@ public final class OcclusionCuller implements Runnable {
         if (w != world) {
             // new dimension / world: drop results that belong to the old one
             particleResult = null;
-            sectionResult = null;
+            sectionResults.clear();
         }
         world = w;
         ensureThread();
@@ -312,11 +407,8 @@ public final class OcclusionCuller implements Runnable {
     }
 
     private void pass(WorldClient w, double cx, double cy, double cz) {
-        boolean wasHuge = opacityCache.size() > (1 << 18);
-        opacityCache.clear();
-        if (wasHuge) {
-            opacityCache.trim(1 << 16); // don't keep a giant table around after one huge pass
-        }
+        passId++;
+        resetCacheIfNewPass();
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
         boolean camInsideOpaque = isOpaque(w, floor(cx), floor(cy), floor(cz));
         long now = System.nanoTime();
@@ -355,21 +447,137 @@ public final class OcclusionCuller implements Runnable {
             particleResult = null;
         }
 
-        // --- terrain sections
+        // --- terrain sections (time-budgeted, multi-threaded, incremental)
+        camInsideOpaqueNow = camInsideOpaque;
         KeyedTargets secs = sections;
-        if (secs != null && cfg.cullTerrain) {
-            LongOpenHashSet hidden = new LongOpenHashSet();
-            if (!camInsideOpaque) {
-                for (int i = 0; i < secs.size; i++) {
-                    if (!isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6)) {
-                        hidden.add(secs.keys[i]);
-                    }
+        if (secs != null && cfg.cullTerrain && !camInsideOpaque) {
+            terrainPass(w, secs, cx, cy, cz);
+        }
+    }
+
+    /**
+     * Re-test the sections that need it most, nearest first, within a time budget, on several threads:
+     * never tested, then ones the camera moved away from (relative to their distance), then ones older than 2 s.
+     */
+    private void terrainPass(final WorldClient w, final KeyedTargets secs, final double cx, final double cy, final double cz) {
+        long t0 = System.nanoTime();
+        int n = secs.size;
+        long[] order = new long[n];
+        int queued = 0;
+        int hiddenKnown = 0;
+        java.util.HashSet<Long> live = new java.util.HashSet<>(n * 2);
+        for (int i = 0; i < n; i++) {
+            long key = secs.keys[i];
+            live.add(key);
+            int o = i * 6;
+            double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5,
+                    mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5;
+            double ddx = mx - cx, ddy = my - cy, ddz = mz - cz;
+            double dist = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+            SectionResult r = sectionResults.get(key);
+            int urgency;
+            if (r == null) {
+                urgency = 0;
+            } else {
+                if (r.hidden) {
+                    hiddenKnown++;
+                }
+                double ex = r.camX - cx, ey = r.camY - cy, ez = r.camZ - cz;
+                double drift = Math.sqrt(ex * ex + ey * ey + ez * ez);
+                double tol = SimplifyConfig.OCCLUSION.maxCameraDrift * Math.max(1.0, dist / 32.0);
+                if (drift > tol * 0.5) {
+                    urgency = 1;
+                } else if (t0 - r.nanos > 2_000_000_000L) {
+                    urgency = 2;
+                } else {
+                    continue; // still good
                 }
             }
-            sectionResult = new KeyedResult(hidden, cx, cy, cz, secs.size);
-        } else {
-            sectionResult = null;
+            // sort key: urgency, then distance (0.25-block buckets), then index
+            long d = Math.min((long) (dist * 4), 0xFFFFFL);
+            order[queued++] = ((long) urgency << 52) | (d << 24) | i;
         }
+        // drop results of sections that are gone
+        if (sectionResults.size() > n + 256) {
+            sectionResults.keySet().retainAll(live);
+        }
+        java.util.Arrays.sort(order, 0, queued);
+        sectionsKnown = n;
+        sectionsHiddenKnown = hiddenKnown;
+        lastTerrainQueued = queued;
+
+        final long deadline = t0 + SimplifyConfig.OCCLUSION.terrainBudgetMs * 1_000_000L;
+        final long[] work = order;
+        final int total = queued;
+        final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger tested = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicBoolean changed = new java.util.concurrent.atomic.AtomicBoolean();
+        final long now = t0;
+
+        Runnable task = () -> {
+            resetCacheIfNewPass();
+            int k;
+            while ((k = next.getAndIncrement()) < total && System.nanoTime() < deadline) {
+                int i = (int) (work[k] & 0xFFFFFF);
+                boolean visible = isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6);
+                SectionResult old = sectionResults.put(secs.keys[i], new SectionResult(!visible, cx, cy, cz, now));
+                if (old == null ? !visible : old.hidden == visible) {
+                    changed.set(true);
+                }
+                tested.incrementAndGet();
+            }
+        };
+
+        int threads = terrainThreads();
+        if (threads <= 1 || total < 32) {
+            task.run();
+            lastTerrainWorkers = 1;
+        } else {
+            java.util.concurrent.ExecutorService pool = pool(threads);
+            java.util.List<java.util.concurrent.Future<?>> fs = new java.util.ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                fs.add(pool.submit(task));
+            }
+            for (java.util.concurrent.Future<?> f : fs) {
+                try {
+                    f.get();
+                } catch (Exception e) {
+                    Simplify.LOG.debug("terrain worker failed", e);
+                }
+            }
+            lastTerrainWorkers = threads;
+        }
+        if (changed.get()) {
+            sectionResultVersion++;
+        }
+        lastTerrainTested = tested.get();
+        lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
+    }
+
+    private int terrainThreads() {
+        int cfg = SimplifyConfig.OCCLUSION.terrainThreads;
+        if (cfg > 0) {
+            return cfg;
+        }
+        int cores = Runtime.getRuntime().availableProcessors();
+        return Math.max(1, Math.min(4, cores / 2 - 1));
+    }
+
+    private java.util.concurrent.ExecutorService pool(int threads) {
+        if (workers == null || workerCount != threads) {
+            if (workers != null) {
+                workers.shutdown();
+            }
+            workerCount = threads;
+            final java.util.concurrent.atomic.AtomicInteger id = new java.util.concurrent.atomic.AtomicInteger();
+            workers = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+                Thread t = new Thread(r, "Simplify Terrain Culler #" + id.incrementAndGet());
+                t.setDaemon(true);
+                t.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
+                return t;
+            });
+        }
+        return workers;
     }
 
     // ------------------------------------------------------------------ visibility tests
@@ -435,12 +643,34 @@ public final class OcclusionCuller implements Runnable {
             return true;
         }
 
+        // Cheap first: a few rays at the air just outside each camera-facing side. Most visible sections stop here.
+        if (quickFaces(w, cx, cy, cz, x0, y0, z0, x1, y1, z1)) return true;
+
+        // Exact: every non-solid block in the one-block shell outside the camera-facing sides.
         if (cx < x0 && shellX(w, cx, cy, cz, x0 - 1, y0, y1, z0, z1)) return true;
         if (cx >= x1 && shellX(w, cx, cy, cz, x1, y0, y1, z0, z1)) return true;
         if (cy < y0 && shellY(w, cx, cy, cz, y0 - 1, x0, x1, z0, z1)) return true;
         if (cy >= y1 && shellY(w, cx, cy, cz, y1, x0, x1, z0, z1)) return true;
         if (cz < z0 && shellZ(w, cx, cy, cz, z0 - 1, x0, x1, y0, y1)) return true;
         if (cz >= z1 && shellZ(w, cx, cy, cz, z1, x0, x1, y0, y1)) return true;
+        return false;
+    }
+
+    private boolean quickFaces(WorldClient w, double cx, double cy, double cz, int x0, int y0, int z0, int x1, int y1, int z1) {
+        // x0..x1 etc. are the grown block box (exclusive max); sample the shell layer at 3 x 3 points per side
+        for (int a = 0; a < 3; a++) {
+            for (int b = 0; b < 3; b++) {
+                double fu = (a + 0.5) / 3.0, fv = (b + 0.5) / 3.0;
+                double py = y0 + (y1 - y0) * fu, pz = z0 + (z1 - z0) * fv, px = x0 + (x1 - x0) * fu;
+                double pz2 = z0 + (z1 - z0) * fv, py2 = y0 + (y1 - y0) * fv;
+                if (cx < x0 && rayClear(w, cx, cy, cz, x0 - 0.5, py, pz)) return true;
+                if (cx >= x1 && rayClear(w, cx, cy, cz, x1 + 0.5, py, pz)) return true;
+                if (cy < y0 && rayClear(w, cx, cy, cz, px, y0 - 0.5, pz2)) return true;
+                if (cy >= y1 && rayClear(w, cx, cy, cz, px, y1 + 0.5, pz2)) return true;
+                if (cz < z0 && rayClear(w, cx, cy, cz, px, py2, z0 - 0.5)) return true;
+                if (cz >= z1 && rayClear(w, cx, cy, cz, px, py2, z1 + 0.5)) return true;
+            }
+        }
         return false;
     }
 
@@ -545,7 +775,8 @@ public final class OcclusionCuller implements Runnable {
             return false;
         }
         long key = ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (long) (y & 0xFFF);
-        byte cached = opacityCache.get(key);
+        Long2ByteOpenHashMap cache = opacityCache.get();
+        byte cached = cache.get(key);
         if (cached != 0) {
             return cached == 2;
         }
@@ -559,7 +790,7 @@ public final class OcclusionCuller implements Runnable {
         } catch (Throwable ignored) {
             // concurrent chunk unload: treat as see-through
         }
-        opacityCache.put(key, opaque ? (byte) 2 : (byte) 1);
+        cache.put(key, opaque ? (byte) 2 : (byte) 1);
         return opaque;
     }
 

@@ -241,8 +241,18 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 1, max = 128)
         public double terrainMinDistance = 6;
 
+        @Config.Comment("Milliseconds per pass the culling thread may spend re-testing terrain sections. Sections that need it "
+                + "most (never tested, camera moved away from them, nearest first) go first; the rest continue next pass.")
+        @Config.RangeInt(min = 2, max = 500)
+        public int terrainBudgetMs = 30;
+
+        @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads minus one, at most 4).")
+        @Config.RangeInt(min = 0, max = 16)
+        public int terrainThreads = 0;
+
         @Config.Comment("Particle and terrain results are ignored once the camera has moved this far (blocks) from where they were "
-                + "computed, until the next pass catches up. Prevents holes while moving.")
+                + "computed, until the next pass catches up. Prevents holes while moving. For terrain this grows with "
+                + "distance (x1 up to 32 blocks away, x2 at 64, x4 at 128...).")
         @Config.RangeDouble(min = 0.1, max = 16)
         public double maxCameraDrift = 1.0;
     }

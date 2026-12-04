@@ -341,10 +341,12 @@ public final class SimplifyClient {
             } else if (!Simplify.relictiumPresent || Stats.sHookTerrain == 0 && TerrainCuller.sectionsConsidered == 0) {
                 out.add("Cave culling: \u00a77waiting for Relictium chunk renderer\u00a7r");
             } else {
-                OcclusionCuller.KeyedResult sr = occ.sectionResult();
-                out.add(String.format("Cave culling: %d/%d sections hidden \u00a77(thread: %d of %d hidden)\u00a7r",
+                out.add(String.format("Cave culling: %d/%d sections in view hidden \u00a77(%d of %d around you)\u00a7r",
                         TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
-                        sr == null ? 0 : sr.hidden.size(), sr == null ? 0 : sr.tested));
+                        occ.sectionsHiddenKnown(), occ.sectionsKnown()));
+                out.add(String.format("Terrain thread: %d re-tested in %.1f ms on %d thread%s, %d still queued",
+                        occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(),
+                        occ.terrainWorkers() == 1 ? "" : "s", Math.max(0, occ.lastTerrainQueued() - occ.lastTerrainTested())));
             }
             out.add(String.format("Cull camera: %.1f %.1f %.1f  §7(vanilla camera value off by %.1f blocks%s)§r",
                     occ.camX(), occ.camY(), occ.camZ(), CameraTracker.activeRenderInfoError,
