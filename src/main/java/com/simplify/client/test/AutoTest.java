@@ -394,6 +394,9 @@ public final class AutoTest {
         report.add("== " + c.name + " ==  " + c.description);
         report.add(String.format("fps=%d  simplify=%s wireframe=%s boxes=%s frozen=%s", Minecraft.getDebugFPS(),
                 SimplifyConfig.enabled, SimplifyConfig.DEBUG.wireframe, SimplifyConfig.DEBUG.cullBoxes, occ.isFrozen()));
+        report.add(String.format("cull camera: %.2f %.2f %.2f | player eye: %.2f %.2f %.2f | vanilla camera off by %.2f",
+                occ.camX(), occ.camY(), occ.camZ(), mc.player.posX, mc.player.posY + mc.player.getEyeHeight(), mc.player.posZ,
+                com.simplify.client.cull.CameraTracker.activeRenderInfoError));
         report.add("vanilla: " + mc.renderGlobal.getDebugInfoRenders() + " | " + mc.renderGlobal.getDebugInfoEntities());
         report.add(String.format("hooks: inPass=%d shouldRender=%d renderEntityStatic=%d terrain=%d",
                 Stats.sHookRenderPass, Stats.sHookShouldRender, Stats.sHookRenderStatic, Stats.sHookTerrain));

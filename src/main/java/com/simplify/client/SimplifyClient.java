@@ -2,6 +2,7 @@ package com.simplify.client;
 
 import com.simplify.Simplify;
 import com.simplify.SimplifyConfig;
+import com.simplify.client.cull.CameraTracker;
 import com.simplify.client.cull.ClassFilter;
 import com.simplify.client.cull.EntityCuller;
 import com.simplify.client.cull.OcclusionCuller;
@@ -14,10 +15,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -157,11 +156,11 @@ public final class SimplifyClient {
         EntityCuller.endWorldPass();
         DebugRenderer.onRenderWorldLast();
         // Camera is fully set up at this point; hand its world position to the occlusion thread.
+        // Our own camera position (see CameraTracker for why not ActiveRenderInfo).
         Minecraft mc = Minecraft.getMinecraft();
-        Entity view = mc.getRenderViewEntity();
-        if (view != null) {
-            Vec3d cam = ActiveRenderInfo.projectViewFromEntity(view, event.getPartialTicks());
-            OcclusionCuller.INSTANCE.setCamera(cam.x, cam.y, cam.z);
+        if (mc.getRenderViewEntity() != null) {
+            CameraTracker.update(mc, event.getPartialTicks());
+            OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
         }
     }
 
@@ -286,6 +285,9 @@ public final class SimplifyClient {
                         TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered,
                         sr == null ? 0 : sr.hidden.size(), sr == null ? 0 : sr.tested));
             }
+            out.add(String.format("Cull camera: %.1f %.1f %.1f  §7(vanilla camera value off by %.1f blocks%s)§r",
+                    occ.camX(), occ.camY(), occ.camZ(), CameraTracker.activeRenderInfoError,
+                    CameraTracker.activeRenderInfoError > 1.0 ? " §c- another mod moved it§7" : ""));
             if (occ.isFrozen()) {
                 out.add(String.format("\u00a7b\u00a7lCULLING FROZEN\u00a7r at %.1f %.1f %.1f (press freeze key to resume)",
                         occ.camX(), occ.camY(), occ.camZ()));
