@@ -429,13 +429,16 @@ public final class OcclusionCuller implements Runnable {
             return true;
         }
 
+        // Aim just OUTSIDE each camera-facing side, i.e. at the air in front of the surface. A surface is visible
+        // if that air is reachable. (Aiming inside the blocks makes shallow rays clip neighbouring blocks first,
+        // which wrongly hid distant flat ground.)
         double e = 0.05;
-        if (cx < x0 && sampleFace(w, cx, cy, cz, 0, x0 + e, y0, y1, z0, z1, n)) return true;
-        if (cx > x1 && sampleFace(w, cx, cy, cz, 0, x1 - e, y0, y1, z0, z1, n)) return true;
-        if (cy < y0 && sampleFace(w, cx, cy, cz, 1, y0 + e, x0, x1, z0, z1, n)) return true;
-        if (cy > y1 && sampleFace(w, cx, cy, cz, 1, y1 - e, x0, x1, z0, z1, n)) return true;
-        if (cz < z0 && sampleFace(w, cx, cy, cz, 2, z0 + e, x0, x1, y0, y1, n)) return true;
-        if (cz > z1 && sampleFace(w, cx, cy, cz, 2, z1 - e, x0, x1, y0, y1, n)) return true;
+        if (cx < x0 && sampleFace(w, cx, cy, cz, 0, x0 - e, y0, y1, z0, z1, n)) return true;
+        if (cx > x1 && sampleFace(w, cx, cy, cz, 0, x1 + e, y0, y1, z0, z1, n)) return true;
+        if (cy < y0 && sampleFace(w, cx, cy, cz, 1, y0 - e, x0, x1, z0, z1, n)) return true;
+        if (cy > y1 && sampleFace(w, cx, cy, cz, 1, y1 + e, x0, x1, z0, z1, n)) return true;
+        if (cz < z0 && sampleFace(w, cx, cy, cz, 2, z0 - e, x0, x1, y0, y1, n)) return true;
+        if (cz > z1 && sampleFace(w, cx, cy, cz, 2, z1 + e, x0, x1, y0, y1, n)) return true;
         return false;
     }
 

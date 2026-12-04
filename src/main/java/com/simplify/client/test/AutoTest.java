@@ -49,7 +49,7 @@ public final class AutoTest {
     private static final String WORLD = "simplify_autotest";
     private static final int SURFACE = 64; // superflat below gives grass top at y=63, so you stand at 64
 
-    private enum Phase { MENU, LOADING, SETTLE, CAPTURE, DONE }
+    private enum Phase { MENU, LOADING, PREPARE, SETTLE, CAPTURE, DONE }
 
     private interface Step {
         void apply(Minecraft mc);
@@ -165,7 +165,15 @@ public final class AutoTest {
                     break;
                 case LOADING:
                     if (mc.world != null && mc.player != null && mc.getIntegratedServer() != null && phaseTicks > 40) {
-                        log("World loaded, building scene");
+                        log("World loaded, moving to the test area");
+                        tp("0.5 " + SURFACE + " 0.5 0 8");
+                        next(Phase.PREPARE);
+                    }
+                    break;
+                case PREPARE:
+                    // commands outside loaded chunks fail ("outside of the world"), so wait for the area to load
+                    if (phaseTicks > 120) {
+                        log("Building scene");
                         buildScene();
                         next(Phase.SETTLE);
                     }

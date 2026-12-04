@@ -57,6 +57,14 @@ public final class TerrainCuller {
         if (!isActive()) {
             return false;
         }
+        // Relictium's bounds are loose frustum bounds, shifted half a block down (block indices -0.5 .. +0.5).
+        // Convert to the exact block extent: [firstBlock, lastBlock + 1].
+        x1 += 0.5f;
+        y1 += 0.5f;
+        z1 += 0.5f;
+        x2 += 0.5f;
+        y2 += 0.5f;
+        z2 += 0.5f;
         // Empty/invalid geometry bounds: fall back to the full section.
         if (!(x2 > x1) || !(y2 > y1) || !(z2 > z1) || Float.isInfinite(x1) || Float.isInfinite(x2)) {
             x1 = originX;
