@@ -1,0 +1,273 @@
+package com.simplify.client;
+
+import com.simplify.Simplify;
+import com.simplify.SimplifyConfig;
+import com.simplify.client.cull.ClassFilter;
+import com.simplify.client.cull.EntityCuller;
+import com.simplify.client.cull.OcclusionCuller;
+import com.simplify.client.debug.DebugRenderer;
+import com.simplify.client.gui.SimplifyGuiFactory;
+import com.simplify.client.particle.GpuParticles;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.ActiveRenderInfo;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.config.Config;
+import net.minecraftforge.common.config.ConfigManager;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.input.Keyboard;
+
+import java.util.List;
+
+public final class SimplifyClient {
+    private static final int MENU_BUTTON_ID = 0x51A7;
+
+    private static KeyBinding toggleKey;
+    private static KeyBinding wireframeKey;
+    private static KeyBinding cullBoxesKey;
+    private static KeyBinding settingsKey;
+
+    public static void init() {
+        String cat = "key.categories.simplify";
+        toggleKey = new KeyBinding("key.simplify.toggle", Keyboard.KEY_NONE, cat);
+        wireframeKey = new KeyBinding("key.simplify.wireframe", Keyboard.KEY_F9, cat);
+        cullBoxesKey = new KeyBinding("key.simplify.cullboxes", Keyboard.KEY_F10, cat);
+        settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
+        ClientRegistry.registerKeyBinding(toggleKey);
+        ClientRegistry.registerKeyBinding(wireframeKey);
+        ClientRegistry.registerKeyBinding(cullBoxesKey);
+        ClientRegistry.registerKeyBinding(settingsKey);
+        MinecraftForge.EVENT_BUS.register(new SimplifyClient());
+        ClassFilter.reload();
+    }
+
+    public static void openSettings(GuiScreen parent) {
+        Minecraft.getMinecraft().displayGuiScreen(new SimplifyGuiFactory().createConfigGui(parent));
+    }
+
+    private static void saveConfig() {
+        ConfigManager.sync(Simplify.MODID, Config.Type.INSTANCE);
+    }
+
+    // ------------------------------------------------------------------ config
+
+    @SubscribeEvent
+    public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+        if (Simplify.MODID.equals(event.getModID())) {
+            saveConfig();
+            ClassFilter.reload();
+        }
+    }
+
+    // ------------------------------------------------------------------ keys + ticking
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+
+        while (toggleKey.isPressed()) {
+            SimplifyConfig.enabled = !SimplifyConfig.enabled;
+            saveConfig();
+            status(mc, "Simplify", SimplifyConfig.enabled);
+        }
+        while (wireframeKey.isPressed()) {
+            SimplifyConfig.DEBUG.wireframe = !SimplifyConfig.DEBUG.wireframe;
+            saveConfig();
+            status(mc, "Wireframe", SimplifyConfig.DEBUG.wireframe);
+        }
+        while (cullBoxesKey.isPressed()) {
+            SimplifyConfig.DEBUG.cullBoxes = !SimplifyConfig.DEBUG.cullBoxes;
+            saveConfig();
+            status(mc, "Cull boxes", SimplifyConfig.DEBUG.cullBoxes);
+        }
+        while (settingsKey.isPressed()) {
+            if (mc.currentScreen == null) {
+                openSettings(null);
+            }
+        }
+
+        if (mc.world != null && SimplifyConfig.enabled && SimplifyConfig.OCCLUSION.enabled) {
+            OcclusionCuller.INSTANCE.publishSnapshot(mc);
+        } else {
+            OcclusionCuller.INSTANCE.clear();
+        }
+    }
+
+    private static void status(Minecraft mc, String what, boolean on) {
+        if (mc.player != null) {
+            mc.player.sendStatusMessage(new TextComponentString(what + ": " + (on ? "§aON" : "§cOFF")), true);
+        }
+    }
+
+    // ------------------------------------------------------------------ frame hooks
+
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) {
+            EntityCuller.beginFrame();
+            DebugRenderer.beginFrame();
+        } else {
+            Stats.endFrame();
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderWorldLast(RenderWorldLastEvent event) {
+        EntityCuller.endWorldPass();
+        DebugRenderer.onRenderWorldLast();
+        // Camera is fully set up at this point; hand its world position to the occlusion thread.
+        Minecraft mc = Minecraft.getMinecraft();
+        Entity view = mc.getRenderViewEntity();
+        if (view != null) {
+            Vec3d cam = ActiveRenderInfo.projectViewFromEntity(view, event.getPartialTicks());
+            OcclusionCuller.INSTANCE.setCamera(cam.x, cam.y, cam.z);
+        }
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        if (event.getWorld().isRemote) {
+            OcclusionCuller.INSTANCE.clear();
+        }
+    }
+
+    // ------------------------------------------------------------------ pause menu button
+
+    @SubscribeEvent
+    public void onGuiInit(GuiScreenEvent.InitGuiEvent.Post event) {
+        GuiScreen gui = event.getGui();
+        SimplifyConfig.Menu cfg = SimplifyConfig.MENU;
+        if (!(gui instanceof GuiIngameMenu) || !cfg.pauseMenuButton) {
+            return;
+        }
+        int w = Math.min(cfg.buttonWidth, gui.width - 8);
+        int h = 20;
+        int x, y;
+        switch (cfg.buttonPosition) {
+            case TOP_LEFT:
+                x = 4;
+                y = 4;
+                break;
+            case TOP_RIGHT:
+                x = gui.width - w - 4;
+                y = 4;
+                break;
+            case BOTTOM_LEFT:
+                x = 4;
+                y = gui.height - h - 4;
+                break;
+            case BOTTOM_RIGHT:
+                x = gui.width - w - 4;
+                y = gui.height - h - 4;
+                break;
+            case BELOW_MENU:
+            default:
+                // Vanilla's last button ("Save and Quit") ends at height/4 + 124.
+                x = gui.width / 2 - w / 2;
+                y = gui.height / 4 + 128;
+                break;
+        }
+        y += cfg.buttonOffsetY;
+        event.getButtonList().add(new GuiButton(MENU_BUTTON_ID, x, y, w, h, cfg.buttonText));
+    }
+
+    @SubscribeEvent
+    public void onGuiAction(GuiScreenEvent.ActionPerformedEvent.Pre event) {
+        if (event.getGui() instanceof GuiIngameMenu && event.getButton().id == MENU_BUTTON_ID) {
+            openSettings(event.getGui());
+            event.setCanceled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ F3
+
+    @SubscribeEvent
+    public void onDebugText(RenderGameOverlayEvent.Text event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        SimplifyConfig.Debug d = SimplifyConfig.DEBUG;
+        if (!mc.gameSettings.showDebugInfo || !d.f3Overlay) {
+            return;
+        }
+        List<String> out = d.f3Side == SimplifyConfig.Side.LEFT ? event.getLeft() : event.getRight();
+        out.add("");
+        out.add("§6[Simplify]§r " + onOff(SimplifyConfig.enabled)
+                + "  Relictium: " + (Simplify.relictiumPresent ? "§ayes§r" : "§7no§r"));
+        if (!SimplifyConfig.enabled) {
+            return;
+        }
+
+        if (d.f3ShowFeatures) {
+            SimplifyConfig.Entities e = SimplifyConfig.ENTITIES;
+            SimplifyConfig.Occlusion o = SimplifyConfig.OCCLUSION;
+            SimplifyConfig.Particles p = SimplifyConfig.PARTICLES;
+            out.add("Occl " + flag(o.enabled) + " EntDist " + flag(e.distanceCulling)
+                    + " LOD " + flag(e.lodEnabled) + " EntDens " + flag(e.densityLodEnabled)
+                    + (e.densityLodEnabled ? "§7(" + e.densityMode.name().toLowerCase() + ")§r" : ""));
+            out.add("TEDist " + flag(SimplifyConfig.TILE_ENTITIES.distanceCulling)
+                    + " PartDist " + flag(p.renderDistance > 0) + " PartDens " + flag(p.densityLodEnabled)
+                    + " SpawnCap " + flag(p.spawnCapPerCell > 0) + " GPU " + flag(SimplifyConfig.GPU.computeParticles));
+        }
+
+        if (d.f3ShowEntities) {
+            out.add(String.format("Entities: %d checked, %d drawn §7|§r culled §c%d occl§r §e%d dens§r §9%d dist",
+                    Stats.sEntChecked, Stats.sEntChecked - Stats.entCulled(),
+                    Stats.sEntOccluded, Stats.sEntDensity, Stats.sEntDistance));
+            out.add(String.format("Entity LOD: §a%d LOD1§r  §b%d LOD2§r  (%.0f / %.0f blocks)",
+                    Stats.sEntLod1, Stats.sEntLod2, SimplifyConfig.ENTITIES.lod1Distance, SimplifyConfig.ENTITIES.lod2Distance));
+        }
+
+        if (d.f3ShowTileEntities) {
+            out.add(String.format("Block entities: %d checked, %d drawn §7|§r culled §c%d occl§r §9%d dist",
+                    Stats.sTeChecked, Stats.sTeChecked - Stats.teCulled(), Stats.sTeOccluded, Stats.sTeDistance));
+        }
+
+        if (d.f3ShowOcclusion && SimplifyConfig.OCCLUSION.enabled) {
+            out.add(String.format("Occlusion thread: %.2f ms/pass, %d targets, every %d ms, range %d",
+                    OcclusionCuller.INSTANCE.lastPassMillis(), OcclusionCuller.INSTANCE.lastPassTargets(),
+                    SimplifyConfig.OCCLUSION.passIntervalMs, SimplifyConfig.OCCLUSION.range));
+        }
+
+        if (d.f3ShowParticles) {
+            out.add(String.format("Particles: %d live, %d checked, %d drawn §7|§r culled §9%d dist§r §e%d dens",
+                    Stats.sPartLive, Stats.sPartChecked, Stats.sPartChecked - Stats.partCulled(),
+                    Stats.sPartDistance, Stats.sPartDensity));
+            out.add(String.format("Particle spawns dropped: %d/s  GPU-drawn: %d", Stats.sPartSpawnDroppedPerSec, Stats.sPartGpu));
+        }
+
+        if (d.f3ShowDebugModes) {
+            out.add("GPU particles: " + GpuParticles.statusString()
+                    + "  Wireframe: " + onOff(d.wireframe) + "  Cull boxes: " + onOff(d.cullBoxes));
+            if (d.cullBoxes) {
+                out.add("§cred§r=occluded §eyellow§r=density §9blue§r=distance"
+                        + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2" : ""));
+            }
+        }
+    }
+
+    private static String onOff(boolean b) {
+        return b ? "§aON§r" : "§cOFF§r";
+    }
+
+    private static String flag(boolean b) {
+        return b ? "§aon§r" : "§coff§r"; // plain words: ✔/✘ aren't reliably in the 1.12 font
+    }
+
+    private SimplifyClient() {
+    }
+}

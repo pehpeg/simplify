@@ -1,0 +1,25 @@
+{
+	"package": "${mixin_package}",
+	"required": true,
+	"refmap": "${mixin_refmap}",
+	"minVersion": "0.8",
+	"compatibilityLevel": "JAVA_8",
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"mixins": [],
+	"server": [],
+	"client": [
+		"entity.MixinEntity",
+		"entity.MixinTileEntity",
+		"entity.MixinRenderManager",
+		"entity.MixinRender",
+		"entity.MixinRenderLivingBase",
+		"entity.MixinRenderEntityItem",
+		"entity.MixinTileEntityRendererDispatcher",
+		"particle.MixinParticle",
+		"particle.MixinParticleManager",
+		"misc.MixinMinecraft",
+		"misc.MixinEntityRenderer"
+	]
+}

@@ -1,0 +1,312 @@
+package com.simplify;
+
+import net.minecraftforge.common.config.Config;
+
+/**
+ * Every setting lives in config/simplify.cfg and is editable in-game:
+ * pause menu -> "Simplify Settings", the "Open Simplify settings" key, or Mods -> Simplify -> Config.
+ * Changes apply immediately, no restart needed.
+ */
+@Config(modid = Simplify.MODID, name = "simplify")
+public final class SimplifyConfig {
+
+    @Config.Comment("Master switch. Also bound to the 'Toggle Simplify' key for A/B testing.")
+    public static boolean enabled = true;
+
+    @Config.Name("entities")
+    @Config.Comment("Entity culling, distance LOD and high-density LOD.")
+    public static final Entities ENTITIES = new Entities();
+
+    @Config.Name("occlusion")
+    @Config.Comment("Asynchronous raycast occlusion culling for entities and block entities.")
+    public static final Occlusion OCCLUSION = new Occlusion();
+
+    @Config.Name("tile_entities")
+    @Config.Comment("Block entity (TESR) culling.")
+    public static final TileEntities TILE_ENTITIES = new TileEntities();
+
+    @Config.Name("particles")
+    @Config.Comment("Particle culling, density LOD and spawn limits.")
+    public static final Particles PARTICLES = new Particles();
+
+    @Config.Name("gpu")
+    @Config.Comment("Compute shader / SSBO particle path.")
+    public static final Gpu GPU = new Gpu();
+
+    @Config.Name("debug")
+    @Config.Comment("F3 overlay, wireframe mode and cull-box visualisation.")
+    public static final Debug DEBUG = new Debug();
+
+    @Config.Name("menu")
+    @Config.Comment("The settings button on the pause (Esc) menu.")
+    public static final Menu MENU = new Menu();
+
+    @Config.Name("misc")
+    public static final Misc MISC = new Misc();
+
+    // =====================================================================================
+
+    public static final class Entities {
+        @Config.Comment("Per-type distance culling (items, XP orbs, item frames/paintings).")
+        public boolean distanceCulling = true;
+
+        @Config.Comment("Max render distance for dropped items (blocks). 0 = unlimited.")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double itemMaxDistance = 48;
+
+        @Config.Comment("Max render distance for XP orbs (blocks). 0 = unlimited.")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double xpOrbMaxDistance = 32;
+
+        @Config.Comment("Max render distance for item frames and paintings (blocks). 0 = unlimited.")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double hangingMaxDistance = 64;
+
+        @Config.Comment("Max render distance for every other entity (blocks). 0 = unlimited (use vanilla/Relictium limits).")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double otherMaxDistance = 0;
+
+        // ---- LOD
+        @Config.Comment("Distance-based level of detail.")
+        public boolean lodEnabled = true;
+
+        @Config.Comment("Distance (blocks) where LOD1 starts.")
+        @Config.RangeDouble(min = 1, max = 512)
+        public double lod1Distance = 24;
+
+        @Config.Comment("Distance (blocks) where LOD2 starts.")
+        @Config.RangeDouble(min = 1, max = 512)
+        public double lod2Distance = 48;
+
+        @Config.Comment("LOD level at which entity shadows are skipped. 0 = never skip.")
+        @Config.RangeInt(min = 0, max = 2)
+        public int skipShadowsAtLod = 1;
+
+        @Config.Comment("LOD level at which dropped item stacks render as a single model instead of up to 5. 0 = never.")
+        @Config.RangeInt(min = 0, max = 2)
+        public int singleItemModelAtLod = 1;
+
+        @Config.Comment("LOD level at which render layers (armor, held items, capes, modded layers) are skipped. 0 = never.")
+        @Config.RangeInt(min = 0, max = 2)
+        public int skipLayersAtLod = 2;
+
+        @Config.Comment("LOD level at which name tags are skipped. 0 = never.")
+        @Config.RangeInt(min = 0, max = 2)
+        public int skipNameTagsAtLod = 2;
+
+        @Config.Comment("Apply LOD and density LOD to other players. Off by default so PvP armor/names stay visible.")
+        public boolean lodAffectsPlayers = false;
+
+        // ---- density
+        @Config.Comment("High-density LOD: thin out crowds (mob farms, item piles).")
+        public boolean densityLodEnabled = true;
+
+        @Config.Comment("Grid cell size in blocks for crowd detection.")
+        @Config.RangeInt(min = 1, max = 32)
+        public int densityCellSize = 3;
+
+        @Config.Comment("Entities allowed per cell before thinning starts.")
+        @Config.RangeInt(min = 1, max = 1024)
+        public int densityBudgetPerCell = 12;
+
+        @Config.Comment("Crowds closer than this (blocks) are never thinned.")
+        @Config.RangeDouble(min = 0, max = 256)
+        public double densityMinDistance = 10;
+
+        @Config.Comment("Only entities within this distance are counted for crowd detection.")
+        @Config.RangeDouble(min = 16, max = 512)
+        public double densityScanRange = 160;
+
+        @Config.Comment("Over-budget entities: SIMPLIFY = draw at LOD2, HIDE = skip entirely (stable selection, no flicker).")
+        public DensityMode densityMode = DensityMode.HIDE;
+
+        // ---- exemptions
+        @Config.Comment("Never cull glowing entities (spectral arrows, /effect glowing).")
+        public boolean exemptGlowing = true;
+
+        @Config.Comment("Never cull bosses (Wither, Ender Dragon, modded bosses that report isNonBoss=false).")
+        public boolean exemptBosses = true;
+
+        @Config.Comment("Never cull entities whose name tag is always shown.")
+        public boolean exemptAlwaysNamed = true;
+
+        @Config.Comment("Never cull whatever you are riding or what is riding you.")
+        public boolean exemptRiding = true;
+    }
+
+    public enum DensityMode { SIMPLIFY, HIDE }
+
+    public static final class Occlusion {
+        @Config.Comment("Raycast occlusion culling on a background thread. Complements Relictium's chunk culling with block precision.")
+        public boolean enabled = true;
+
+        @Config.Comment("Occlusion-cull entities.")
+        public boolean cullEntities = true;
+
+        @Config.Comment("Occlusion-cull block entities.")
+        public boolean cullTileEntities = true;
+
+        @Config.Comment("Only objects within this many blocks are tested.")
+        @Config.RangeInt(min = 8, max = 512)
+        public int range = 96;
+
+        @Config.Comment("Objects closer than this are never occlusion-culled.")
+        @Config.RangeDouble(min = 0, max = 64)
+        public double minDistance = 3;
+
+        @Config.Comment("Milliseconds the thread sleeps between passes. Lower = less pop-in, more CPU.")
+        @Config.RangeInt(min = 1, max = 500)
+        public int passIntervalMs = 8;
+
+        @Config.Comment("A 'hidden' result older than this (ms) is ignored, so nothing stays hidden if the thread stalls.")
+        @Config.RangeInt(min = 50, max = 5000)
+        public int resultLifetimeMs = 300;
+
+        @Config.Comment("Boxes larger than this on any axis (multiblocks, giant mobs) are always treated as visible.")
+        @Config.RangeDouble(min = 1, max = 256)
+        public double maxObjectSize = 24;
+
+        @Config.Comment("Extra padding (blocks) around entity boxes, plus 3 ticks of their motion, to hide result latency.")
+        @Config.RangeDouble(min = 0, max = 4)
+        public double entityPadding = 0.3;
+
+        @Config.Comment("Also test face centres of objects larger than 1.5 blocks (fewer false culls through windows, a bit more cost).")
+        public boolean sampleFaceCenters = true;
+    }
+
+    public static final class TileEntities {
+        @Config.Comment("Distance culling for block entities.")
+        public boolean distanceCulling = true;
+
+        @Config.Comment("Multiplier on each block entity's own max render distance. 1.0 = vanilla.")
+        @Config.RangeDouble(min = 0.05, max = 1.0)
+        public double distanceMultiplier = 0.85;
+
+        @Config.Comment("Block entity class names (or prefixes ending with *) never culled by Simplify.")
+        public String[] neverCull = new String[]{"net.minecraft.tileentity.TileEntityBeacon", "net.minecraft.tileentity.TileEntityEndGateway"};
+    }
+
+    public static final class Particles {
+        @Config.Comment("Particles further than this (blocks) are not rendered. 0 = unlimited.")
+        @Config.RangeDouble(min = 0, max = 512)
+        public double renderDistance = 64;
+
+        @Config.Comment("Render-time thinning of particles packed into one cell.")
+        public boolean densityLodEnabled = true;
+
+        @Config.Comment("Cell size (blocks) for render-time thinning and the spawn cap.")
+        @Config.RangeInt(min = 1, max = 32)
+        public int densityCellSize = 2;
+
+        @Config.Comment("Particles allowed per cell before render-time thinning starts.")
+        @Config.RangeInt(min = 1, max = 16384)
+        public int densityBudgetPerCell = 48;
+
+        @Config.Comment("Hard cap on live particles per cell; extra spawns are dropped before they ever tick. 0 = off.")
+        @Config.RangeInt(min = 0, max = 16384)
+        public int spawnCapPerCell = 160;
+
+        @Config.Comment("Global cap on live particles. 0 = vanilla behaviour (16384 per layer).")
+        @Config.RangeInt(min = 0, max = 200000)
+        public int globalCap = 8000;
+
+        @Config.Comment("Particle class names (or prefixes ending with *) never culled, limited or GPU-batched.")
+        public String[] neverTouch = new String[0];
+    }
+
+    public static final class Gpu {
+        @Config.Comment("EXPERIMENTAL. Expand particles on the GPU with a compute shader + SSBOs. Needs OpenGL 4.3; falls back automatically.")
+        public boolean computeParticles = false;
+
+        @Config.Comment("Particles smaller than this many pixels on screen are discarded on the GPU. 0 = off.")
+        @Config.RangeDouble(min = 0, max = 16)
+        public double minParticlePixels = 0.75;
+    }
+
+    public static final class Debug {
+        @Config.Comment("Show Simplify info on the F3 screen.")
+        public boolean f3Overlay = true;
+
+        @Config.Comment("Which side of the F3 screen to use.")
+        public Side f3Side = Side.RIGHT;
+
+        @Config.Comment("F3: line with which features are on/off.")
+        public boolean f3ShowFeatures = true;
+
+        @Config.Comment("F3: entity statistics.")
+        public boolean f3ShowEntities = true;
+
+        @Config.Comment("F3: block entity statistics.")
+        public boolean f3ShowTileEntities = true;
+
+        @Config.Comment("F3: occlusion thread statistics.")
+        public boolean f3ShowOcclusion = true;
+
+        @Config.Comment("F3: particle statistics.")
+        public boolean f3ShowParticles = true;
+
+        @Config.Comment("F3: GPU path and debug mode status.")
+        public boolean f3ShowDebugModes = true;
+
+        @Config.Comment("Wireframe mode state (toggled by its key). Saved so it survives restarts only if you want; usually leave false.")
+        public boolean wireframe = false;
+
+        @Config.Comment("Line width in wireframe mode.")
+        @Config.RangeDouble(min = 0.5, max = 10)
+        public double wireframeLineWidth = 1.0;
+
+        @Config.Comment("Also draw the first-person hand in wireframe.")
+        public boolean wireframeIncludeHand = false;
+
+        @Config.Comment("Cull-box mode state (toggled by its key): draws boxes through walls around everything Simplify culled this frame. "
+                + "Red = occluded, yellow = density, blue = distance.")
+        public boolean cullBoxes = false;
+
+        @Config.Comment("Cull-box mode: also outline LOD1 (green) and LOD2 (cyan) entities.")
+        public boolean cullBoxesShowLod = true;
+
+        @Config.Comment("Cull-box mode: maximum boxes drawn per frame.")
+        @Config.RangeInt(min = 16, max = 20000)
+        public int cullBoxesMax = 2000;
+
+        @Config.Comment("Cull-box line width.")
+        @Config.RangeDouble(min = 0.5, max = 10)
+        public double cullBoxLineWidth = 2.0;
+    }
+
+    public enum Side { LEFT, RIGHT }
+
+    public static final class Menu {
+        @Config.Comment("Add a Simplify settings button to the pause (Esc) menu.")
+        public boolean pauseMenuButton = true;
+
+        @Config.Comment("Where the button goes. BELOW_MENU = centred under the vanilla buttons.")
+        public ButtonPosition buttonPosition = ButtonPosition.BELOW_MENU;
+
+        @Config.Comment("Button text.")
+        public String buttonText = "Simplify Settings";
+
+        @Config.Comment("Button width in GUI pixels.")
+        @Config.RangeInt(min = 40, max = 400)
+        public int buttonWidth = 200;
+
+        @Config.Comment("Extra vertical offset in GUI pixels (positive = down).")
+        @Config.RangeInt(min = -500, max = 500)
+        public int buttonOffsetY = 0;
+    }
+
+    public enum ButtonPosition { BELOW_MENU, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+    public static final class Misc {
+        @Config.Comment("Frame cap while the window is not focused. 0 = off.")
+        @Config.RangeInt(min = 0, max = 260)
+        public int unfocusedFps = 30;
+
+        @Config.Comment("Frame cap while the window is minimized. 0 = off.")
+        @Config.RangeInt(min = 0, max = 260)
+        public int minimizedFps = 5;
+    }
+
+    private SimplifyConfig() {
+    }
+}

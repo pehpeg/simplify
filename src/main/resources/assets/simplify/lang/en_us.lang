@@ -1,0 +1,5 @@
+key.categories.simplify=Simplify
+key.simplify.toggle=Toggle Simplify (A/B test)
+key.simplify.wireframe=Wireframe mode (debug)
+key.simplify.cullboxes=Show culled boxes (debug)
+key.simplify.settings=Open Simplify settings
