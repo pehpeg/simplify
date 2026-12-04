@@ -322,7 +322,7 @@ public final class SimplifyClient {
                 sum += t;
             }
             double mspt = sum / (double) server.tickTimeArray.length / 1.0e6;
-            int missing = com.simplify.client.chunk.ChunkPriority.lastMissing;
+            int missing = com.simplify.client.chunk.ChunkPriority.missing();
             String hint = missing > 0 && mspt > 45 ? "  §c(world generation is the bottleneck, not rendering)§r"
                     : missing > 0 ? "  §e(generating)§r" : "";
             out.add(String.format("Chunks: +%d/s received | server %.1f ms/tick (%.1f TPS) | %d waiting to generate%s",

@@ -502,7 +502,7 @@ public final class AutoTest {
             mspt = sum / (double) srv.tickTimeArray.length / 1.0e6;
         }
         report.add(String.format("chunks: +%d/s received, server %.1f ms/tick, %d waiting to generate, client chunks: %s",
-                com.simplify.client.SimplifyClient.chunksPerSecond(), mspt, com.simplify.client.chunk.ChunkPriority.lastMissing,
+                com.simplify.client.SimplifyClient.chunksPerSecond(), mspt, com.simplify.client.chunk.ChunkPriority.missing(),
                 mc.world.getChunkProvider().makeString()));
         report.add(String.format("block entities: checked=%d culled occl=%d dist=%d",
                 Stats.sTeChecked, Stats.sTeOccluded, Stats.sTeDistance));

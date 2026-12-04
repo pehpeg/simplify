@@ -37,7 +37,7 @@ public abstract class MixinPlayerChunkMap {
             at = @At(value = "INVOKE", target = "Ljava/util/Collections;sort(Ljava/util/List;Ljava/util/Comparator;)V", ordinal = 0),
             require = 0)
     private <T> void simplify$generateAheadFirst(List<T> list, Comparator<? super T> vanilla, Operation<Void> original) {
-        ChunkPriority.lastMissing = list.size();
+        ChunkPriority.trackMissingQueue(list);
         original.call(list, ChunkPriority.comparatorFor(getWorldServer(), list, vanilla));
     }
 

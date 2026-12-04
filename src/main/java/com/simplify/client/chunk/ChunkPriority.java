@@ -15,8 +15,22 @@ import java.util.List;
  * fast, otherwise view direction) are generated and sent first. Runs on the server thread.
  */
 public final class ChunkPriority {
-    /** Size of the "chunks still to generate/load" queue at the last sort, for F3. Written by the server thread. */
-    public static volatile int lastMissing;
+    /** The server's "chunks still to generate/load" queue (the same list object every tick), for F3. */
+    private static volatile List<?> missingQueue;
+
+    public static void trackMissingQueue(List<?> list) {
+        missingQueue = list;
+    }
+
+    /** Current length of the generation queue (racy read, display only). */
+    public static int missing() {
+        List<?> l = missingQueue;
+        try {
+            return l == null ? 0 : l.size();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
 
     public static boolean isActive(WorldServer world) {
         return SimplifyConfig.enabled && world != null && world.getMinecraftServer() != null
