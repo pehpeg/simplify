@@ -35,6 +35,30 @@ public final class Benchmark {
     private static long partFrames;
     private static long selfFrames;
     private static final double[] serverMs = new double[PHASES.length];
+    private static final double[] bgCpuPerSec = new double[PHASES.length];
+    private static long bgCpuStart;
+
+    /** CPU time used so far by Simplify's own background threads (culling), in ns. */
+    private static long backgroundCpuNs() {
+        try {
+            java.lang.management.ThreadMXBean mx = java.lang.management.ManagementFactory.getThreadMXBean();
+            if (!mx.isThreadCpuTimeSupported()) {
+                return 0;
+            }
+            long sum = 0;
+            for (Thread t : Thread.getAllStackTraces().keySet()) {
+                if (t.getName().startsWith("Simplify")) {
+                    long c = mx.getThreadCpuTime(t.getId());
+                    if (c > 0) {
+                        sum += c;
+                    }
+                }
+            }
+            return sum;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
     private static final long[] selfPerPhase = new long[PHASES.length];
     private static final int[] framesPerPhase = new int[PHASES.length];
 
@@ -114,6 +138,8 @@ public final class Benchmark {
             return;
         }
         if (phase >= 0) {
+            long cpu = backgroundCpuNs();
+            bgCpuPerSec[phase] = (cpu - bgCpuStart) / ((now - phaseStart) / 1e9);
             frames.add(Arrays.copyOf(cur, curN));
             serverMs[phase] = serverTickMs(mc);
             selfPerPhase[phase] = selfFrames > 0 ? selfNanos / selfFrames : 0;
@@ -131,6 +157,7 @@ public final class Benchmark {
         SimplifyConfig.enabled = PHASES[phase];
         TerrainCuller.requestRebuild();
         phaseStart = now;
+        bgCpuStart = backgroundCpuNs();
     }
 
     private static double serverTickMs(Minecraft mc) {
@@ -166,6 +193,16 @@ public final class Benchmark {
                 srvOff >= 0 ? String.format(", server %.1f ms/tick", srvOff) : ""));
         lines.add(String.format("  Simplify's own main-thread time: %.2f ms per frame (%.1f%% of a frame)", selfMs,
                 frameMsOn > 0 ? 100 * selfMs / frameMsOn : 0));
+        double bg = 0;
+        int nb = 0;
+        for (int i = 0; i < PHASES.length; i++) {
+            if (PHASES[i]) {
+                bg += bgCpuPerSec[i];
+                nb++;
+            }
+        }
+        bg /= Math.max(1, nb);
+        lines.add(String.format("  Simplify's background threads: %.0f%% of one CPU core", bg / 1e7));
         // where Simplify's own time goes (only worth showing when it's noticeable)
         if (selfMs >= 0.3 && partFrames > 0) {
             Integer[] idx = new Integer[parts.length];

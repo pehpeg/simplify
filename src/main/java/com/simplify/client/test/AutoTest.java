@@ -528,13 +528,23 @@ public final class AutoTest {
         Minecraft mc = Minecraft.getMinecraft();
         Capture c = captures.get(captureIndex);
         ScreenShotHelper.saveScreenshot(mc.gameDir, pendingScreenshot, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
-        if (c.pairOff && !pairTaken) {
-            // Same moment, same camera, same chunk meshes: only Simplify switched off. Any difference is culling.
+        if (c.pairOff && pairStage == 0) {
+            // Same moment, same camera, same chunk meshes: only cave culling switched off. Then on again (_on2):
+            // a real hole differs from both "on" shots; a chunk re-meshed between two shots differs from one only.
             recordStats(mc, c);
             pairTaken = true;
-            SimplifyConfig.OCCLUSION.cullTerrain = false; // only cave culling off: everything else stays identical
+            pairStage = 1;
+            SimplifyConfig.OCCLUSION.cullTerrain = false;
             TerrainCuller.requestRebuild();
             pendingScreenshot = "simplify_" + c.name + "_off.png";
+            pendingFrames = 4;
+            return;
+        }
+        if (c.pairOff && pairStage == 1) {
+            pairStage = 2;
+            SimplifyConfig.OCCLUSION.cullTerrain = true;
+            TerrainCuller.requestRebuild();
+            pendingScreenshot = "simplify_" + c.name + "_on2.png";
             pendingFrames = 4;
             return;
         }
@@ -556,6 +566,7 @@ public final class AutoTest {
         maxQueued = 0;
         minSkipped = Integer.MAX_VALUE;
         pairTaken = false;
+        pairStage = 0;
         testedAtStart = OcclusionCuller.INSTANCE.totalTested;
         startNanos = System.nanoTime();
         Capture c = captures.get(index);
@@ -802,6 +813,8 @@ public final class AutoTest {
         try {
             java.awt.image.BufferedImage ia = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + a + ".png"));
             java.awt.image.BufferedImage ib = javax.imageio.ImageIO.read(new File(mc.gameDir, "screenshots/simplify_" + b + ".png"));
+            File f2 = new File(mc.gameDir, "screenshots/simplify_" + b + "_on2.png");
+            java.awt.image.BufferedImage ic = f2.exists() ? javax.imageio.ImageIO.read(f2) : null; // 2nd "on" shot, if any
             int w = Math.min(ia.getWidth(), ib.getWidth()), h = Math.min(ia.getHeight(), ib.getHeight());
             long diff = 0;
             int y0 = (int) (h * fromRow);
@@ -810,6 +823,13 @@ public final class AutoTest {
                     int p = ia.getRGB(x, y), q = ib.getRGB(x, y);
                     int d = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
                     if (d > 48) {
+                        if (ic != null) {
+                            int r = ic.getRGB(x, y);
+                            int d2 = Math.abs((p >> 16 & 255) - (r >> 16 & 255)) + Math.abs((p >> 8 & 255) - (r >> 8 & 255)) + Math.abs((p & 255) - (r & 255));
+                            if (d2 <= 48) {
+                                continue; // only one "on" shot differs: something re-meshed between shots, not culling
+                            }
+                        }
                         diff++;
                     }
                 }
@@ -831,6 +851,7 @@ public final class AutoTest {
     private int[] cave;            // a spot inside a cave, or null
     private int maxQueued;
     private boolean pairTaken;
+    private int pairStage;
     private long testedAtStart, startNanos;
     private int minSkipped;
 

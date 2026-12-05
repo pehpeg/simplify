@@ -481,9 +481,14 @@ public final class OcclusionCuller implements Runnable {
         List<Entity> entities = w.loadedEntityList;
         List<TileEntity> tiles = w.loadedTileEntityList;
         int cap = (cfg.cullEntities ? entities.size() : 0) + (cfg.cullTileEntities ? tiles.size() : 0);
-        Cullable[] targets = new Cullable[cap];
-        double[] boxes = new double[cap * 6];
+        if (scratchTargets.length < cap) {
+            scratchTargets = new Cullable[cap + cap / 4];
+            scratchBoxes = new double[scratchTargets.length * 6];
+        }
+        Cullable[] targets = scratchTargets;
+        double[] boxes = scratchBoxes;
         int n = 0;
+        SimplifyConfig.Entities ecfg = SimplifyConfig.ENTITIES;
 
         if (cfg.cullEntities) {
             for (int i = 0, s = entities.size(); i < s && n < cap; i++) {
@@ -492,8 +497,17 @@ public final class OcclusionCuller implements Runnable {
                     continue;
                 }
                 double dx = e.posX - cx, dy = e.posY - cy, dz = e.posZ - cz;
-                if (dx * dx + dy * dy + dz * dz > r2) {
+                double d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 > r2) {
                     continue;
+                }
+                // items / XP beyond their render distance are culled by distance anyway: don't test them
+                if (ecfg.distanceCulling) {
+                    double max = e instanceof net.minecraft.entity.item.EntityItem ? ecfg.itemMaxDistance
+                            : e instanceof net.minecraft.entity.item.EntityXPOrb ? ecfg.xpOrbMaxDistance : 0;
+                    if (max > 0 && d2 > max * max) {
+                        continue;
+                    }
                 }
                 AxisAlignedBB bb = e.getRenderBoundingBox();
                 if (EntityCuller.isInfinite(bb)) {
@@ -541,8 +555,13 @@ public final class OcclusionCuller implements Runnable {
             }
         }
 
-        snapshot = new Snapshot(targets, boxes, n);
+        // exact-size copies for the culling thread (the scratch arrays are reused next tick)
+        snapshot = new Snapshot(java.util.Arrays.copyOf(targets, n), java.util.Arrays.copyOf(boxes, n * 6), n);
+        java.util.Arrays.fill(targets, 0, n, null); // don't keep entities alive
     }
+
+    private Cullable[] scratchTargets = new Cullable[0];
+    private double[] scratchBoxes = new double[0];
 
     private synchronized void ensureThread() {
         if (thread != null && thread.isAlive()) {
@@ -550,7 +569,7 @@ public final class OcclusionCuller implements Runnable {
         }
         thread = new Thread(this, "Simplify Occlusion Culler");
         thread.setDaemon(true);
-        thread.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
+        thread.setPriority(Thread.MIN_PRIORITY); // never ahead of rendering, the server or chunk building
         thread.start();
     }
 
@@ -577,6 +596,9 @@ public final class OcclusionCuller implements Runnable {
         }
     }
 
+    private Snapshot lastObjSnap;
+    private double objCamX = Double.NaN, objCamY, objCamZ;
+
     private void pass(WorldClient w, double cx, double cy, double cz) {
         OpacityCache.tick();
         passId++;
@@ -587,8 +609,17 @@ public final class OcclusionCuller implements Runnable {
 
         // --- entities and block entities
         Snapshot snap = snapshot;
-        int hiddenObjects = 0;
-        if (snap != null) {
+        int hiddenObjects = lastObjectsHidden;
+        // Entities only move once per game tick (a new snapshot): re-test on a new snapshot or a camera move only,
+        // not every pass.
+        double ex = cx - objCamX, ey = cy - objCamY, ez = cz - objCamZ;
+        boolean objWork = snap != lastObjSnap || ex * ex + ey * ey + ez * ez > 0.01;
+        if (snap != null && objWork) {
+            lastObjSnap = snap;
+            objCamX = cx;
+            objCamY = cy;
+            objCamZ = cz;
+            hiddenObjects = 0;
             for (int i = 0; i < snap.size; i++) {
                 Cullable target = snap.targets[i];
                 boolean visible = camInsideOpaque || isObjectVisible(w, cx, cy, cz, snap.boxes, i * 6, cfg.range);
@@ -598,8 +629,9 @@ public final class OcclusionCuller implements Runnable {
                 }
             }
             lastObjects = snap.size;
-        } else {
+        } else if (snap == null) {
             lastObjects = 0;
+            hiddenObjects = 0;
         }
         lastObjectsHidden = hiddenObjects;
 
