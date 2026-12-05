@@ -328,6 +328,16 @@ public final class AutoTest {
         }).moving(fly(-120, 4, 30)).clean().quiet());
 
         // Jumping must not undo culling: hidden count 8 ticks after landing vs standing still at the same spot.
+        // Pop-in reaction: a pillar right in front of the camera hides a gold wall far behind it. Step 4 blocks
+        // sideways (8 blocks/s); the shot right after must already show the wall (paired with cave culling off).
+        captures.add(new Capture("45_sidestep_start", "Behind the pillar: the gold wall is hidden", 80, mc -> {
+            setAll(true, false, false);
+            tp(String.format(java.util.Locale.ROOT, "-79.5 %d 10.5 0 -8", SURFACE));
+        }).onFoot());
+        captures.add(new Capture("46_sidestep", "Stepped 4 blocks sideways, screenshot right after (then cave culling off: _off)", 18,
+                mc -> setAll(true, false, false)).moving((mc, t) -> tp(String.format(java.util.Locale.ROOT, "%.2f %d 10.5 0 -8",
+                -79.5 + Math.min(t, 16) * 0.25, SURFACE))).onFoot().clean().pairOff());
+
         captures.add(new Capture("43_still", "Standing still above the caves", 80, mc -> {
             setAll(true, false, false);
             tp(String.format(java.util.Locale.ROOT, "0.5 %d -5.5 0 8", SURFACE));
@@ -596,6 +606,10 @@ public final class AutoTest {
         cmds.add("fill 46 35 47 52 37 49 minecraft:air");
         cmds.add("fill 51 37 48 51 63 48 minecraft:air");
 
+        // sidestep scene: pillar 3 blocks in front of the camera, gold wall 65 blocks behind it
+        cmds.add(String.format("fill -81 %d 13 -78 %d 13 minecraft:stone", SURFACE - 1, SURFACE + 12));
+        cmds.add(String.format("fill -90 %d 78 -68 %d 78 minecraft:gold_block", SURFACE + 18, SURFACE + 30));
+
         // buried caves along the fast-flight path: sealed rooms deep under the ground and inside a stone "mountain"
         for (int i = 0; i < 5; i++) {
             int z = -112 + i * 16;
@@ -752,6 +766,7 @@ public final class AutoTest {
         out.add(compare(mc, "26_slit_off", "27_slit_on"));
         out.add(compare(mc, "32_moving_end_off", "31_moving_end_on", 0.45)); // below the horizon: clouds drift
         out.add(compare(mc, "39_fly80_end_off", "38_fly80_end_on", 0.45));
+        out.add(compare(mc, "46_sidestep_off", "46_sidestep"));
         Integer still = skippedAt.get("43_still"), jumped = skippedAt.get("44_after_jumps");
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,

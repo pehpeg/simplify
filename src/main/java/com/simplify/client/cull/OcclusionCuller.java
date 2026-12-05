@@ -92,13 +92,15 @@ public final class OcclusionCuller implements Runnable {
     private static final class SectionResult {
         final boolean hidden;
         final boolean deep; // hidden behind >= buriedDepth solid blocks on every tested line of sight
+        final float parallax; // how far the camera may move off the tested path before a line of sight could open
         final double camX, camY, camZ;   // path start
         final double endX, endY, endZ;   // path end
         final long nanos;
 
-        SectionResult(boolean hidden, boolean deep, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
+        SectionResult(boolean hidden, boolean deep, float parallax, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
             this.hidden = hidden;
             this.deep = hidden && deep;
+            this.parallax = parallax;
             this.camX = camX;
             this.camY = camY;
             this.camZ = camZ;
@@ -336,18 +338,18 @@ public final class OcclusionCuller implements Runnable {
      */
     private static double baseTolerance(double dist) {
         SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
-        return Math.max(oc.maxCameraDrift * Math.max(1.0, dist / 32.0), Math.max(oc.minHiddenDrift, dist * oc.staleHiddenRatio));
+        return oc.maxCameraDrift * Math.max(1.0, dist / 32.0);
     }
 
     private static double tolerance(SectionResult r, double dist) {
-        SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
-        double t = baseTolerance(dist);
-        if (r.deep && oc.buriedDepth > 0) {
-            t = Math.max(t, dist * oc.buriedDriftRatio);
+        if (!r.hidden) {
+            return baseTolerance(dist); // visible stays visible (safe): this only decides when to look again
         }
-        return t;
+        // Hidden: as far as the measured parallax allows (a cave sealed near itself: far; something behind a wall
+        // right in front of you: a fraction of a block).
+        SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+        return Math.max(oc.minHiddenTolerance, Math.min(r.parallax, Math.max(8.0, dist * 0.5)));
     }
-
     public int sectionsBuriedKnown() {
         return sectionsBuriedKnown;
     }
@@ -643,6 +645,9 @@ public final class OcclusionCuller implements Runnable {
                 int[] depth = depthState.get();
                 depth[0] = buried;
                 depth[1] = 0;
+                depth[2] = 1;
+                double[] tolS = tolState.get();
+                tolS[0] = Double.MAX_VALUE;
                 boolean visible = false;
                 int o6 = i * 6;
                 double qx = (secs.boxes[o6] + secs.boxes[o6 + 3]) * 0.5 - cx, qy = (secs.boxes[o6 + 1] + secs.boxes[o6 + 4]) * 0.5 - cy,
@@ -666,14 +671,17 @@ public final class OcclusionCuller implements Runnable {
                     double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5 - cx, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5 - cy,
                             mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5 - cz;
                     double step = Math.max(1.5, Math.sqrt(mx * mx + my * my + mz * mz) * ratio * 1.5);
+                    double denseTol = tolS[0];
                     for (int n2 = 1; n2 <= 24; n2++) {
                         double along = Math.min(pathLen, denseLen + step * n2);
                         double ox = cx + ux * along, oy = cy + uy * along, oz = cz + uz * along;
                         depth[1] = 0;
                         if (isOpaque(w, floor(ox), floor(oy), floor(oz)) || isSectionVisible(w, ox, oy, oz, secs.boxes, i * 6)
                                 || depth[1] != 0) {
+                            tolS[0] = denseTol;
                             break;
                         }
+                        denseTol = tolS[0];
                         rx = ox;
                         ry = oy;
                         rz = oz;
@@ -683,8 +691,9 @@ public final class OcclusionCuller implements Runnable {
                     }
                 }
                 depth[0] = 0;
+                depth[2] = 0;
                 SectionResult old = sectionResults.put(secs.keys[i],
-                        new SectionResult(!visible, deep, cx, cy, cz, origins == 1 && rx == ex ? cx : rx, origins == 1 && rx == ex ? cy : ry,
+                        new SectionResult(!visible, deep, (float) Math.min(tolS[0], 1e6), cx, cy, cz, origins == 1 && rx == ex ? cx : rx, origins == 1 && rx == ex ? cy : ry,
                                 origins == 1 && rx == ex ? cz : rz, now));
                 if (old == null ? !visible : old.hidden == visible) {
                     changed.set(true);
@@ -803,7 +812,7 @@ public final class OcclusionCuller implements Runnable {
         double qy = Math.max(Math.max(y0 - cy, 0), cy - y1);
         double qz = Math.max(Math.max(z0 - cz, 0), cz - z1);
         double d2 = qx * qx + qy * qy + qz * qz;
-        double min = Math.max(1.0, cfg.terrainMinDistance);
+        double min = cfg.terrainNearDistance;
         if (d2 < min * min || d2 > cfg.terrainRangeBlocks() * cfg.terrainRangeBlocks()) {
             return true;
         }
@@ -811,10 +820,12 @@ public final class OcclusionCuller implements Runnable {
         // Cheap first: a few rays at the air just outside each camera-facing side. Most visible sections stop here.
         // (no depth measuring here: these rays may end inside solid blocks; the exact shell test below covers every gap)
         int[] depth = depthState.get();
-        int need = depth[0];
+        int need = depth[0], rec = depth[2];
         depth[0] = 0;
+        depth[2] = 0;
         boolean quick = quickFaces(w, cx, cy, cz, x0, y0, z0, x1, y1, z1);
         depth[0] = need;
+        depth[2] = rec;
         if (quick) return true;
 
         // Exact: every non-solid block in the one-block shell outside the camera-facing sides.
@@ -912,11 +923,25 @@ public final class OcclusionCuller implements Runnable {
         if (need > 0 && solid < need) {
             depth[1] = 1; // blocked, but by a thin layer only
         }
+        if (depth[2] != 0 && depth[4] > 0) {
+            // Parallax: the ray is blocked k blocks from the target (L = ray length). Moving the camera by s shifts the
+            // ray there by s*k/L, so it stays blocked while s*k/L < margin -> this ray tolerates margin*L/k of movement.
+            double dx = ox - tx, dy = oy - ty, dz = oz - tz;
+            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double k = Math.max(1.0, len * (depth[3] + 1) / (double) depth[4]);
+            double[] tol = tolState.get();
+            tol[0] = Math.min(tol[0], SimplifyConfig.OCCLUSION.parallaxMargin * len / k);
+        }
         return false;
     }
 
-    /** Terrain tests: {required buried depth (0 = don't measure), set to 1 when a blocked ray was too thin}. */
-    private final ThreadLocal<int[]> depthState = ThreadLocal.withInitial(() -> new int[2]);
+    /**
+     * Terrain tests: {required buried depth (0 = don't measure), set to 1 when a blocked ray was too thin,
+     * 1 = record parallax tolerance, first blocking step (out), total steps (out)}.
+     */
+    private final ThreadLocal<int[]> depthState = ThreadLocal.withInitial(() -> new int[5]);
+    /** Smallest parallax tolerance of the blocked rays in the current section test. */
+    private final ThreadLocal<double[]> tolState = ThreadLocal.withInitial(() -> new double[1]);
     private static final double DENSE = 24;
 
     /**
@@ -942,6 +967,9 @@ public final class OcclusionCuller implements Runnable {
 
         int steps = Math.abs(ex - x) + Math.abs(ey - y) + Math.abs(ez - z);
         int solid = 0, firstHit = -1;
+        int[] st = depthState.get();
+        st[3] = 0;
+        st[4] = steps;
         int csx = Integer.MIN_VALUE, csy = 0, csz = 0;
         OpacityCache.Section sec = OpacityCache.EMPTY;
         for (int i = 0; i < steps; i++) {
@@ -982,6 +1010,7 @@ public final class OcclusionCuller implements Runnable {
                 }
                 if (firstHit < 0) {
                     firstHit = i;
+                    st[3] = i;
                 }
             }
             if (firstHit >= 0 && i - firstHit > 48) {

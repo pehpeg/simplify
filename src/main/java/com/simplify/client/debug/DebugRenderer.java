@@ -124,6 +124,8 @@ public final class DebugRenderer {
 
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
+        boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
+        GlStateManager.disableFog(); // boxes must stay visible in fog (they're a debug view, not scenery)
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
@@ -147,6 +149,9 @@ public final class DebugRenderer {
         GlStateManager.enableDepth();
         GlStateManager.disableBlend();
         GlStateManager.enableTexture2D();
+        if (fog) {
+            GlStateManager.enableFog();
+        }
     }
 
     private static void edges(BufferBuilder b, double x0, double y0, double z0, double x1, double y1, double z1,

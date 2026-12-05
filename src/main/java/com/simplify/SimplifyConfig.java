@@ -247,8 +247,8 @@ public final class SimplifyConfig {
         public int terrainMaxDistance = 0;
 
         @Config.Comment("Terrain sections closer than this (blocks) are never culled by Simplify.")
-        @Config.RangeDouble(min = 1, max = 128)
-        public double terrainMinDistance = 6;
+        @Config.RangeDouble(min = 0, max = 128)
+        public double terrainNearDistance = 2;
 
         @Config.Comment("Milliseconds per pass the culling thread may spend re-testing terrain sections. Sections that need it "
                 + "most (never tested, camera moved away from them, nearest first) go first; the rest continue next pass.")
@@ -275,16 +275,20 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 0, max = 1)
         public double buriedDriftRatio = 0.2;
 
-        @Config.Comment({"A hidden section stays culled while you move up to this fraction of its distance away from where it",
-                "was tested (0.15 = 15 blocks for a section 100 blocks away, never less than minHiddenDrift). It is queued",
-                "for a re-test at half that, nearest first, so normally it is re-checked long before. Higher = more",
-                "culling while moving, small risk of a brief pop-in."})
-        @Config.RangeDouble(min = 0, max = 0.5)
-        public double staleHiddenRatio = 0.15;
+        @Config.Comment({"Parallax margin (blocks). Each hidden section remembers how far you can move before any of its lines of",
+                "sight could shift past the block that blocks it by more than this. Something behind a wall right in front",
+                "of you: re-checked after a fraction of a block. A cave sealed far away: after many blocks.",
+                "Lower = reacts sooner (less pop-in), higher = keeps culling longer while moving."})
+        @Config.RangeDouble(min = 0.1, max = 2)
+        public double parallaxMargin = 0.5;
 
-        @Config.Comment("Smallest movement (blocks) a hidden section tolerates before it is drawn again (covers jumps).")
-        @Config.RangeDouble(min = 0, max = 8)
-        public double minHiddenDrift = 2.0;
+        @Config.Comment("Smallest movement (blocks) any hidden section tolerates before it is re-checked.")
+        @Config.RangeDouble(min = 0, max = 4)
+        public double minHiddenTolerance = 0.25;
+
+        @Config.Comment({"Also treat blocks that render as a full solid cube as see-through-proof even if their mod doesn't",
+                "flag them as opaque (some modded rocks, ores and building blocks)."})
+        public boolean fullCubesOcclude = true;
 
         @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads, at most 6).")
         @Config.RangeInt(min = 0, max = 16)

@@ -1,6 +1,15 @@
 package com.simplify.client.cull;
 
+import com.simplify.SimplifyConfig;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumBlockRenderType;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
@@ -85,7 +94,7 @@ public final class OpacityCache {
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
-                        if (st.get(x, y, z).isOpaqueCube()) {
+                        if (occludes(st.get(x, y, z))) {
                             int i = (y << 8) | (z << 4) | x;
                             bits[i >>> 6] |= 1L << (i & 63);
                             any = true;
@@ -97,6 +106,72 @@ public final class OpacityCache {
         } catch (Throwable e) {
             return null; // chunk being unloaded/replaced concurrently
         }
+    }
+
+    private static final ConcurrentHashMap<IBlockState, Boolean> FULL_CUBE = new ConcurrentHashMap<>();
+
+    /** Blocks that hide what's behind them: opaque cubes, plus (option) solid blocks whose model is a full cube. */
+    static boolean occludes(IBlockState state) {
+        if (state.isOpaqueCube()) {
+            return true;
+        }
+        if (!SimplifyConfig.OCCLUSION.fullCubesOcclude || state.getMaterial() == Material.AIR) {
+            return false;
+        }
+        Boolean b = FULL_CUBE.get(state);
+        if (b == null) {
+            b = modelIsFullCube(state);
+            FULL_CUBE.put(state, b);
+        }
+        return b;
+    }
+
+    /** Solid render layer, normal model, and a quad covering each of the six faces completely. */
+    private static boolean modelIsFullCube(IBlockState state) {
+        try {
+            if (state.getRenderType() != EnumBlockRenderType.MODEL || state.getBlock().getRenderLayer() != BlockRenderLayer.SOLID
+                    || !state.isFullCube() || !state.getMaterial().isOpaque()) {
+                return false;
+            }
+            IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state);
+            if (model == null || model.isBuiltInRenderer()) {
+                return false;
+            }
+            for (EnumFacing face : EnumFacing.values()) {
+                boolean covered = false;
+                for (BakedQuad q : model.getQuads(state, face, 0L)) {
+                    if (coversFace(q.getVertexData(), face)) {
+                        covered = true;
+                        break;
+                    }
+                }
+                if (!covered) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean coversFace(int[] data, EnumFacing face) {
+        if (data.length < 12) {
+            return false;
+        }
+        int stride = data.length / 4;
+        int a = face.getAxis() == EnumFacing.Axis.X ? 1 : 0; // the two axes in the face's plane
+        int b = face.getAxis() == EnumFacing.Axis.Z ? 1 : 2;
+        float minA = 9, maxA = -9, minB = 9, maxB = -9;
+        for (int v = 0; v < 4; v++) {
+            float pa = Float.intBitsToFloat(data[v * stride + a]);
+            float pb = Float.intBitsToFloat(data[v * stride + b]);
+            minA = Math.min(minA, pa);
+            maxA = Math.max(maxA, pa);
+            minB = Math.min(minB, pb);
+            maxB = Math.max(maxB, pb);
+        }
+        return minA <= 0.001f && maxA >= 0.999f && minB <= 0.001f && maxB >= 0.999f;
     }
 
     public static boolean isOpaque(WorldClient w, int x, int y, int z) {
@@ -127,6 +202,7 @@ public final class OpacityCache {
 
     public static void clear() {
         SECTIONS.clear();
+        FULL_CUBE.clear();
     }
 
     private OpacityCache() {
