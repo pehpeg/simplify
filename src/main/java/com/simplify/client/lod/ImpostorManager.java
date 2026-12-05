@@ -203,7 +203,7 @@ public final class ImpostorManager {
         if (mc.world == null || QUEUE.isEmpty()) {
             return;
         }
-        for (int i = 0; i < 2 && !QUEUE.isEmpty(); i++) {
+        for (int i = 0; i < 1 && !QUEUE.isEmpty(); i++) { // one per frame: spreads the cost of new mob types
             Entity e = QUEUE.poll();
             Object key = ((LodHolder) e).simplify$getImpostorKey();
             QUEUED.remove(key);

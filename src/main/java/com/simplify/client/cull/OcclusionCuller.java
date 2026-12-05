@@ -131,6 +131,30 @@ public final class OcclusionCuller implements Runnable {
 
     private volatile LongOpenHashSet inViewSections = new LongOpenHashSet();
 
+    // --- what can change a result: camera movement (parallax tolerance) and sight-blocking blocks changing
+    /** Sight-blocking changes from the client world: {x, y, z, radius}. */
+    private final java.util.concurrent.ConcurrentLinkedQueue<double[]> worldChanges = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Sections whose result may be outdated by a world change (culling thread only). */
+    private final LongOpenHashSet dirty = new LongOpenHashSet();
+    private boolean allDirty;
+    // last full scan, to skip scanning when nothing at all changed
+    private KeyedTargets scannedSecs;
+    private LongOpenHashSet scannedView;
+    private double scanX = Double.NaN, scanY, scanZ;
+    private boolean backlog = true;
+    private long[] orderBuf = new long[0];
+    private long lastSafetyScan;
+
+    /** A block that blocks sight appeared or disappeared (or a chunk region was (re)loaded). Any thread. */
+    public void worldChanged(double x, double y, double z, double radius) {
+        if (worldChanges.size() < 4096) {
+            worldChanges.add(new double[]{x, y, z, radius});
+        } else {
+            worldChanges.clear();
+            worldChanges.add(new double[]{x, y, z, -1}); // too many: re-test everything (low priority)
+        }
+    }
+
     /** Sections Relictium drew (or would draw) in the last list rebuild: re-tested first. */
     public void publishInView(LongOpenHashSet keys) {
         inViewSections = keys;
@@ -350,6 +374,9 @@ public final class OcclusionCuller implements Runnable {
         SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
         return Math.max(oc.minHiddenTolerance, Math.min(r.parallax, Math.max(8.0, dist * 0.5)));
     }
+    /** Sections tested since start (for tests per second). */
+    public volatile long totalTested;
+
     public int sectionsBuriedKnown() {
         return sectionsBuriedKnown;
     }
@@ -576,13 +603,75 @@ public final class OcclusionCuller implements Runnable {
         final int buried = oc.buriedDepth;
         final double ratio = oc.buriedDriftRatio;
         lastOrigins = origins;
-        long[] order = new long[n];
+        // World changes: mark sections whose lines of sight pass near a changed block.
+        double[] ch;
+        int nChanges = 0;
+        java.util.ArrayList<double[]> changes = null;
+        while ((ch = worldChanges.poll()) != null) {
+            if (ch[3] < 0 || ++nChanges > 256) {
+                allDirty = true;
+                worldChanges.clear();
+                break;
+            }
+            if (changes == null) {
+                changes = new java.util.ArrayList<>();
+            }
+            changes.add(ch);
+        }
+        if (allDirty) {
+            for (int i = 0; i < n; i++) {
+                dirty.add(secs.keys[i]);
+            }
+            allDirty = false;
+        } else if (changes != null) {
+            for (int i = 0; i < n; i++) {
+                int o = i * 6;
+                double sx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5 - cx, sy = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5 - cy,
+                        sz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5 - cz;
+                double len2 = sx * sx + sy * sy + sz * sz;
+                for (double[] c : changes) {
+                    // distance from the change to the camera->section line, against the cone of sight lines to it
+                    double wx = c[0] - cx, wy = c[1] - cy, wz = c[2] - cz;
+                    double f = len2 > 1e-9 ? (wx * sx + wy * sy + wz * sz) / len2 : 0;
+                    f = f < 0 ? 0 : (f > 1 ? 1 : f);
+                    double qx = wx - sx * f, qy = wy - sy * f, qz = wz - sz * f;
+                    double reach = c[3] + 2.0 + 14.0 * f;
+                    if (qx * qx + qy * qy + qz * qz <= reach * reach) {
+                        dirty.add(secs.keys[i]);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Nothing changed at all since the last scan (camera, sections, view, world) and nothing left to do: idle.
+        long nowMs = t0 / 1_000_000L;
+        boolean safety = nowMs - lastSafetyScan > 20_000; // rare safety refresh of in-view results
+        double mdx = cx - scanX, mdy = cy - scanY, mdz = cz - scanZ;
+        if (!backlog && !safety && changes == null && secs == scannedSecs && view == scannedView && spd < 0.05
+                && mdx * mdx + mdy * mdy + mdz * mdz < 0.01) {
+            lastTerrainTested = 0;
+            lastTerrainQueued = 0;
+            lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
+            return;
+        }
+        if (safety) {
+            lastSafetyScan = nowMs;
+        }
+        scannedSecs = secs;
+        scannedView = view;
+        scanX = cx;
+        scanY = cy;
+        scanZ = cz;
+
+        if (orderBuf.length < n) {
+            orderBuf = new long[n + n / 4];
+        }
+        long[] order = orderBuf;
         int queued = 0;
         int hiddenKnown = 0, buriedKnown = 0;
-        java.util.HashSet<Long> live = new java.util.HashSet<>(n * 2);
         for (int i = 0; i < n; i++) {
             long key = secs.keys[i];
-            live.add(key);
             int o = i * 6;
             double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5,
                     mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5;
@@ -605,11 +694,12 @@ public final class OcclusionCuller implements Runnable {
                 // A visible result tested along a path while moving: once stopped, test again from here
                 // (it may have been visible only from further along, e.g. the top of a jump).
                 boolean pathGone = !r.hidden && pathLen < 0.5 && r.segmentLength() > 1.0;
-                if (r.hidden && drift > tol * 0.5) {
+                boolean changed = dirty.contains(key);
+                if (r.hidden && (drift > tol * 0.5 || changed)) {
                     urgency = inView ? 1 : 4;
-                } else if (drift > tol * 0.5 || pathGone) {
+                } else if (drift > tol * 0.5 || pathGone || changed) {
                     urgency = inView ? 2 : 5;
-                } else if (t0 - r.nanos > (inView ? 1_000_000_000L : 2_000_000_000L)) {
+                } else if (safety && inView && t0 - r.nanos > 20_000_000_000L) {
                     urgency = 6;
                 } else {
                     continue; // still good
@@ -620,8 +710,13 @@ public final class OcclusionCuller implements Runnable {
             order[queued++] = ((long) urgency << 52) | (d << 24) | i;
         }
         // drop results of sections that are gone
-        if (sectionResults.size() > n + 256) {
-            sectionResults.keySet().retainAll(live);
+        if (sectionResults.size() > n + 1024) {
+            LongOpenHashSet live = new LongOpenHashSet(n);
+            for (int i = 0; i < n; i++) {
+                live.add(secs.keys[i]);
+            }
+            sectionResults.keySet().removeIf(k -> !live.contains((long) k));
+            dirty.retainAll(live);
         }
         java.util.Arrays.sort(order, 0, queued);
         sectionsKnown = n;
@@ -635,6 +730,8 @@ public final class OcclusionCuller implements Runnable {
         final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicInteger tested = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicBoolean changed = new java.util.concurrent.atomic.AtomicBoolean();
+        final long[] testedKeys = new long[total];
+        java.util.Arrays.fill(testedKeys, Long.MIN_VALUE);
         final long now = t0;
 
         Runnable task = () -> {
@@ -699,6 +796,7 @@ public final class OcclusionCuller implements Runnable {
                     changed.set(true);
                 }
                 tested.incrementAndGet();
+                testedKeys[k] = secs.keys[i];
             }
         };
 
@@ -724,6 +822,13 @@ public final class OcclusionCuller implements Runnable {
         if (changed.get()) {
             sectionResultVersion++;
         }
+        for (long k : testedKeys) {
+            if (k != Long.MIN_VALUE) {
+                dirty.remove(k);
+            }
+        }
+        backlog = tested.get() < total;
+        totalTested += tested.get();
         lastTerrainTested = tested.get();
         lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
     }
@@ -734,7 +839,7 @@ public final class OcclusionCuller implements Runnable {
             return cfg;
         }
         int cores = Runtime.getRuntime().availableProcessors();
-        return Math.max(1, Math.min(6, cores / 2));
+        return Math.max(1, Math.min(4, cores / 4));
     }
 
     private java.util.concurrent.ExecutorService pool(int threads) {
@@ -747,7 +852,7 @@ public final class OcclusionCuller implements Runnable {
             workers = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
                 Thread t = new Thread(r, "Simplify Terrain Culler #" + id.incrementAndGet());
                 t.setDaemon(true);
-                t.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
+                t.setPriority(Thread.MIN_PRIORITY); // never ahead of the game, server or chunk builders
                 return t;
             });
         }

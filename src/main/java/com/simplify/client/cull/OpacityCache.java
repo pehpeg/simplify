@@ -44,7 +44,7 @@ public final class OpacityCache {
 
     static final Section EMPTY = new Section(null, Long.MAX_VALUE);
 
-    private static final long MAX_AGE = 5_000_000_000L;
+    private static final long MAX_AGE = 60_000_000_000L; // changes are reported by MixinWorldBlockChanges
     private static final ConcurrentHashMap<Long, Section> SECTIONS = new ConcurrentHashMap<>();
     private static volatile long now = System.nanoTime();
 
@@ -111,7 +111,7 @@ public final class OpacityCache {
     private static final ConcurrentHashMap<IBlockState, Boolean> FULL_CUBE = new ConcurrentHashMap<>();
 
     /** Blocks that hide what's behind them: opaque cubes, plus (option) solid blocks whose model is a full cube. */
-    static boolean occludes(IBlockState state) {
+    public static boolean occludes(IBlockState state) {
         if (state.isOpaqueCube()) {
             return true;
         }

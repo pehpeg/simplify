@@ -150,6 +150,10 @@ public final class GpuParticles {
         if (!SimplifyConfig.enabled || !SimplifyConfig.GPU.computeParticles) {
             return;
         }
+        // The GPU path has a fixed cost per batch (upload, dispatch, barrier): only worth it with many particles.
+        if (com.simplify.client.Stats.sPartChecked < SimplifyConfig.GPU.minGpuParticles) {
+            return;
+        }
         if (state == State.UNINITIALIZED) {
             init();
         }

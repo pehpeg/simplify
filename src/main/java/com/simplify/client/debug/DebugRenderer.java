@@ -5,6 +5,7 @@ import com.simplify.client.cull.OcclusionCuller;
 import com.simplify.client.cull.TerrainCuller;
 import com.simplify.client.particle.ParticleCuller;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
@@ -99,8 +100,9 @@ public final class DebugRenderer {
 
     /** RenderWorldLastEvent: draw this frame's boxes, then release wireframe before the hand if configured. */
     public static void onRenderWorldLast() {
+        boolean terrain = false;
         if (SimplifyConfig.DEBUG.cullBoxes) {
-            recordAll(TerrainCuller.skippedBoxes(), Reason.TERRAIN);
+            terrain = TerrainCuller.skippedBoxes().length > 0;
             recordAll(ParticleCuller.hiddenCellBoxes(), Reason.PARTICLE);
         }
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
@@ -108,8 +110,8 @@ public final class DebugRenderer {
             double x = occ.camX(), y = occ.camY(), z = occ.camZ();
             record(x - 0.25, y - 0.25, z - 0.25, x + 0.25, y + 0.25, z + 0.25, Reason.CAMERA);
         }
-        if (count > 0) {
-            drawBoxes();
+        if (count > 0 || terrain) {
+            drawBoxes(terrain);
         }
         count = 0;
         if (wireframeActive && !SimplifyConfig.DEBUG.wireframeIncludeHand) {
@@ -117,7 +119,40 @@ public final class DebugRenderer {
         }
     }
 
-    private static void drawBoxes() {
+    // Culled terrain boxes: thousands of them, but they only change when the lists are rebuilt. Compiled once into
+    // a display list (relative to where the camera was then) and replayed, instead of re-sent every frame.
+    private static int terrainList = -1;
+    private static double[] terrainListSource;
+    private static double listX, listY, listZ;
+
+    private static void drawTerrainBoxes(double cx, double cy, double cz) {
+        double[] src = TerrainCuller.skippedBoxes();
+        if (src != terrainListSource || terrainList < 0) {
+            if (terrainList < 0) {
+                terrainList = GLAllocation.generateDisplayLists(1);
+            }
+            terrainListSource = src;
+            listX = cx;
+            listY = cy;
+            listZ = cz;
+            GlStateManager.glNewList(terrainList, GL11.GL_COMPILE);
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder buf = tess.getBuffer();
+            buf.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
+            Reason r = Reason.TERRAIN;
+            for (int o = 0; o + 5 < src.length; o += 6) {
+                edges(buf, src[o] - cx, src[o + 1] - cy, src[o + 2] - cz, src[o + 3] - cx, src[o + 4] - cy, src[o + 5] - cz, r.r, r.g, r.b);
+            }
+            tess.draw();
+            GlStateManager.glEndList();
+        }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(listX - cx, listY - cy, listZ - cz);
+        GlStateManager.callList(terrainList);
+        GlStateManager.popMatrix();
+    }
+
+    private static void drawBoxes(boolean terrain) {
         double cx = TileEntityRendererDispatcher.staticPlayerX;
         double cy = TileEntityRendererDispatcher.staticPlayerY;
         double cz = TileEntityRendererDispatcher.staticPlayerZ;
@@ -133,16 +168,21 @@ public final class DebugRenderer {
         GlStateManager.depthMask(false);
         GlStateManager.glLineWidth((float) SimplifyConfig.DEBUG.cullBoxLineWidth);
 
-        Tessellator tess = Tessellator.getInstance();
-        BufferBuilder buf = tess.getBuffer();
-        buf.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
-        for (int i = 0; i < count; i++) {
-            int o = i * 6;
-            Reason r = reasons[i];
-            edges(buf, boxes[o] - cx, boxes[o + 1] - cy, boxes[o + 2] - cz,
-                    boxes[o + 3] - cx, boxes[o + 4] - cy, boxes[o + 5] - cz, r.r, r.g, r.b);
+        if (terrain) {
+            drawTerrainBoxes(cx, cy, cz);
         }
-        tess.draw();
+        if (count > 0) {
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder buf = tess.getBuffer();
+            buf.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
+            for (int i = 0; i < count; i++) {
+                int o = i * 6;
+                Reason r = reasons[i];
+                edges(buf, boxes[o] - cx, boxes[o + 1] - cy, boxes[o + 2] - cz,
+                        boxes[o + 3] - cx, boxes[o + 4] - cy, boxes[o + 5] - cz, r.r, r.g, r.b);
+            }
+            tess.draw();
+        }
 
         GlStateManager.glLineWidth(wireframeActive ? (float) SimplifyConfig.DEBUG.wireframeLineWidth : 1.0f);
         GlStateManager.depthMask(true);

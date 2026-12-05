@@ -162,13 +162,32 @@ public final class TerrainCuller {
         if (version == lastCheckedVersion) {
             return;
         }
-        lastCheckedVersion = version;
+        boolean hide = false;
         for (int i = 0; i < lastKeys.length; i++) {
             boolean wouldSkip = occ.isSectionHidden(lastKeys[i], lastCenters[i * 3], lastCenters[i * 3 + 1], lastCenters[i * 3 + 2]);
-            if (wouldSkip != lastSkipped.contains(lastKeys[i])) {
+            boolean skipped = lastSkipped.contains(lastKeys[i]);
+            if (!wouldSkip && skipped) {
+                // something must appear: rebuild now
+                lastCheckedVersion = version;
+                pendingHideSince = 0;
                 requestRebuild();
                 return;
             }
+            hide |= wouldSkip && !skipped;
+        }
+        if (!hide) {
+            lastCheckedVersion = version;
+            pendingHideSince = 0;
+            return;
+        }
+        // Only more things to hide: batch them (a Relictium list rebuild costs main-thread time), at most 4x a second.
+        if (pendingHideSince == 0) {
+            pendingHideSince = now;
+        }
+        if (now - pendingHideSince >= 250) {
+            lastCheckedVersion = version;
+            pendingHideSince = 0;
+            requestRebuild();
         }
     }
 
@@ -190,8 +209,19 @@ public final class TerrainCuller {
         } catch (Throwable t) {
             return; // Relictium reloading its renderer; try again next time
         }
-        occ.publishSections(new OcclusionCuller.KeyedTargets(keys.toLongArray(), boxes.toDoubleArray(), keys.size()));
+        long[] k = keys.toLongArray();
+        double[] b = boxes.toDoubleArray();
+        if (java.util.Arrays.equals(k, gatheredKeys) && java.util.Arrays.equals(b, gatheredBoxes)) {
+            return; // same sections as last time: don't make the culling thread rescan
+        }
+        gatheredKeys = k;
+        gatheredBoxes = b;
+        occ.publishSections(new OcclusionCuller.KeyedTargets(k, b, keys.size()));
     }
+
+    private static long[] gatheredKeys;
+    private static double[] gatheredBoxes;
+    private static long pendingHideSince;
 
     public static void requestRebuild() {
         if (markDirty != null) {

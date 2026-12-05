@@ -552,6 +552,8 @@ public final class AutoTest {
         maxQueued = 0;
         minSkipped = Integer.MAX_VALUE;
         pairTaken = false;
+        testedAtStart = OcclusionCuller.INSTANCE.totalTested;
+        startNanos = System.nanoTime();
         Capture c = captures.get(index);
         log("Capture " + c.name + ": " + c.description);
         c.setup.apply(mc);
@@ -745,8 +747,10 @@ public final class AutoTest {
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
-        report.add(String.format("during this capture: at most %d sections waiting for a re-test, at least %d culled in view, render distance %d",
-                maxQueued, minSkipped == Integer.MAX_VALUE ? -1 : minSkipped, mc.gameSettings.renderDistanceChunks));
+        double secs = Math.max(0.001, (System.nanoTime() - startNanos) / 1e9);
+        report.add(String.format("during this capture: at most %d sections waiting for a re-test, at least %d culled in view, render distance %d, terrain tests %.0f/s",
+                maxQueued, minSkipped == Integer.MAX_VALUE ? -1 : minSkipped, mc.gameSettings.renderDistanceChunks,
+                (OcclusionCuller.INSTANCE.totalTested - testedAtStart) / secs));
         report.add(String.format("particles: live=%d checked=%d culled occl=%d dist=%d dens=%d gpu=%d",
                 Stats.sPartLive, Stats.sPartChecked, Stats.sPartOccluded, Stats.sPartDistance, Stats.sPartDensity, Stats.sPartGpu));
         report.add("gpu particles: " + GpuParticles.statusString());
@@ -819,6 +823,7 @@ public final class AutoTest {
     private int[] cave;            // a spot inside a cave, or null
     private int maxQueued;
     private boolean pairTaken;
+    private long testedAtStart, startNanos;
     private int minSkipped;
 
     private int ground(Minecraft mc, double x, double z) {

@@ -370,6 +370,10 @@ public final class SimplifyConfig {
         @Config.Comment("Particles smaller than this many pixels on screen are discarded on the GPU. 0 = off.")
         @Config.RangeDouble(min = 0, max = 16)
         public double minParticlePixels = 0.75;
+
+        @Config.Comment("Use the GPU path only when at least this many particles were drawn last frame (below that the normal path is faster).")
+        @Config.RangeInt(min = 0, max = 100000)
+        public int minGpuParticles = 2000;
     }
 
     public static final class Debug {
