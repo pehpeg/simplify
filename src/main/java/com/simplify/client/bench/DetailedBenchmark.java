@@ -20,10 +20,16 @@ public final class DetailedBenchmark {
     private static final class Variant {
         final String label;
         final Runnable apply;
+        final boolean remesh; // rebuild every chunk mesh first (and wait), so leaf variants compare like with like
 
         Variant(String label, Runnable apply) {
+            this(label, apply, false);
+        }
+
+        Variant(String label, Runnable apply, boolean remesh) {
             this.label = label;
             this.apply = apply;
+            this.remesh = remesh;
         }
     }
 
@@ -87,9 +93,9 @@ public final class DetailedBenchmark {
                 SimplifyConfig.SERVER.throttleDistantMobs = false;
                 SimplifyConfig.SERVER.spreadAutosave = false;
             }),
-            new Variant("all on", ALL_ON),
-            new Variant("leaves vanilla", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF),
-            new Variant("all on", ALL_ON),
+            new Variant("all on (re-meshed)", ALL_ON, true),
+            new Variant("leaves vanilla", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF, true),
+            new Variant("all on (re-meshed)", ALL_ON, true),
             new Variant("all off", () -> SimplifyConfig.enabled = false),
             new Variant("all on", ALL_ON),
     };
@@ -139,9 +145,11 @@ public final class DetailedBenchmark {
         // leaf culling only shows after chunks are re-meshed: do that, and give it time
         SimplifyConfig.LeafMode leaves = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
         settleNs = SETTLE_NS;
-        if (meshedLeaves != null && leaves != meshedLeaves) {
+        if (VARIANTS[phase].remesh || (meshedLeaves != null && leaves != meshedLeaves)) {
+            // leaf culling only shows after chunks are re-meshed; all neighbours of a re-meshed round are re-meshed
+            // too and get the same time to finish, so none of them is measured with fewer chunks drawn
             Minecraft.getMinecraft().renderGlobal.loadRenderers();
-            settleNs = 10_000_000_000L;
+            settleNs = 20_000_000_000L;
         }
         meshedLeaves = leaves;
         phaseStart = now;

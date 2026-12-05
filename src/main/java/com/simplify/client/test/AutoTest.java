@@ -1004,7 +1004,7 @@ public final class AutoTest {
             }
         }));
         if (HEAVY) {
-            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 4400, mc -> {
+            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 5200, mc -> {
                 setAll(true, false, false);
                 surface.apply(mc);
             }).onFoot().moving((mc, t) -> {
