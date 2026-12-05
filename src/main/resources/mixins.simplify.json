@@ -30,6 +30,7 @@
 		"particle.MixinParticle",
 		"particle.MixinParticleManager",
 		"misc.MixinMinecraft",
+		"misc.MixinTextureMap",
 		"misc.MixinEntityRenderer"
 	]
 }
