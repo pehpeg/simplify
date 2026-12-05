@@ -46,9 +46,12 @@ import java.util.List;
  */
 public final class AutoTest {
     private static final String MODE = System.getProperty("simplify.autotest", "");
-    public static final boolean ENABLED = "true".equals(MODE) || "natural".equals(MODE);
+    public static final boolean ENABLED = "true".equals(MODE) || "natural".equals(MODE) || "heavy".equals(MODE);
+    /** -Dsimplify.autotest=heavy: the normal-world run on amplified terrain at 16 chunks with hundreds of mobs,
+     *  thousands of items and ticking machines, to come closer to a big modpack's load. */
+    static final boolean HEAVY = "heavy".equals(MODE);
     /** -Dsimplify.autotest=natural: a normal generated world instead of the superflat scene. */
-    static final boolean NATURAL = "natural".equals(MODE);
+    static final boolean NATURAL = "natural".equals(MODE) || HEAVY;
 
     private static final String WORLD = "simplify_autotest";
     private static final int SURFACE = 64; // superflat below gives grass top at y=63, so you stand at 64
@@ -399,7 +402,7 @@ public final class AutoTest {
         Minecraft mc = Minecraft.getMinecraft();
         ticks++;
         phaseTicks++;
-        if (ticks > 20 * 60 * 12) {
+        if (ticks > 20 * 60 * (HEAVY ? 25 : 12)) {
             fail("timed out in phase " + phase);
             return;
         }
@@ -421,8 +424,9 @@ public final class AutoTest {
                         mc.getSaveLoader().deleteWorldDirectory(WORLD);
                         WorldSettings ws;
                         if (NATURAL) {
-                            mc.gameSettings.renderDistanceChunks = NATURAL_RD;
-                            ws = new WorldSettings(NATURAL_SEED, GameType.CREATIVE, true, false, WorldType.DEFAULT).enableCommands();
+                            mc.gameSettings.renderDistanceChunks = HEAVY ? 16 : NATURAL_RD;
+                            ws = new WorldSettings(NATURAL_SEED, GameType.CREATIVE, true, false,
+                                    HEAVY ? WorldType.AMPLIFIED : WorldType.DEFAULT).enableCommands();
                         } else {
                             ws = new WorldSettings(12345L, GameType.CREATIVE, false, false, WorldType.FLAT)
                                     .enableCommands()
@@ -449,7 +453,7 @@ public final class AutoTest {
                     break;
                 case PREPARE:
                     // commands outside loaded chunks fail ("outside of the world"), so wait for the area to load
-                    if (phaseTicks > (NATURAL ? 400 : 120)) {
+                    if (phaseTicks > (HEAVY ? 700 : NATURAL ? 400 : 120)) {
                         log("Building scene");
                         if (NATURAL) {
                             prepareNatural(mc);
@@ -763,7 +767,8 @@ public final class AutoTest {
     private void finish(Minecraft mc) {
         phase = Phase.DONE;
         List<String> out = new ArrayList<>();
-        out.add("Simplify in-game autotest: PASS (all captures taken)" + (NATURAL ? " [normal world, seed " + NATURAL_SEED + "]" : ""));
+        out.add("Simplify in-game autotest: PASS (all captures taken)" + (HEAVY ? " [HEAVY: amplified world, 16 chunks, ~300 mobs, ~2000 items, furnaces + hoppers, seed " + NATURAL_SEED + "]"
+                : NATURAL ? " [normal world, seed " + NATURAL_SEED + "]" : ""));
         if (NATURAL) {
             finishNatural(mc, out);
             return;
@@ -914,14 +919,10 @@ public final class AutoTest {
         captures.add(new Capture("N12_fly80_end", "80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)", 44,
                 mc -> setAll(true, false, false)).moving(flyN(4, 40)).clean().pairOff());
 
-        captures.add(new Capture("N14_cave_off", "Inside a cave, Simplify off", 120, mc -> {
-            setAll(false, false, false);
-            caveView(0).apply(mc);
-        }).clean());
-        captures.add(new Capture("N15_cave_on", "Same cave view, Simplify on (must match N14)", 120, mc -> {
+        captures.add(new Capture("N15_cave", "Inside a cave, then cave culling off (_off)", 120, mc -> {
             setAll(true, false, false);
             caveView(0).apply(mc);
-        }).clean());
+        }).clean().pairOff());
         captures.add(new Capture("N16_cave_stats", "Same cave view, F3 + cull boxes + wireframe", 40, mc -> setAll(true, true, true)));
         captures.add(new Capture("N17_cave_turn", "Turning around in the cave (2 s), stats at the end", 44, mc -> setAll(true, false, true))
                 .moving((mc, t) -> {
@@ -929,14 +930,10 @@ public final class AutoTest {
                         tp(String.format(java.util.Locale.ROOT, "%d.5 %d %d.5 %.1f 5", cave[0], cave[1], cave[2], Math.min(t, 40) * 9.0));
                     }
                 }));
-        captures.add(new Capture("N18_cave_back_off", "Cave, looking the other way, Simplify off", 80, mc -> {
-            setAll(false, false, false);
-            caveView(180).apply(mc);
-        }).clean());
-        captures.add(new Capture("N19_cave_back_on", "Same, Simplify on (must match N18)", 80, mc -> {
+        captures.add(new Capture("N19_cave_back", "Cave, looking the other way, then cave culling off (_off)", 80, mc -> {
             setAll(true, false, false);
             caveView(180).apply(mc);
-        }).clean());
+        }).clean().pairOff());
         captures.add(new Capture("N20_benchmark", "The built-in benchmark at spawn (Simplify on vs off)", 820, mc -> {
             setAll(true, false, false);
             surface.apply(mc);
@@ -959,7 +956,7 @@ public final class AutoTest {
                 top = Math.max(top, ground(mc, x, nz + dz));
             }
         }
-        flyY = Math.min(200, top + 14);
+        flyY = Math.min(HEAVY ? 250 : 200, top + 14);
         // a roomy spot in a cave: floor below, 2 blocks of air, well under the surface, most air around it
         int best = 0;
         for (int x = nx - 64; x <= nx + 64; x += 2) {
@@ -986,10 +983,75 @@ public final class AutoTest {
                 }
             }
         }
+        if (HEAVY) {
+            addHeavyLoad(mc);
+        }
         log("Natural world: spawn " + nx + "," + nz + ", flight height " + flyY
                 + (cave == null ? ", no cave found" : ", cave at " + cave[0] + "," + cave[1] + "," + cave[2] + " (score " + best + ")"));
         report.add("natural world: spawn " + nx + "," + nz + ", flight height " + flyY
                 + (cave == null ? ", NO CAVE FOUND" : ", cave spot " + cave[0] + " " + cave[1] + " " + cave[2]));
+    }
+
+    /**
+     * Heavy run: hundreds of mobs (normal AI, never despawn), thousands of dropped items, and ticking machines
+     * (burning furnaces, hopper chains) both near spawn and beyond 8 chunks. Fixed random seed: same scene every run.
+     */
+    private void addHeavyLoad(Minecraft mc) {
+        java.util.Random rnd = new java.util.Random(1234);
+        List<String> cmds = new ArrayList<>();
+        String[] mobs = {"zombie", "zombie", "skeleton", "skeleton", "spider", "husk", "stray", "cow", "sheep", "pig", "chicken"};
+        int mobCount = 0, itemCount = 0;
+        for (int i = 0; i < 300; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2, r = 24 + rnd.nextDouble() * 200;
+            int x = nx + (int) (Math.cos(a) * r), z = nz + (int) (Math.sin(a) * r);
+            int y = ground(mc, x, z) + 1;
+            if (y <= 1) {
+                continue;
+            }
+            cmds.add(String.format("summon minecraft:%s %d %d %d {PersistenceRequired:1b}", mobs[rnd.nextInt(mobs.length)], x, y, z));
+            mobCount++;
+        }
+        String[] items = {"cobblestone", "dirt", "rotten_flesh", "bone", "arrow", "string", "wheat_seeds", "stick"};
+        for (int i = 0; i < 2200; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2, r = 12 + rnd.nextDouble() * 240;
+            int x = nx + (int) (Math.cos(a) * r), z = nz + (int) (Math.sin(a) * r);
+            int y = ground(mc, x, z) + 1;
+            if (y <= 1) {
+                continue;
+            }
+            cmds.add(String.format("summon minecraft:item %d %d %d {Item:{id:\"minecraft:%s\",Count:1b}}", x, y, z, items[rnd.nextInt(items.length)]));
+            itemCount++;
+        }
+        // machines: one group 3 chunks out, one 11 chunks out (beyond the full-speed distance)
+        int machines = 0;
+        for (int g = 0; g < 2; g++) {
+            int bx = nx + (g == 0 ? 48 : 176), bz = nz - 10;
+            int by = 0;
+            for (int dx = 0; dx < 20; dx++) {
+                for (int dz = 0; dz < 20; dz++) {
+                    by = Math.max(by, ground(mc, bx + dx, bz + dz));
+                }
+            }
+            by = Math.min(by + 2, 240);
+            cmds.add(String.format("fill %d %d %d %d %d %d minecraft:stone", bx, by - 1, bz, bx + 19, by - 1, bz + 19));
+            for (int dx = 0; dx < 20; dx += 2) {
+                for (int dz = 0; dz < 20; dz += 2) {
+                    if (((dx + dz) / 2) % 2 == 0) {
+                        cmds.add(String.format("setblock %d %d %d minecraft:lit_furnace 2 replace {Items:[{Slot:0b,id:\"minecraft:iron_ore\",Count:64b},"
+                                + "{Slot:1b,id:\"minecraft:coal_block\",Count:64b}],BurnTime:16000s,CookTime:0s,CookTimeTotal:200s}", bx + dx, by, bz + dz));
+                    } else {
+                        // hopper feeding into the hopper next to it, full of items
+                        cmds.add(String.format("setblock %d %d %d minecraft:hopper 5 replace {Items:[{Slot:0b,id:\"minecraft:cobblestone\",Count:64b},"
+                                + "{Slot:1b,id:\"minecraft:dirt\",Count:64b}]}", bx + dx, by, bz + dz));
+                        cmds.add(String.format("setblock %d %d %d minecraft:hopper 4 replace {Items:[{Slot:0b,id:\"minecraft:stone\",Count:64b}]}",
+                                bx + dx + 1, by, bz + dz));
+                    }
+                    machines++;
+                }
+            }
+        }
+        runServer(cmds);
+        report.add(String.format("heavy load: %d mobs, %d items, %d machine spots (furnaces / hopper pairs) placed", mobCount, itemCount, machines));
     }
 
     private static boolean air(Minecraft mc, int x, int y, int z) {
@@ -1001,8 +1063,8 @@ public final class AutoTest {
         out.add(compare(mc, "N05_walk_end_off", "N05_walk_end"));
         out.add(compare(mc, "N06_walk_mid_pair_off", "N06_walk_mid_pair"));
         out.add(compare(mc, "N12_fly80_end_off", "N12_fly80_end"));
-        out.add(compare(mc, "N14_cave_off", "N15_cave_on"));
-        out.add(compare(mc, "N18_cave_back_off", "N19_cave_back_on"));
+        out.add(compare(mc, "N15_cave_off", "N15_cave"));
+        out.add(compare(mc, "N19_cave_back_off", "N19_cave_back"));
         Integer still = skippedAt.get("N07_still"), jumped = skippedAt.get("N08_after_jumps");
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,

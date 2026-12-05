@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flat, natural]   # flat = scripted scene in a superflat world, natural = normal generated world
+        mode: [flat, natural, heavy]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           chmod +x gradlew
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient \
-            "-Pextra_jvm_args=-Dsimplify.autotest=${{ matrix.mode == 'natural' && 'natural' || 'true' }} -Dfml.queryResult=confirm" || echo "client exited with $?"
+            "-Pextra_jvm_args=-Dsimplify.autotest=${{ matrix.mode == 'flat' && 'true' || matrix.mode }} -Dfml.queryResult=confirm" || echo "client exited with $?"
 
       - name: Collect results
         if: always()
@@ -84,8 +84,9 @@ jobs:
         run: |
           mkdir results
           cp -r dl/ingame-test-results-flat/. results/ 2>/dev/null || true
-          mkdir -p results/natural
+          mkdir -p results/natural results/heavy
           cp -r dl/ingame-test-results-natural/. results/natural/ 2>/dev/null || true
+          cp -r dl/ingame-test-results-heavy/. results/heavy/ 2>/dev/null || true
           cd results
           echo "Commit ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}, run ${GITHUB_RUN_ID}" > RUN.txt
           git init -q
