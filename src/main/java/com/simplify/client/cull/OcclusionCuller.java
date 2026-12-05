@@ -142,6 +142,7 @@ public final class OcclusionCuller implements Runnable {
     private LongOpenHashSet scannedView;
     private double scanX = Double.NaN, scanY, scanZ;
     private boolean backlog = true;
+    private boolean scannedAtRest;
     private long[] orderBuf = new long[0];
     private long lastSafetyScan;
 
@@ -648,8 +649,9 @@ public final class OcclusionCuller implements Runnable {
         long nowMs = t0 / 1_000_000L;
         boolean safety = nowMs - lastSafetyScan > 20_000; // rare safety refresh of in-view results
         double mdx = cx - scanX, mdy = cy - scanY, mdz = cz - scanZ;
+        // (the last scan must also have been made at rest: results tested along a path need one more look once stopped)
         if (!backlog && !safety && changes == null && secs == scannedSecs && view == scannedView && spd < 0.05
-                && mdx * mdx + mdy * mdy + mdz * mdz < 0.01) {
+                && scannedAtRest && mdx * mdx + mdy * mdy + mdz * mdz < 0.01) {
             lastTerrainTested = 0;
             lastTerrainQueued = 0;
             lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
@@ -660,6 +662,7 @@ public final class OcclusionCuller implements Runnable {
         }
         scannedSecs = secs;
         scannedView = view;
+        scannedAtRest = pathLen < 0.5;
         scanX = cx;
         scanY = cy;
         scanZ = cz;
