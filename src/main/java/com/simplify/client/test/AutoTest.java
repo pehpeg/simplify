@@ -484,6 +484,9 @@ public final class AutoTest {
                     mc.player.capabilities.isFlying = !c.onFoot;
                     mc.player.setNoGravity(false);
                     mc.player.noClip = false;
+                    if (!(c.pairOff && phaseTicks >= c.waitTicks - 2)) {
+                        holding = false;
+                    }
                     OcclusionCuller occ = OcclusionCuller.INSTANCE;
                     if (phaseTicks > 30) { // after the capture's first teleport has settled
                         maxQueued = Math.max(maxQueued, occ.lastTerrainQueued() - occ.lastTerrainTested());
@@ -496,6 +499,12 @@ public final class AutoTest {
                     }
                     // paired holes checks: camera held still for the last 2 ticks so both shots share one viewpoint
                     boolean hold = c.pairOff && phaseTicks >= c.waitTicks - 2;
+                    if (hold && !holding) {
+                        holding = true;
+                        holdX = mc.player.posX;
+                        holdY = mc.player.posY;
+                        holdZ = mc.player.posZ;
+                    }
                     if (hold) {
                         // no gravity while held (mid-jump): same spot every tick. Not "flying": that changes the FOV.
                         mc.player.setNoGravity(true);
@@ -521,6 +530,14 @@ public final class AutoTest {
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
+        Minecraft pm = Minecraft.getMinecraft();
+        if (event.phase == TickEvent.Phase.START && holding && pm.player != null) {
+            // pin the camera exactly (client-side push-out-of-blocks can still nudge the player near walls)
+            pm.player.setPosition(holdX, holdY, holdZ);
+            pm.player.prevPosX = pm.player.lastTickPosX = holdX;
+            pm.player.prevPosY = pm.player.lastTickPosY = holdY;
+            pm.player.prevPosZ = pm.player.lastTickPosZ = holdZ;
+        }
         if (event.phase != TickEvent.Phase.END || pendingScreenshot == null || phase != Phase.CAPTURE) {
             return;
         }
@@ -569,6 +586,7 @@ public final class AutoTest {
         minSkipped = Integer.MAX_VALUE;
         pairTaken = false;
         pairStage = 0;
+        holding = false;
         testedAtStart = OcclusionCuller.INSTANCE.totalTested;
         startNanos = System.nanoTime();
         Capture c = captures.get(index);
@@ -853,6 +871,8 @@ public final class AutoTest {
     private int[] cave;            // a spot inside a cave, or null
     private int maxQueued;
     private boolean pairTaken;
+    private boolean holding;
+    private double holdX, holdY, holdZ;
     private int pairStage;
     private long testedAtStart, startNanos;
     private int minSkipped;
@@ -966,7 +986,7 @@ public final class AutoTest {
             }
         }));
         if (HEAVY) {
-            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 2900, mc -> {
+            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 4400, mc -> {
                 setAll(true, false, false);
                 surface.apply(mc);
             }).onFoot().moving((mc, t) -> {
