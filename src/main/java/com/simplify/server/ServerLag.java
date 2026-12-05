@@ -26,11 +26,11 @@ public final class ServerLag {
 
     // ---- per-tick accumulators (server thread)
     long genNs, entNs, teNs, chunkMapNs;
-    int entTicked, entSkipped;
+    int entTicked, entSkipped, teSkipped;
     private final Map<Class<?>, long[]> perClass = new HashMap<>();
     private int ticks;
     private long sumGen, sumEnt, sumTe, sumChunkMap;
-    private int sumTicked, sumSkipped;
+    private int sumTicked, sumSkipped, sumTeSkipped;
     private long lastSaveNs;
 
     // ---- adaptive generation
@@ -54,8 +54,12 @@ public final class ServerLag {
         if (!cfg.throttleDistantMobs || !(e instanceof EntityLiving)) {
             return false;
         }
-        if (((w.getTotalWorldTime() + e.getEntityId()) % cfg.distantMobTickInterval) == 0) {
-            return false; // its turn
+        double d2 = nearestPlayerDist2(w, e.posX, e.posZ);
+        double far = cfg.fullSpeedDistance * 16.0;
+        int interval = cfg.fullSpeedDistance > 0 && d2 > far * far ? Math.max(cfg.farMobTickInterval, cfg.distantMobTickInterval)
+                : d2 > (double) cfg.mobActiveRange * cfg.mobActiveRange ? cfg.distantMobTickInterval : 1;
+        if (interval <= 1 || ((w.getTotalWorldTime() + e.getEntityId()) % interval) == 0) {
+            return false; // close enough, or its turn
         }
         EntityLiving m = (EntityLiving) e;
         if (m.isBeingRidden() || m.isRiding() || !m.isNonBoss() || m.hurtTime > 0 || m.hasCustomName()
@@ -65,13 +69,40 @@ public final class ServerLag {
         if ((m instanceof EntityTameable && ((EntityTameable) m).isTamed()) || (m instanceof AbstractHorse && ((AbstractHorse) m).isTame())) {
             return false;
         }
-        if (w.getClosestPlayer(m.posX, m.posY, m.posZ, cfg.mobActiveRange, false) != null) {
-            return false;
-        }
         if (EntityRules.neverThrottle(m.getClass())) {
             return false;
         }
         entSkipped++;
+        return true;
+    }
+
+    /** Horizontal squared distance to the nearest player in this world (MAX_VALUE if none). */
+    static double nearestPlayerDist2(World w, double x, double z) {
+        double best = Double.MAX_VALUE;
+        List<EntityPlayer> ps = w.playerEntities;
+        for (int i = 0; i < ps.size(); i++) {
+            EntityPlayer p = ps.get(i);
+            double dx = p.posX - x, dz = p.posZ - z;
+            best = Math.min(best, dx * dx + dz * dz);
+        }
+        return best;
+    }
+
+    /** Should this block entity skip its tick this time (beyond the full-speed distance)? */
+    public boolean skipTileTick(World w, net.minecraft.tileentity.TileEntity te) {
+        SimplifyConfig.Server cfg = SimplifyConfig.SERVER;
+        if (cfg.fullSpeedDistance <= 0 || cfg.farBlockEntityTickInterval <= 1) {
+            return false;
+        }
+        net.minecraft.util.math.BlockPos pos = te.getPos();
+        if (((w.getTotalWorldTime() + pos.hashCode()) % cfg.farBlockEntityTickInterval) == 0) {
+            return false;
+        }
+        double far = cfg.fullSpeedDistance * 16.0;
+        if (nearestPlayerDist2(w, pos.getX() + 0.5, pos.getZ() + 0.5) <= far * far) {
+            return false;
+        }
+        teSkipped++;
         return true;
     }
 
@@ -144,8 +175,9 @@ public final class ServerLag {
         sumChunkMap += chunkMapNs;
         sumTicked += entTicked;
         sumSkipped += entSkipped;
+        sumTeSkipped += teSkipped;
         genNs = entNs = teNs = chunkMapNs = 0;
-        entTicked = entSkipped = 0;
+        entTicked = entSkipped = teSkipped = 0;
         if (++ticks >= 20) {
             snapshot(s);
         }
@@ -173,15 +205,15 @@ public final class ServerLag {
         }
         List<String> out = new ArrayList<>();
         out.add(String.format("Server %.1f ms/tick: world gen %.1f (budget %.0f) | entities %.1f (%d ticked, %d skipped far away) | "
-                        + "block entities %.1f | other %.1f", mspt, gen, lastBudgetMs, ent, Math.round(sumTicked / n),
-                Math.round(sumSkipped / n), te, other));
+                        + "block entities %.1f (%d skipped far away) | other %.1f", mspt, gen, lastBudgetMs, ent, Math.round(sumTicked / n),
+                Math.round(sumSkipped / n), te, Math.round(sumTeSkipped / n), other));
         if (slow.length() > 0) {
             out.add("Slowest mobs (per tick): " + slow + (lastSaveNs > 0 ? String.format(" | last autosave %.0f ms", lastSaveNs / 1e6) : ""));
         }
         f3 = out.toArray(new String[0]);
         ticks = 0;
         sumGen = sumEnt = sumTe = sumChunkMap = 0;
-        sumTicked = sumSkipped = 0;
+        sumTicked = sumSkipped = sumTeSkipped = 0;
         perClass.clear();
     }
 

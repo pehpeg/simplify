@@ -504,6 +504,21 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = 2, max = 20)
         public int distantMobTickInterval = 4;
 
+        @Config.Comment({"Full-speed distance (chunks). In singleplayer the server simulates every loaded chunk out to your render",
+                "distance (32 chunks = ~4200 chunks of mobs and machines). Beyond this distance mobs tick every",
+                "farMobTickInterval ticks and block entities every farBlockEntityTickInterval ticks. Vanilla already",
+                "stops random block updates (crops, leaves) beyond 8 chunks. 0 = off."})
+        @Config.RangeInt(min = 0, max = 64)
+        public int fullSpeedDistance = 8;
+
+        @Config.Comment("Mobs beyond fullSpeedDistance tick once every this many ticks (20 = once a second).")
+        @Config.RangeInt(min = 1, max = 100)
+        public int farMobTickInterval = 20;
+
+        @Config.Comment("Block entities (furnaces, machines, spawners...) beyond fullSpeedDistance tick once every this many ticks. 1 = always.")
+        @Config.RangeInt(min = 1, max = 100)
+        public int farBlockEntityTickInterval = 4;
+
         @Config.Comment("Mob classes that always tick at full rate (same matching rules as entities.neverLod).")
         public String[] alwaysTick = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
 

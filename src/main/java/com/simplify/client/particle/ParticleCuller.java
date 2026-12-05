@@ -69,7 +69,7 @@ public final class ParticleCuller {
 
     /** End of ParticleManager.updateEffects: recount live particles per cell. */
     public static void rebuild(ArrayDeque<Particle>[][] layers) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.PARTICLES);
         try {
             rebuildImpl(layers);
         } finally {
@@ -141,7 +141,7 @@ public final class ParticleCuller {
 
     /** ParticleManager.addEffect: return false to drop the particle before it is ever queued or ticked. */
     public static boolean allowSpawn(Particle p) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.PARTICLES);
         try {
             return allowSpawnImpl(p);
         } finally {
@@ -173,7 +173,7 @@ public final class ParticleCuller {
 
     /** Wraps each Particle.renderParticle call (chained with Relictium's frustum check). */
     public static boolean shouldRender(Particle p) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.PARTICLES);
         try {
             return shouldRenderImpl(p);
         } finally {

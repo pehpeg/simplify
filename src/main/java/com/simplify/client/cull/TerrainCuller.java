@@ -93,7 +93,7 @@ public final class TerrainCuller {
     /** Relictium is about to add a section to its draw lists. Return true to skip it. */
     public static boolean shouldSkip(int originX, int originY, int originZ,
                                      float x1, float y1, float z1, float x2, float y2, float z2) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.TERRAIN_LISTS);
         try {
             return shouldSkipImpl(originX, originY, originZ, x1, y1, z1, x2, y2, z2);
         } finally {
@@ -122,7 +122,9 @@ public final class TerrainCuller {
         curCenters.add(mz);
         if (OcclusionCuller.INSTANCE.isSectionHidden(key, mx, my, mz)) {
             curSkipped.add(key);
-            exactBounds(originX, originY, originZ, x1, y1, z1, x2, y2, z2, curSkippedBoxes);
+            if (SimplifyConfig.DEBUG.cullBoxes) {
+                exactBounds(originX, originY, originZ, x1, y1, z1, x2, y2, z2, curSkippedBoxes);
+            }
             return true;
         }
         if (OcclusionCuller.INSTANCE.hasHiddenResult(key)) {
@@ -133,6 +135,15 @@ public final class TerrainCuller {
 
     /** Start of every frame. */
     public static void beginFrame() {
+        long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.TERRAIN_FRAME);
+        try {
+            beginFrameImpl();
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(st);
+        }
+    }
+
+    private static void beginFrameImpl() {
         if (collecting) {
             collecting = false;
             lastKeys = curKeys.toLongArray();
@@ -142,7 +153,7 @@ public final class TerrainCuller {
             sectionsConsidered = lastKeys.length;
             sectionsSkipped = lastSkipped.size();
             sectionsWaiting = curWaiting;
-            OcclusionCuller.INSTANCE.publishInView(new LongOpenHashSet(lastKeys));
+            OcclusionCuller.INSTANCE.publishInView(lastKeys); // the culling thread turns it into a set
         }
 
         boolean active = isActive();
@@ -159,9 +170,9 @@ public final class TerrainCuller {
             return;
         }
 
-        // Every 100 ms, hand the culling thread every section with geometry around the camera, in all directions.
+        // Every 250 ms, hand the culling thread every section with geometry around the camera, in all directions.
         long now = System.currentTimeMillis();
-        if (source != null && now - lastGatherMs >= 100) {
+        if (source != null && now - lastGatherMs >= 250) {
             lastGatherMs = now;
             gatherAll();
         }
@@ -202,6 +213,15 @@ public final class TerrainCuller {
     }
 
     private static void gatherAll() {
+        long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.SECTION_SCAN);
+        try {
+            gatherAllImpl();
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(st);
+        }
+    }
+
+    private static void gatherAllImpl() {
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
         final double cx = occ.camX(), cy = occ.camY(), cz = occ.camZ();
         final double range = SimplifyConfig.OCCLUSION.terrainRangeBlocks() + 16;

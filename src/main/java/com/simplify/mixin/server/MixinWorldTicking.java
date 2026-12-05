@@ -37,8 +37,12 @@ public abstract class MixinWorldTicking {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ITickable;update()V"),
             require = 0)
     private void simplify$tileTick(ITickable te, Operation<Void> original) {
-        if (!ServerLag.isIntegrated((World) (Object) this)) {
+        World self = (World) (Object) this;
+        if (!ServerLag.isIntegrated(self)) {
             original.call(te);
+            return;
+        }
+        if (te instanceof net.minecraft.tileentity.TileEntity && ServerLag.INSTANCE.skipTileTick(self, (net.minecraft.tileentity.TileEntity) te)) {
             return;
         }
         long t = System.nanoTime();

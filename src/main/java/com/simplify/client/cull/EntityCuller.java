@@ -99,7 +99,7 @@ public final class EntityCuller {
      * (shouldRender, renderEntityStatic, outline/multipass passes); only the first one computes.
      */
     public static boolean decide(Entity e, double camX, double camY, double camZ) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.ENTITIES);
         try {
             return decideImpl(e, camX, camY, camZ);
         } finally {
@@ -268,7 +268,7 @@ public final class EntityCuller {
 
     /** @return true if the block entity should NOT be rendered. */
     public static boolean shouldCullTile(TileEntity te, double camX, double camY, double camZ, int destroyStage) {
-        long t = com.simplify.client.bench.SelfTime.start();
+        long t = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.BLOCK_ENTITIES);
         try {
             return shouldCullTileImpl(te, camX, camY, camZ, destroyStage);
         } finally {

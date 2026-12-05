@@ -102,7 +102,7 @@ public final class SimplifyClient {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        long st = com.simplify.client.bench.SelfTime.start();
+        long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.OTHER);
         try {
             onClientTickImpl();
         } finally {
@@ -259,7 +259,7 @@ public final class SimplifyClient {
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         com.simplify.client.bench.Benchmark.onFrame(event.phase == TickEvent.Phase.START);
-        long st = com.simplify.client.bench.SelfTime.start();
+        long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.OTHER);
         try {
             onRenderTickImpl(event);
         } finally {
@@ -282,7 +282,7 @@ public final class SimplifyClient {
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
-        long st = com.simplify.client.bench.SelfTime.start();
+        long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.OTHER);
         try {
             onRenderWorldLastImpl(event);
         } finally {

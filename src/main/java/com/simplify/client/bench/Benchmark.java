@@ -31,6 +31,8 @@ public final class Benchmark {
     private static float[] cur = new float[4096];
     private static int curN;
     private static long selfNanos;
+    private static final long[] parts = new long[SelfTime.NAMES.length];
+    private static long partFrames;
     private static long selfFrames;
     private static final double[] serverMs = new double[PHASES.length];
     private static final long[] selfPerPhase = new long[PHASES.length];
@@ -54,6 +56,8 @@ public final class Benchmark {
         lastFrame = 0;
         frames.clear();
         curN = 0;
+        java.util.Arrays.fill(parts, 0);
+        partFrames = 0;
         startX = mc.player.posX;
         startY = mc.player.posY;
         startZ = mc.player.posZ;
@@ -74,10 +78,13 @@ public final class Benchmark {
                 cur = Arrays.copyOf(cur, cur.length * 2);
             }
             cur[curN++] = (now - lastFrame) / 1e6f;
-            selfNanos += SelfTime.take();
+            selfNanos += SelfTime.takeInto(PHASES[phase] ? parts : null);
             selfFrames++;
+            if (PHASES[phase]) {
+                partFrames++;
+            }
         } else {
-            SelfTime.take(); // discard settle time
+            SelfTime.takeInto(null); // discard settle time
         }
         lastFrame = now;
     }
@@ -159,6 +166,22 @@ public final class Benchmark {
                 srvOff >= 0 ? String.format(", server %.1f ms/tick", srvOff) : ""));
         lines.add(String.format("  Simplify's own main-thread time: %.2f ms per frame (%.1f%% of a frame)", selfMs,
                 frameMsOn > 0 ? 100 * selfMs / frameMsOn : 0));
+        // where Simplify's own time goes (only worth showing when it's noticeable)
+        if (selfMs >= 0.3 && partFrames > 0) {
+            Integer[] idx = new Integer[parts.length];
+            for (int i = 0; i < idx.length; i++) {
+                idx[i] = i;
+            }
+            java.util.Arrays.sort(idx, (a, b) -> Long.compare(parts[b], parts[a]));
+            StringBuilder sb = new StringBuilder("  Biggest parts: ");
+            for (int i = 0; i < 3; i++) {
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                sb.append(String.format("%s %.2f ms", SelfTime.NAMES[idx[i]], parts[idx[i]] / 1e6 / partFrames));
+            }
+            lines.add(sb.toString());
+        }
         lines.add(String.format("  => %s%.0f%% average FPS, %s%.0f%% 1%% lows", onStats[0] >= offStats[0] ? "+" : "",
                 pct(onStats[0], offStats[0]), onStats[1] >= offStats[1] ? "+" : "", pct(onStats[1], offStats[1])));
         lastResult = lines;

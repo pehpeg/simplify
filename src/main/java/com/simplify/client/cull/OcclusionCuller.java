@@ -3,6 +3,7 @@ package com.simplify.client.cull;
 import com.simplify.Simplify;
 import com.simplify.SimplifyConfig;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -156,9 +157,43 @@ public final class OcclusionCuller implements Runnable {
         }
     }
 
-    /** Sections Relictium drew (or would draw) in the last list rebuild: re-tested first. */
-    public void publishInView(LongOpenHashSet keys) {
-        inViewSections = keys;
+    private volatile long[] inViewKeys;
+    private long[] inViewKeysBuilt;
+
+    /** Sections Relictium drew (or would draw) in the last list rebuild: re-tested first. Main thread, no copying. */
+    public void publishInView(long[] keys) {
+        inViewKeys = keys;
+    }
+
+    /** Culling thread: the in-view set, rebuilt only when a new list was published. */
+    private LongOpenHashSet inViewSet() {
+        long[] k = inViewKeys;
+        if (k != null && k != inViewKeysBuilt) {
+            inViewKeysBuilt = k;
+            inViewSections = new LongOpenHashSet(k);
+        }
+        return inViewSections;
+    }
+
+    /**
+     * Hidden results only, as a primitive-keyed map published by the culling thread whenever results change.
+     * The main thread checks thousands of sections per list rebuild: a lookup here has no boxing or locking.
+     */
+    private volatile Long2ObjectOpenHashMap<SectionResult> hiddenSnapshot = new Long2ObjectOpenHashMap<>();
+    private int snapshotVersion = -1;
+
+    private void publishHiddenSnapshot() {
+        if (snapshotVersion == sectionResultVersion) {
+            return;
+        }
+        snapshotVersion = sectionResultVersion;
+        Long2ObjectOpenHashMap<SectionResult> m = new Long2ObjectOpenHashMap<>(Math.max(16, sectionsHiddenKnown + 64));
+        for (java.util.Map.Entry<Long, SectionResult> e : sectionResults.entrySet()) {
+            if (e.getValue().hidden) {
+                m.put((long) e.getKey(), e.getValue());
+            }
+        }
+        hiddenSnapshot = m;
     }
 
     private final java.util.concurrent.ConcurrentHashMap<Long, SectionResult> sectionResults = new java.util.concurrent.ConcurrentHashMap<>();
@@ -268,6 +303,7 @@ public final class OcclusionCuller implements Runnable {
         sections = null;
         particleResult = null;
         sectionResults.clear();
+        hiddenSnapshot = new Long2ObjectOpenHashMap<>();
         world = null;
         if (!frozen) {
             camValid = false; // keep the frozen viewpoint across an off/on toggle
@@ -337,8 +373,8 @@ public final class OcclusionCuller implements Runnable {
         if (camInsideOpaqueNow || !camValid) {
             return false;
         }
-        SectionResult r = sectionResults.get(key);
-        if (r == null || !r.hidden) {
+        SectionResult r = hiddenSnapshot.get(key);
+        if (r == null) {
             return false;
         }
         return driftOk(r, mx, my, mz);
@@ -346,8 +382,7 @@ public final class OcclusionCuller implements Runnable {
 
     /** Last test said hidden (whether or not the camera has moved away since). */
     public boolean hasHiddenResult(long key) {
-        SectionResult r = sectionResults.get(key);
-        return r != null && r.hidden;
+        return hiddenSnapshot.containsKey(key);
     }
 
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
@@ -392,6 +427,7 @@ public final class OcclusionCuller implements Runnable {
         sections = t;
         if (t == null) {
             sectionResults.clear();
+        hiddenSnapshot = new Long2ObjectOpenHashMap<>();
             sectionResultVersion++;
         }
     }
@@ -408,6 +444,7 @@ public final class OcclusionCuller implements Runnable {
             // new dimension / world: drop results that belong to the old one
             particleResult = null;
             sectionResults.clear();
+        hiddenSnapshot = new Long2ObjectOpenHashMap<>();
         }
         world = w;
         ensureThread();
@@ -573,7 +610,7 @@ public final class OcclusionCuller implements Runnable {
     private void terrainPass(final WorldClient w, final KeyedTargets secs, final double cx, final double cy, final double cz) {
         long t0 = System.nanoTime();
         int n = secs.size;
-        LongOpenHashSet view = inViewSections;
+        LongOpenHashSet view = inViewSet();
 
         // Test from several points along the predicted path, so results stay valid while moving in a straight line.
         // Spacing <= 1.5 blocks near you; the length follows your speed and render distance (predictBlocks()).
@@ -825,6 +862,7 @@ public final class OcclusionCuller implements Runnable {
         if (changed.get()) {
             sectionResultVersion++;
         }
+        publishHiddenSnapshot();
         for (long k : testedKeys) {
             if (k != Long.MIN_VALUE) {
                 dirty.remove(k);
