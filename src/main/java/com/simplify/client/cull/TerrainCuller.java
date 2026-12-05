@@ -182,11 +182,11 @@ public final class TerrainCuller {
         }
 
         // Things only waiting to be hidden: a rebuild that happens anyway (you move or turn) applies them for free.
-        // Only when nothing has rebuilt for a second do we ask for one (a full list rebuild is not free at 32 chunks).
+        // Only when nothing has rebuilt for half a second do we ask for one (a full list rebuild is not free at 32 chunks).
         if (pendingHide) {
             if (lastRebuildMs > pendingHideSince) {
                 pendingHide = false;
-            } else if (now - pendingHideSince >= 1000) {
+            } else if (now - lastRebuildMs >= 500 && now - pendingHideSince >= 100) {
                 pendingHide = false;
                 requestRebuild();
             }
