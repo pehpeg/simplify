@@ -17,7 +17,7 @@ public class BenchCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/simplify bench  - measures FPS with Simplify on vs off (stand still, ~40 s)";
+        return "/simplify bench  - FPS with Simplify on vs off (stand still, ~34 s); /simplify bench detailed - per feature (~90 s)";
     }
 
     @Override
@@ -33,7 +33,11 @@ public class BenchCommand extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
         if (args.length >= 1 && (args[0].equalsIgnoreCase("bench") || args[0].equalsIgnoreCase("benchmark"))) {
-            Benchmark.start();
+            if (args.length >= 2 && args[1].equalsIgnoreCase("detailed")) {
+                DetailedBenchmark.start();
+            } else {
+                Benchmark.start();
+            }
         } else {
             sender.sendMessage(new TextComponentString(getUsage(sender)));
         }

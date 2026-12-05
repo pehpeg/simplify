@@ -955,6 +955,16 @@ public final class AutoTest {
             setAll(true, false, false);
             caveView(180).apply(mc);
         }).clean().pairOff());
+        if (HEAVY) {
+            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 2400, mc -> {
+                setAll(true, false, false);
+                surface.apply(mc);
+            }).onFoot().moving((mc, t) -> {
+                if (t == 40) {
+                    com.simplify.client.bench.DetailedBenchmark.start();
+                }
+            }));
+        }
         captures.add(new Capture("N20_benchmark", "The built-in benchmark at spawn (Simplify on vs off)", 820, mc -> {
             setAll(true, false, false);
             surface.apply(mc);
@@ -1090,6 +1100,12 @@ public final class AutoTest {
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,
                     jumped >= still * 0.8 ? "OK" : "FAIL"));
+        }
+        List<String> det = com.simplify.client.bench.DetailedBenchmark.lastResult;
+        if (det != null) {
+            for (String l : det) {
+                out.add("DETAILED " + l.replaceAll("\u00a7.", ""));
+            }
         }
         List<String> bench = com.simplify.client.bench.Benchmark.lastResult;
         if (bench == null) {

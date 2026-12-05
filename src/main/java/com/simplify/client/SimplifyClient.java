@@ -118,6 +118,7 @@ public final class SimplifyClient {
             com.simplify.client.bench.Benchmark.start();
         }
         com.simplify.client.bench.Benchmark.onClientTick();
+        com.simplify.client.bench.DetailedBenchmark.onClientTick();
         while (toggleKey.isPressed()) {
             SimplifyConfig.enabled = !SimplifyConfig.enabled;
             saveConfig();
@@ -259,6 +260,9 @@ public final class SimplifyClient {
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         com.simplify.client.bench.Benchmark.onFrame(event.phase == TickEvent.Phase.START);
+        if (event.phase == TickEvent.Phase.START) {
+            com.simplify.client.bench.DetailedBenchmark.onFrame();
+        }
         long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.OTHER);
         try {
             onRenderTickImpl(event);
