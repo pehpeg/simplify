@@ -651,7 +651,7 @@ public final class OcclusionCuller implements Runnable {
         double mdx = cx - scanX, mdy = cy - scanY, mdz = cz - scanZ;
         // (the last scan must also have been made at rest: results tested along a path need one more look once stopped)
         if (!backlog && !safety && changes == null && secs == scannedSecs && view == scannedView && spd < 0.05
-                && scannedAtRest && mdx * mdx + mdy * mdy + mdz * mdz < 0.01) {
+                && scannedAtRest && mdx * mdx + mdy * mdy + mdz * mdz < 1e-4) { // 0.01 block: below any tolerance
             lastTerrainTested = 0;
             lastTerrainQueued = 0;
             lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
