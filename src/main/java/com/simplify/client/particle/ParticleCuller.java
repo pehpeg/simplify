@@ -69,6 +69,15 @@ public final class ParticleCuller {
 
     /** End of ParticleManager.updateEffects: recount live particles per cell. */
     public static void rebuild(ArrayDeque<Particle>[][] layers) {
+        long t = com.simplify.client.bench.SelfTime.start();
+        try {
+            rebuildImpl(layers);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(t);
+        }
+    }
+
+    private static void rebuildImpl(ArrayDeque<Particle>[][] layers) {
         LIVE.reset(SimplifyConfig.PARTICLES.densityCellSize);
         SPAWNED_THIS_TICK.clear();
         spawnedTotal = 0;
@@ -132,6 +141,15 @@ public final class ParticleCuller {
 
     /** ParticleManager.addEffect: return false to drop the particle before it is ever queued or ticked. */
     public static boolean allowSpawn(Particle p) {
+        long t = com.simplify.client.bench.SelfTime.start();
+        try {
+            return allowSpawnImpl(p);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(t);
+        }
+    }
+
+    private static boolean allowSpawnImpl(Particle p) {
         if (!SimplifyConfig.enabled || p == null || ClassFilter.isParticleExempt(p.getClass())) {
             return true;
         }
@@ -155,6 +173,15 @@ public final class ParticleCuller {
 
     /** Wraps each Particle.renderParticle call (chained with Relictium's frustum check). */
     public static boolean shouldRender(Particle p) {
+        long t = com.simplify.client.bench.SelfTime.start();
+        try {
+            return shouldRenderImpl(p);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(t);
+        }
+    }
+
+    private static boolean shouldRenderImpl(Particle p) {
         if (!SimplifyConfig.enabled || ClassFilter.isParticleExempt(p.getClass())) {
             return true;
         }

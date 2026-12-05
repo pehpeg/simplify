@@ -22,6 +22,8 @@
 		"block.MixinBlockLeaves",
 		"block.MixinWorldBlockChanges",
 		"server.MixinPlayerChunkMap",
+		"server.MixinWorldTicking",
+		"server.MixinMinecraftServerSave",
 		"particle.MixinParticle",
 		"particle.MixinParticleManager",
 		"misc.MixinMinecraft",

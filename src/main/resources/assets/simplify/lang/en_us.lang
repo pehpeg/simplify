@@ -6,3 +6,4 @@ key.simplify.settings=Open Simplify settings
 key.simplify.freeze=Freeze culling camera (debug)
 key.simplify.exempt=Exempt looked-at mob type from LOD/culling (toggle)
 key.simplify.fpsedit=Move / resize the FPS counter
+key.simplify.bench=Run FPS benchmark (Simplify on vs off)

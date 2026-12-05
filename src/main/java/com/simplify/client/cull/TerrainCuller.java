@@ -93,6 +93,16 @@ public final class TerrainCuller {
     /** Relictium is about to add a section to its draw lists. Return true to skip it. */
     public static boolean shouldSkip(int originX, int originY, int originZ,
                                      float x1, float y1, float z1, float x2, float y2, float z2) {
+        long t = com.simplify.client.bench.SelfTime.start();
+        try {
+            return shouldSkipImpl(originX, originY, originZ, x1, y1, z1, x2, y2, z2);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(t);
+        }
+    }
+
+    private static boolean shouldSkipImpl(int originX, int originY, int originZ,
+                                          float x1, float y1, float z1, float x2, float y2, float z2) {
         if (!collecting) {
             collecting = true;
             curKeys.clear();

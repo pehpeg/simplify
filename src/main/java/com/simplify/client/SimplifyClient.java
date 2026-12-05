@@ -38,6 +38,7 @@ public final class SimplifyClient {
     private static final int FPS_BUTTON_ID = 0x51A8;
 
     private static KeyBinding toggleKey;
+    private static KeyBinding benchKey;
     private static KeyBinding wireframeKey;
     private static KeyBinding cullBoxesKey;
     private static KeyBinding freezeKey;
@@ -58,6 +59,9 @@ public final class SimplifyClient {
         exemptKey = new KeyBinding("key.simplify.exempt", Keyboard.KEY_NONE, cat);
         fpsEditKey = new KeyBinding("key.simplify.fpsedit", Keyboard.KEY_NONE, cat);
         settingsKey = new KeyBinding("key.simplify.settings", Keyboard.KEY_NONE, cat);
+        benchKey = new KeyBinding("key.simplify.bench", Keyboard.KEY_NONE, cat);
+        ClientRegistry.registerKeyBinding(benchKey);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new com.simplify.client.bench.BenchCommand());
         ClientRegistry.registerKeyBinding(toggleKey);
         ClientRegistry.registerKeyBinding(wireframeKey);
         ClientRegistry.registerKeyBinding(cullBoxesKey);
@@ -66,6 +70,7 @@ public final class SimplifyClient {
         ClientRegistry.registerKeyBinding(fpsEditKey);
         ClientRegistry.registerKeyBinding(settingsKey);
         MinecraftForge.EVENT_BUS.register(new SimplifyClient());
+        MinecraftForge.EVENT_BUS.register(com.simplify.server.ServerLag.INSTANCE);
         ClassFilter.reload();
         com.simplify.client.cull.EntityRules.reload();
         com.simplify.client.test.AutoTest.init(); // no-op unless -Dsimplify.autotest=true
@@ -97,8 +102,22 @@ public final class SimplifyClient {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
+        long st = com.simplify.client.bench.SelfTime.start();
+        try {
+            onClientTickImpl();
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(st);
+        }
+    }
+
+    private void onClientTickImpl() {
+        {
         Minecraft mc = Minecraft.getMinecraft();
 
+        while (benchKey.isPressed()) {
+            com.simplify.client.bench.Benchmark.start();
+        }
+        com.simplify.client.bench.Benchmark.onClientTick();
         while (toggleKey.isPressed()) {
             SimplifyConfig.enabled = !SimplifyConfig.enabled;
             saveConfig();
@@ -148,6 +167,7 @@ public final class SimplifyClient {
             OcclusionCuller.INSTANCE.publishSnapshot(mc);
         } else {
             OcclusionCuller.INSTANCE.clear();
+        }
         }
     }
 
@@ -238,6 +258,16 @@ public final class SimplifyClient {
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
+        com.simplify.client.bench.Benchmark.onFrame(event.phase == TickEvent.Phase.START);
+        long st = com.simplify.client.bench.SelfTime.start();
+        try {
+            onRenderTickImpl(event);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(st);
+        }
+    }
+
+    private void onRenderTickImpl(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             com.simplify.client.hud.FpsOverlay.onFrameStart();
             EntityCuller.beginFrame();
@@ -252,6 +282,15 @@ public final class SimplifyClient {
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
+        long st = com.simplify.client.bench.SelfTime.start();
+        try {
+            onRenderWorldLastImpl(event);
+        } finally {
+            com.simplify.client.bench.SelfTime.stop(st);
+        }
+    }
+
+    private void onRenderWorldLastImpl(RenderWorldLastEvent event) {
         EntityCuller.endWorldPass();
         DebugRenderer.onRenderWorldLast();
         // Camera is fully set up at this point; hand its world position to the occlusion thread.
@@ -433,6 +472,9 @@ public final class SimplifyClient {
                     : missing > 0 ? "  §e(generating)§r" : "";
             out.add(String.format("Chunks: +%d/s received | server %.1f ms/tick (%.1f TPS) | %d waiting to generate%s",
                     chunksPerSecond, mspt, Math.min(20.0, 1000.0 / Math.max(mspt, 1e-3)), missing, hint));
+            if (SimplifyConfig.SERVER.f3ServerBreakdown) {
+                java.util.Collections.addAll(out, com.simplify.server.ServerLag.INSTANCE.f3);
+            }
         } else {
             out.add(String.format("Chunks: +%d/s received (multiplayer: generation speed is up to the server)", chunksPerSecond));
         }

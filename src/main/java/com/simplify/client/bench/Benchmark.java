@@ -1,0 +1,239 @@
+package com.simplify.client.bench;
+
+import com.simplify.Simplify;
+import com.simplify.SimplifyConfig;
+import com.simplify.client.cull.TerrainCuller;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.util.text.TextComponentString;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * In-game benchmark: alternates Simplify on/off (2 rounds each, so slow drifts cancel out), measures frame times
+ * and the built-in server's tick time in each, and Simplify's own main-thread time while on. Results go to chat
+ * and the log. The player should stand still.
+ */
+public final class Benchmark {
+    private static final long SETTLE_NS = 2_000_000_000L, MEASURE_NS = 6_000_000_000L, WARMUP_NS = 2_000_000_000L;
+    private static final boolean[] PHASES = {true, false, true, false};
+
+    private static boolean running;
+    /** Lines of the last finished benchmark (for the automated test). */
+    public static volatile List<String> lastResult;
+    private static boolean originalEnabled;
+    private static int phase = -1; // -1 = warm-up
+    private static long phaseStart, lastFrame;
+    private static double startX, startY, startZ;
+    private static final List<float[]> frames = new ArrayList<>(); // per phase
+    private static float[] cur = new float[4096];
+    private static int curN;
+    private static long selfNanos;
+    private static long selfFrames;
+    private static final double[] serverMs = new double[PHASES.length];
+    private static final long[] selfPerPhase = new long[PHASES.length];
+    private static final int[] framesPerPhase = new int[PHASES.length];
+
+    public static boolean isRunning() {
+        return running;
+    }
+
+    public static void start() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (running || mc.player == null || mc.world == null) {
+            return;
+        }
+        running = true;
+        originalEnabled = SimplifyConfig.enabled;
+        SimplifyConfig.enabled = true;
+        TerrainCuller.requestRebuild();
+        phase = -1;
+        phaseStart = System.nanoTime();
+        lastFrame = 0;
+        frames.clear();
+        curN = 0;
+        startX = mc.player.posX;
+        startY = mc.player.posY;
+        startZ = mc.player.posZ;
+        SelfTime.reset();
+        SelfTime.on = true;
+        say(mc, "§6[Simplify]§r Benchmark started: stand still and don't open menus (~"
+                + Math.round((WARMUP_NS + PHASES.length * (SETTLE_NS + MEASURE_NS)) / 1e9) + " s).");
+    }
+
+    /** Render tick START/END (main thread). */
+    public static void onFrame(boolean frameStart) {
+        if (!running || !frameStart) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (lastFrame != 0 && phase >= 0 && now - phaseStart >= SETTLE_NS) {
+            if (curN == cur.length) {
+                cur = Arrays.copyOf(cur, cur.length * 2);
+            }
+            cur[curN++] = (now - lastFrame) / 1e6f;
+            selfNanos += SelfTime.take();
+            selfFrames++;
+        } else {
+            SelfTime.take(); // discard settle time
+        }
+        lastFrame = now;
+    }
+
+    /** Client tick (main thread): phase changes, cancel checks. */
+    public static void onClientTick() {
+        if (!running) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null || mc.world == null) {
+            finish(mc, "world closed");
+            return;
+        }
+        double dx = mc.player.posX - startX, dy = mc.player.posY - startY, dz = mc.player.posZ - startZ;
+        if (dx * dx + dy * dy + dz * dz > 4) {
+            finish(mc, "you moved");
+            return;
+        }
+        if (mc.currentScreen != null) {
+            finish(mc, "a menu was opened");
+            return;
+        }
+        long now = System.nanoTime();
+        long len = phase < 0 ? WARMUP_NS : SETTLE_NS + MEASURE_NS;
+        if (now - phaseStart < len) {
+            return;
+        }
+        if (phase >= 0) {
+            frames.add(Arrays.copyOf(cur, curN));
+            serverMs[phase] = serverTickMs(mc);
+            selfPerPhase[phase] = selfFrames > 0 ? selfNanos / selfFrames : 0;
+            framesPerPhase[phase] = curN;
+        }
+        curN = 0;
+        selfNanos = 0;
+        selfFrames = 0;
+        phase++;
+        if (phase >= PHASES.length) {
+            report(mc);
+            finish(mc, null);
+            return;
+        }
+        SimplifyConfig.enabled = PHASES[phase];
+        TerrainCuller.requestRebuild();
+        phaseStart = now;
+    }
+
+    private static double serverTickMs(Minecraft mc) {
+        IntegratedServer s = mc.getIntegratedServer();
+        if (s == null) {
+            return -1;
+        }
+        long sum = 0;
+        for (long t : s.tickTimeArray) {
+            sum += t;
+        }
+        return sum / (double) s.tickTimeArray.length / 1e6;
+    }
+
+    private static void report(Minecraft mc) {
+        double[] onStats = combine(true), offStats = combine(false);
+        double srvOn = avgServer(true), srvOff = avgServer(false);
+        double selfMs = 0;
+        int n = 0;
+        for (int i = 0; i < PHASES.length; i++) {
+            if (PHASES[i]) {
+                selfMs += selfPerPhase[i] / 1e6;
+                n++;
+            }
+        }
+        selfMs /= Math.max(1, n);
+        double frameMsOn = onStats[0] > 0 ? 1000.0 / onStats[0] : 0;
+        List<String> lines = new ArrayList<>();
+        lines.add("§6[Simplify]§r Benchmark results (2 x 6 s each, same spot):");
+        lines.add(String.format("  §aON §r: %.0f fps avg, %.0f fps 1%% low%s", onStats[0], onStats[1],
+                srvOn >= 0 ? String.format(", server %.1f ms/tick", srvOn) : ""));
+        lines.add(String.format("  §cOFF§r: %.0f fps avg, %.0f fps 1%% low%s", offStats[0], offStats[1],
+                srvOff >= 0 ? String.format(", server %.1f ms/tick", srvOff) : ""));
+        lines.add(String.format("  Simplify's own main-thread time: %.2f ms per frame (%.1f%% of a frame)", selfMs,
+                frameMsOn > 0 ? 100 * selfMs / frameMsOn : 0));
+        lines.add(String.format("  => %s%.0f%% average FPS, %s%.0f%% 1%% lows", onStats[0] >= offStats[0] ? "+" : "",
+                pct(onStats[0], offStats[0]), onStats[1] >= offStats[1] ? "+" : "", pct(onStats[1], offStats[1])));
+        lastResult = lines;
+        for (String l : lines) {
+            say(mc, l);
+            Simplify.LOG.info(l.replaceAll("§.", ""));
+        }
+    }
+
+    private static double pct(double a, double b) {
+        return b > 0 ? 100 * (a - b) / b : 0;
+    }
+
+    private static double avgServer(boolean on) {
+        double s = 0;
+        int n = 0;
+        for (int i = 0; i < PHASES.length; i++) {
+            if (PHASES[i] == on && serverMs[i] >= 0) {
+                s += serverMs[i];
+                n++;
+            }
+        }
+        return n == 0 ? -1 : s / n;
+    }
+
+    /** {average fps, 1% low fps (average of the slowest 1% of frames)} over all phases with that setting. */
+    private static double[] combine(boolean on) {
+        int total = 0;
+        double ms = 0;
+        for (int i = 0; i < frames.size(); i++) {
+            if (PHASES[i] == on) {
+                for (float f : frames.get(i)) {
+                    ms += f;
+                }
+                total += frames.get(i).length;
+            }
+        }
+        if (total == 0) {
+            return new double[]{0, 0};
+        }
+        float[] all = new float[total];
+        int k = 0;
+        for (int i = 0; i < frames.size(); i++) {
+            if (PHASES[i] == on) {
+                float[] f = frames.get(i);
+                System.arraycopy(f, 0, all, k, f.length);
+                k += f.length;
+            }
+        }
+        Arrays.sort(all);
+        int worst = Math.max(1, total / 100);
+        double w = 0;
+        for (int i = total - worst; i < total; i++) {
+            w += all[i];
+        }
+        return new double[]{1000.0 * total / ms, 1000.0 * worst / w};
+    }
+
+    private static void finish(Minecraft mc, String cancelledBecause) {
+        running = false;
+        SelfTime.on = false;
+        SelfTime.reset();
+        SimplifyConfig.enabled = originalEnabled;
+        TerrainCuller.requestRebuild();
+        if (cancelledBecause != null) {
+            say(mc, "§6[Simplify]§r Benchmark cancelled: " + cancelledBecause + ".");
+        }
+    }
+
+    private static void say(Minecraft mc, String s) {
+        if (mc.player != null) {
+            mc.player.sendMessage(new TextComponentString(s));
+        }
+    }
+
+    private Benchmark() {
+    }
+}

@@ -4,7 +4,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simplify.SimplifyConfig;
 import com.simplify.client.chunk.ChunkPriority;
+import com.google.common.base.Predicate;
+import com.simplify.server.ServerLag;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMap;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.world.WorldServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -47,6 +51,42 @@ public abstract class MixinPlayerChunkMap {
             require = 0)
     private <T> void simplify$sendAheadFirst(List<T> list, Comparator<? super T> vanilla, Operation<Void> original) {
         original.call(list, ChunkPriority.comparatorFor(getWorldServer(), list, vanilla));
+    }
+
+    /** Which missing chunks may be generated now (generation distance, adaptive budget); others only load from disk. */
+    @WrapOperation(method = "tick",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/management/PlayerChunkMapEntry;hasPlayerMatching(Lcom/google/common/base/Predicate;)Z"),
+            require = 0)
+    private boolean simplify$mayGenerate(PlayerChunkMapEntry entry, Predicate<EntityPlayerMP> pred, Operation<Boolean> original) {
+        boolean vanilla = original.call(entry, pred);
+        WorldServer w = getWorldServer();
+        if (!vanilla || !ChunkPriority.isActive(w)) {
+            return vanilla;
+        }
+        return ServerLag.INSTANCE.mayGenerate(entry.getPos().x, entry.getPos().z, w.playerEntities);
+    }
+
+    /** Time chunk generation (charged to the budget); chunks we didn't allow to generate are only retried now and then. */
+    @WrapOperation(method = "tick",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/management/PlayerChunkMapEntry;providePlayerChunk(Z)Z"),
+            require = 0)
+    private boolean simplify$provide(PlayerChunkMapEntry entry, boolean canGenerate, Operation<Boolean> original) {
+        WorldServer w = getWorldServer();
+        if (!ChunkPriority.isActive(w)) {
+            return original.call(entry, canGenerate);
+        }
+        if (!canGenerate) {
+            // Not ours to generate yet: only a disk load. Spread these retries out (every 10 ticks per chunk).
+            long h = entry.getPos().x * 31L + entry.getPos().z;
+            if (((w.getTotalWorldTime() + h) % 10) != 0) {
+                return false;
+            }
+            return original.call(entry, false);
+        }
+        long t = System.nanoTime();
+        boolean r = original.call(entry, true);
+        ServerLag.INSTANCE.generated(System.nanoTime() - t);
+        return r;
     }
 
     @ModifyConstant(method = "tick", constant = @Constant(longValue = 50000000L), require = 0)

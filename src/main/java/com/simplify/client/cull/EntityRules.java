@@ -19,7 +19,36 @@ public final class EntityRules {
     private static List<Pattern> noLodRules = new ArrayList<>();
     private static List<Pattern> noCullRules = new ArrayList<>();
 
+    // server thread: its own cache (the maps above are client-thread only)
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean> NO_THROTTLE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile List<Pattern> noThrottleRules = new ArrayList<>();
+
+    /** Server: mobs that always tick at full rate (server.alwaysTick). */
+    public static boolean neverThrottle(Class<?> cls) {
+        List<Pattern> rules = noThrottleRules;
+        if (rules.isEmpty()) {
+            return false;
+        }
+        Boolean v = NO_THROTTLE.get(cls);
+        if (v == null) {
+            v = false;
+            outer:
+            for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Pattern p : rules) {
+                    if (p.matcher(c.getName()).matches()) {
+                        v = true;
+                        break outer;
+                    }
+                }
+            }
+            NO_THROTTLE.put(cls, v);
+        }
+        return v;
+    }
+
     public static void reload() {
+        noThrottleRules = compile(SimplifyConfig.SERVER.alwaysTick);
+        NO_THROTTLE.clear();
         noLodRules = compile(SimplifyConfig.ENTITIES.neverLod);
         noCullRules = compile(SimplifyConfig.ENTITIES.neverCull);
         NO_LOD.clear();

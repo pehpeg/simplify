@@ -45,6 +45,10 @@ public final class SimplifyConfig {
     @Config.Comment("Singleplayer chunk loading (the built-in server). Has no effect on multiplayer servers.")
     public static final Chunks CHUNKS = new Chunks();
 
+    @Config.Name("server")
+    @Config.Comment("Singleplayer server lag (the 'ping' lag in singleplayer: slow block breaking, rubber-banding mobs).")
+    public static final Server SERVER = new Server();
+
     @Config.Name("hud")
     @Config.Comment("On-screen FPS counter.")
     public static final Hud HUD = new Hud();
@@ -463,6 +467,49 @@ public final class SimplifyConfig {
     }
 
     public enum LeafMode { OFF, SMART, HOLLOW }
+
+    public static final class Server {
+        @Config.Comment({"Keep the built-in server's ticks under targetTickMs: world generation only gets the time the rest of",
+                "the tick leaves over (chunks right around you are always generated). Terrain still arrives, spread out",
+                "instead of freezing the server for 100-200 ms per tick."})
+        public boolean adaptiveGeneration = true;
+
+        @Config.Comment("Tick time (ms) to aim for. 50 ms = 20 TPS.")
+        @Config.RangeInt(min = 20, max = 50)
+        public int targetTickMs = 45;
+
+        @Config.Comment("World generation always gets at least this much per tick (ms, on average), even when the server is busy.")
+        @Config.RangeInt(min = 1, max = 50)
+        public int minGenerationMs = 4;
+
+        @Config.Comment("Chunks within this many chunks of you are always generated at once, whatever the budget.")
+        @Config.RangeInt(min = 0, max = 8)
+        public int alwaysGenerateRadius = 3;
+
+        @Config.Comment({"Generate NEW chunks only within this many chunks of you (already generated chunks still load and show",
+                "out to your full render distance). Generating Dregora terrain 32 chunks out is the biggest source of",
+                "singleplayer lag. 0 = up to your render distance (vanilla)."})
+        @Config.RangeInt(min = 0, max = 64)
+        public int generationDistance = 16;
+
+        @Config.Comment({"Mobs far from you (and not fighting, ridden, tamed, a boss or in alwaysTick) only run their AI every",
+                "distantMobTickInterval ticks. Inspired by Spigot's 'entity activation range'."})
+        public boolean throttleDistantMobs = true;
+
+        @Config.Comment("Blocks from the nearest player beyond which mobs count as distant.")
+        @Config.RangeInt(min = 16, max = 256)
+        public int mobActiveRange = 40;
+
+        @Config.Comment("Distant mobs tick once every this many ticks.")
+        @Config.RangeInt(min = 2, max = 20)
+        public int distantMobTickInterval = 4;
+
+        @Config.Comment("Mob classes that always tick at full rate (same matching rules as entities.neverLod).")
+        public String[] alwaysTick = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
+
+        @Config.Comment("F3: show where the server's tick time goes.")
+        public boolean f3ServerBreakdown = true;
+    }
 
     public static final class Chunks {
         @Config.Comment("Generate and send chunks in front of you (movement direction when moving fast, otherwise where you look) "

@@ -747,6 +747,9 @@ public final class AutoTest {
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
+        for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
+            report.add(l);
+        }
         double secs = Math.max(0.001, (System.nanoTime() - startNanos) / 1e9);
         report.add(String.format("during this capture: at most %d sections waiting for a re-test, at least %d culled in view, render distance %d, terrain tests %.0f/s",
                 maxQueued, minSkipped == Integer.MAX_VALUE ? -1 : minSkipped, mc.gameSettings.renderDistanceChunks,
@@ -934,6 +937,14 @@ public final class AutoTest {
             setAll(true, false, false);
             caveView(180).apply(mc);
         }).clean());
+        captures.add(new Capture("N20_benchmark", "The built-in benchmark at spawn (Simplify on vs off)", 820, mc -> {
+            setAll(true, false, false);
+            surface.apply(mc);
+        }).onFoot().moving((mc, t) -> {
+            if (t == 40) {
+                com.simplify.client.bench.Benchmark.start();
+            }
+        }));
     }
 
     private void prepareNatural(Minecraft mc) {
@@ -996,6 +1007,17 @@ public final class AutoTest {
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,
                     jumped >= still * 0.8 ? "OK" : "FAIL"));
+        }
+        List<String> bench = com.simplify.client.bench.Benchmark.lastResult;
+        if (bench == null) {
+            out.add("BENCHMARK: no result (did not finish)");
+        } else {
+            for (String l : bench) {
+                out.add("BENCHMARK " + l.replaceAll("\u00a7.", ""));
+            }
+        }
+        for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
+            out.add("SERVER " + l);
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.addAll(report);
