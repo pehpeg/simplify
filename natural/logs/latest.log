@@ -1,0 +1,1302 @@
+[18:39:49] [main/INFO] [LaunchWrapper]: Loading tweak class name net.minecraftforge.fml.common.launcher.FMLTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Using primary tweak class name net.minecraftforge.fml.common.launcher.FMLTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.common.launcher.FMLTweaker
+[18:39:49] [main/INFO] [FML]: Forge Mod Loader version 14.23.5.2847 for Minecraft 1.12.2 loading
+[18:39:49] [main/INFO] [FML]: Java is OpenJDK 64-Bit Server VM, version 1.8.0_514, running on Linux:amd64:7.0.0-1020-azure, installed at /home/runner/.gradle/jdks/azul_systems__inc_-8-amd64-linux.2/jre
+[18:39:49] [main/ERROR] [FML]: Apache Maven library folder was not in the format expected. Using default libraries directory.
+[18:39:49] [main/ERROR] [FML]: Full: /home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.5.3/7dc72b6d6d8a6dced3d294ed54c2cc3515ade9f4/maven-artifact-3.5.3.jar
+[18:39:49] [main/ERROR] [FML]: Trimmed: /home/runner/.gradle/caches/modules-2/files-2.1/org.apache.maven/maven-artifact/3.5.3/
+[18:39:49] [main/WARN] [FML]: The coremod FMLCorePlugin (net.minecraftforge.fml.relauncher.FMLCorePlugin) is not signed!
+[18:39:49] [main/WARN] [FML]: The coremod FMLForgePlugin (net.minecraftforge.classloading.FMLForgePlugin) is not signed!
+[18:39:49] [main/INFO] [FML]: Searching /home/runner/work/simplify/simplify/run/obfuscated/mods for mods
+[18:39:49] [main/INFO] [FML]: Loading tweaker org.spongepowered.asm.launch.MixinTweaker from !mixinbooter-10.2.jar
+[18:39:49] [main/WARN] [FML]: Found FMLCorePluginContainsFMLMod marker in osxnarratorblocker-1.0.jar. This is not recommended, @Mods should be in a separate jar from the coremod.
+[18:39:49] [main/WARN] [FML]: The coremod com.cleanroommc.osxnarratorblocker.OSXNarratorBlocker does not have a MCVersion annotation, it may cause issues with this version of Minecraft
+[18:39:49] [main/WARN] [FML]: The coremod OSXNarratorBlocker (com.cleanroommc.osxnarratorblocker.OSXNarratorBlocker) is not signed!
+[18:39:49] [main/WARN] [FML]: Found FMLCorePluginContainsFMLMod marker in relictium-1.2.0.jar. This is not recommended, @Mods should be in a separate jar from the coremod.
+[18:39:49] [main/WARN] [FML]: The coremod Sodium (me.jellysquid.mods.sodium.client.SodiumMixinTweaker) is not signed!
+[18:39:49] [main/WARN] [FML]: Found FMLCorePluginContainsFMLMod marker in simplify-1.0.0.jar. This is not recommended, @Mods should be in a separate jar from the coremod.
+[18:39:49] [main/WARN] [FML]: The coremod SimplifyCore (com.simplify.core.SimplifyLoadingPlugin) is not signed!
+[18:39:49] [main/WARN] [FML]: The coremod com.cleanroommc.stripforgereq.StripLatestForgeRequirements does not have a MCVersion annotation, it may cause issues with this version of Minecraft
+[18:39:49] [main/WARN] [FML]: The coremod StripLatestForgeRequirements (com.cleanroommc.stripforgereq.StripLatestForgeRequirements) is not signed!
+[18:39:49] [main/INFO] [LaunchWrapper]: Loading tweak class name net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Loading tweak class name org.spongepowered.asm.launch.MixinTweaker
+[18:39:49] [main/INFO] [mixin]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/work/simplify/simplify/run/obfuscated/mods/!mixinbooter-10.2.jar Service=LaunchWrapper Env=CLIENT
+[18:39:49] [main/INFO] [mixin]: Attempting to load Fernflower decompiler (Threaded mode)
+[18:39:49] [main/INFO] [mixin]: Fernflower could not be loaded, exported classes will not be decompiled. NoClassDefFoundError: org/jetbrains/java/decompiler/main/extern/IResultSaver
+[18:39:49] [main/WARN] [FML]: The coremod zone.rong.mixinbooter.MixinBooterPlugin does not have a MCVersion annotation, it may cause issues with this version of Minecraft
+[18:39:49] [main/WARN] [FML]: The coremod MixinBooter (zone.rong.mixinbooter.MixinBooterPlugin) is not signed!
+[18:39:49] [main/INFO] [MixinBooter]: Initializing Mixins...
+[18:39:49] [main/INFO] [mixin]: Compatibility level set to JAVA_8
+[18:39:49] [main/INFO] [MixinBooter]: Initializing MixinExtras...
+[18:39:49] [main/INFO] [MixinBooter]: Gathering present mods...
+[18:39:49] [main/INFO] [MixinBooter]: Finished gathering 3 mods...
+[18:39:49] [main/INFO] [LaunchWrapper]: Loading tweak class name net.minecraftforge.fml.common.launcher.FMLDeobfTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[18:39:49] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [FML]: Found valid fingerprint for Minecraft. Certificate fingerprint cd99959656f753dc28d863b46769f7f8fbaefcfc
+[18:39:50] [main/ERROR] [FML]: FML appears to be missing any signature data. This is not a good thing
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class org.spongepowered.asm.launch.MixinTweaker
+[18:39:50] [main/INFO] [mixin]: Initialised Mixin FML Remapper Adapter with net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper@63411512
+[18:39:50] [main/INFO] [MixinBooter]: Loading early loader [com.cleanroommc.osxnarratorblocker.OSXNarratorBlocker] for its mixins.
+[18:39:50] [main/INFO] [MixinBooter]: Adding [mixins.osxnarratorblocker.json] mixin configuration.
+[18:39:50] [main/INFO] [MixinBooter]: Loading early loader [me.jellysquid.mods.sodium.client.SodiumMixinTweaker] for its mixins.
+[18:39:50] [main/INFO] [MixinBooter]: Adding [mixins.relictium.json] mixin configuration.
+[18:39:50] [main/INFO] [MixinBooter]: Loading early loader [com.simplify.core.SimplifyLoadingPlugin] for its mixins.
+[18:39:50] [main/INFO] [MixinBooter]: Adding [mixins.simplify.json] mixin configuration.
+[18:39:50] [main/INFO] [MixinBooter]: Adding [mixins.simplify.relictium.json] mixin configuration.
+[18:39:50] [main/INFO] [MixinBooter]: Loading early loader [com.cleanroommc.stripforgereq.StripLatestForgeRequirements] for its mixins.
+[18:39:50] [main/INFO] [MixinBooter]: Adding [mixins.striplatestforgerequirements.json] mixin configuration.
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.common.launcher.FMLDeobfTweaker
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[18:39:50] [main/INFO] [LaunchWrapper]: Loading tweak class name net.minecraftforge.fml.common.launcher.TerminalTweaker
+[18:39:50] [main/INFO] [LaunchWrapper]: Loading tweak class name org.spongepowered.asm.mixin.EnvironmentStateTweaker
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class net.minecraftforge.fml.common.launcher.TerminalTweaker
+[18:39:50] [main/INFO] [LaunchWrapper]: Calling tweak class org.spongepowered.asm.mixin.EnvironmentStateTweaker
+[18:39:50] [main/INFO] [Relictium]: Loaded configuration file for Relictium: 30 options available, 0 override(s) found
+[18:39:50] [main/INFO] [LaunchWrapper]: Launching wrapped minecraft {net.minecraft.client.main.Main}
+[18:39:50] [main/INFO] [MixinExtras|Service]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.0-beta.4).
+[18:39:51] [Client thread/INFO] [net.minecraft.client.Minecraft]: Setting user: Developer
+[18:39:52] [Client thread/INFO] [net.minecraft.client.Minecraft]: LWJGL Version: 2.9.4
+[18:39:53] [Client thread/INFO] [FML]: Could not load splash.properties, will create a default one
+[18:39:53] [Client thread/INFO] [FML]: -- System Details --
+Details:
+	Minecraft Version: 1.12.2
+	Operating System: Linux (amd64) version 7.0.0-1020-azure
+	Java Version: 1.8.0_514, Azul Systems, Inc.
+	Java VM Version: OpenJDK 64-Bit Server VM (mixed mode), Azul Systems, Inc.
+	Memory: 1186521008 bytes (1131 MB) / 1690304512 bytes (1612 MB) up to 5726797824 bytes (5461 MB)
+	JVM Flags: 2 total; -Xms1G -Xmx6G
+	IntCache: cache: 0, tcache: 0, allocated: 0, tallocated: 0
+	FML: 
+	Loaded coremods (and transformers): 
+MixinBooter (!mixinbooter-10.2.jar)
+  
+SimplifyCore (simplify-1.0.0.jar)
+  
+Sodium (relictium-1.2.0.jar)
+  
+OSXNarratorBlocker (osxnarratorblocker-1.0.jar)
+  
+StripLatestForgeRequirements (strip-latest-forge-requirements-1.0.jar)
+  
+	GL info: ' Vendor: 'Mesa' Version: '4.5 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1' Renderer: 'llvmpipe (LLVM 22.1.2, 256 bits)'
+[18:39:53] [Client thread/INFO] [FML]: MinecraftForge v14.23.5.2847 Initialized
+[18:39:53] [Client thread/INFO] [FML]: Starts to replace vanilla recipe ingredients with ore ingredients.
+[18:39:53] [Client thread/INFO] [FML]: Invalid recipe found with multiple oredict ingredients in the same ingredient...
+[18:39:53] [Client thread/INFO] [FML]: Replaced 1227 ore ingredients
+[18:39:53] [Client thread/INFO] [MixinBooter]: Initializing MixinBooter's Mod Container.
+[18:39:53] [Client thread/INFO] [FML]: Searching /home/runner/work/simplify/simplify/run/obfuscated/mods for mods
+[18:39:53] [Client thread/WARN] [FML]: Mod vintagium is missing the required element 'version' and a version.properties file could not be found. Falling back to metadata version 1.2.0
+[18:39:53] [Client thread/INFO] [FML]: Forge Mod Loader has identified 7 mods to load
+[18:39:53] [Client thread/INFO] [FML]: FML has found a non-mod file osxnarratorblocker-1.0.jar in your mods directory. It will now be injected into your classpath. This could severe stability issues, it should be removed if possible.
+[18:39:54] [Client thread/INFO] [FML]: Attempting connection with missing mods [minecraft, mcp, FML, forge, mixinbooter, vintagium, simplify] at CLIENT
+[18:39:54] [Client thread/INFO] [FML]: Attempting connection with missing mods [minecraft, mcp, FML, forge, mixinbooter, vintagium, simplify] at SERVER
+[18:39:54] [Client thread/INFO] [net.minecraft.client.resources.SimpleReloadableResourceManager]: Reloading ResourceManager: Default, FMLFileResourcePack:Forge Mod Loader, FMLFileResourcePack:Minecraft Forge, FMLFileResourcePack:Relictium, FMLFileResourcePack:Simplify
+[18:39:54] [Client thread/INFO] [FML]: Processing ObjectHolder annotations
+[18:39:54] [Client thread/INFO] [FML]: Found 1169 ObjectHolder annotations
+[18:39:54] [Client thread/INFO] [FML]: Identifying ItemStackHolder annotations
+[18:39:54] [Client thread/INFO] [FML]: Found 0 ItemStackHolder annotations
+[18:39:54] [Client thread/INFO] [FML]: Configured a dormant chunk cache size of 0
+[18:39:54] [Forge Version Check/INFO] [forge.VersionCheck]: [forge] Starting version check at http://files.minecraftforge.net/maven/net/minecraftforge/forge/promotions_slim.json
+[18:39:54] [Client thread/INFO] [FML]: Applying holder lookups
+[18:39:54] [Client thread/INFO] [FML]: Holder lookups applied
+[18:39:54] [Client thread/INFO] [FML]: Applying holder lookups
+[18:39:54] [Client thread/INFO] [FML]: Holder lookups applied
+[18:39:54] [Client thread/INFO] [FML]: Applying holder lookups
+[18:39:54] [Client thread/INFO] [FML]: Holder lookups applied
+[18:39:54] [Client thread/INFO] [FML]: Applying holder lookups
+[18:39:54] [Client thread/INFO] [FML]: Holder lookups applied
+[18:39:54] [Client thread/INFO] [FML]: Injecting itemstacks
+[18:39:54] [Client thread/INFO] [FML]: Itemstack injection complete
+[18:39:54] [Sound Library Loader/INFO] [net.minecraft.client.audio.SoundManager]: Starting up SoundSystem...
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: Initializing LWJGL OpenAL
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: (The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
+[18:39:54] [Forge Version Check/INFO] [forge.VersionCheck]: [forge] Found status: OUTDATED Target: 14.23.5.2859
+[18:39:54] [Thread-4/ERROR] [net.minecraft.client.audio.SoundManager]: Error in class 'LibraryLWJGLOpenAL'
+[18:39:54] [Thread-4/ERROR] [net.minecraft.client.audio.SoundManager]: Unable to initialize OpenAL.  Probable cause: OpenAL not supported.
+[18:39:54] [Thread-4/WARN] [net.minecraft.client.audio.SoundManager]: ERROR MESSAGE:
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: Could not locate OpenAL library.
+[18:39:54] [Thread-4/WARN] [net.minecraft.client.audio.SoundManager]: STACK TRACE:
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: org.lwjgl.openal.AL.create(AL.java:156)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: org.lwjgl.openal.AL.create(AL.java:102)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: org.lwjgl.openal.AL.create(AL.java:206)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: paulscode.sound.libraries.LibraryLWJGLOpenAL.init(LibraryLWJGLOpenAL.java:164)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: paulscode.sound.SoundSystem.CommandNewLibrary(SoundSystem.java:1576)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: paulscode.sound.SoundSystem.CommandQueue(SoundSystem.java:2572)
+[18:39:54] [Thread-4/INFO] [net.minecraft.client.audio.SoundManager]: paulscode.sound.CommandThread.run(CommandThread.java:121)
+[18:39:55] [Sound Library Loader/WARN] [net.minecraft.client.audio.SoundManager]: ERROR MESSAGE:
+[18:39:55] [Sound Library Loader/INFO] [net.minecraft.client.audio.SoundManager]: Could not locate OpenAL library.
+[18:39:55] [Sound Library Loader/INFO] [net.minecraft.client.audio.SoundManager]: Starting up SoundSystem...
+[18:39:55] [Thread-3/INFO] [FML]: Using sync timing. 200 frames of Display.update took 556705329 nanos
+[18:39:55] [Thread-6/INFO] [net.minecraft.client.audio.SoundManager]: Switching to No Sound
+[18:39:55] [Thread-6/INFO] [net.minecraft.client.audio.SoundManager]: (Silent Mode)
+[18:39:55] [Client thread/INFO] [FML]: Max texture size: 16384
+[18:39:55] [Sound Library Loader/INFO] [net.minecraft.client.audio.SoundManager]: Sound engine started
+[18:39:56] [Client thread/INFO] [net.minecraft.client.renderer.texture.TextureMap]: Created: 512x512 textures-atlas
+[18:39:56] [Client thread/INFO] [FML]: Applying holder lookups
+[18:39:56] [Client thread/INFO] [FML]: Holder lookups applied
+[18:39:56] [Client thread/INFO] [Simplify]: Simplify starting. Relictium detected: true
+[18:39:57] [Client thread/INFO] [Simplify]: [AutoTest] enabled
+[18:39:57] [Client thread/INFO] [FML]: Injecting itemstacks
+[18:39:57] [Client thread/INFO] [FML]: Itemstack injection complete
+[18:39:57] [Client thread/INFO] [FML]: Forge Mod Loader has successfully loaded 7 mods
+[18:39:57] [Client thread/WARN] [com.mojang.text2speech.NarratorLinux]: ERROR : Couldn't load Narrator library : Unable to load library 'fliteWrapper': Can't obtain InputStream for linux-x86-64/libfliteWrapper.so
+[18:39:57] [Realms Notification Availability checker #1/INFO] [com.mojang.realmsclient.client.RealmsClient]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[18:39:58] [Client thread/INFO] [Simplify]: [AutoTest] Creating test world
+[18:39:59] [Server thread/INFO] [net.minecraft.server.integrated.IntegratedServer]: Starting integrated minecraft server version 1.12.2
+[18:39:59] [Server thread/INFO] [net.minecraft.server.integrated.IntegratedServer]: Generating keypair
+[18:39:59] [Server thread/INFO] [FML]: Injecting existing registry data into this server instance
+[18:39:59] [Server thread/INFO] [FML]: Applying holder lookups
+[18:39:59] [Server thread/INFO] [FML]: Holder lookups applied
+[18:39:59] [Server thread/INFO] [FML]: Loading dimension 0 (simplify_autotest) (net.minecraft.server.integrated.IntegratedServer@7947dbf6)
+[18:39:59] [Server thread/INFO] [net.minecraft.advancements.AdvancementList]: Loaded 488 advancements
+[18:39:59] [Server thread/INFO] [FML]: Loading dimension -1 (simplify_autotest) (net.minecraft.server.integrated.IntegratedServer@7947dbf6)
+[18:39:59] [Server thread/INFO] [FML]: Loading dimension 1 (simplify_autotest) (net.minecraft.server.integrated.IntegratedServer@7947dbf6)
+[18:39:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Preparing start region for level 0
+[18:40:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Preparing spawn area: 28%
+[18:40:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Preparing spawn area: 63%
+[18:40:02] [Server thread/INFO] [FML]: Unloading dimension -1
+[18:40:02] [Server thread/INFO] [FML]: Unloading dimension 1
+[18:40:02] [Server thread/INFO] [net.minecraft.server.integrated.IntegratedServer]: Changing view distance to 12, from 10
+[18:40:03] [Netty Local Client IO #0/INFO] [FML]: Server protocol version 2
+[18:40:03] [Netty Server IO #1/INFO] [FML]: Client protocol version 2
+[18:40:03] [Netty Server IO #1/INFO] [FML]: Client attempting to join with 7 mods : minecraft@1.12.2,FML@8.0.99.99,forge@14.23.5.2847,mixinbooter@10.2,mcp@9.42,simplify@1.0.0,vintagium@1.2.0
+[18:40:03] [Netty Local Client IO #0/INFO] [FML]: [Netty Local Client IO #0] Client side modded connection established
+[18:40:03] [Server thread/INFO] [FML]: [Server thread] Server side modded connection established
+[18:40:03] [Server thread/INFO] [net.minecraft.server.management.PlayerList]: Developer[local:E:6422d077] logged in with entity id 355 at (25.5, 65.0, -122.5)
+[18:40:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Developer joined the game
+[18:40:03] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:40:04] [Server thread/INFO] [net.minecraft.server.integrated.IntegratedServer]: Saving and pausing game...
+[18:40:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Saving chunks for level 'simplify_autotest'/overworld
+[18:40:05] [Client thread/INFO] [Simplify]: [AutoTest] World loaded, moving to the test area
+[18:40:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 160.0, -124.5
+[18:40:05] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] [Server: Teleported Developer to 20.5, 160.0, -124.5]
+[18:40:25] [Client thread/INFO] [Simplify]: [AutoTest] Building scene
+[18:40:25] [Client thread/INFO] [Simplify]: [AutoTest] Natural world: spawn 20,-124, flight height 89.0, cave at 58,23,-182 (score 52)
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Game rule doMobSpawning has been updated to false
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Game rule doDaylightCycle has been updated to false
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Game rule doWeatherCycle has been updated to false
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Game rule sendCommandFeedback has been updated to false
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Game rule randomTickSpeed has been updated to 0
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Set the time to 6000
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Changing to clear weather
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed item.tile.mushroom
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed item.tile.mushroom
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Spider
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Spider
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Spider
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Enderman
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Enderman
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cartographer
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Cleric
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Fletcher
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Butcher
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Tool Smith
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Tool Smith
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Librarian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Squid
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Bat
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Spider
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Zombie
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Creeper
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Skeleton
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Elder Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Elder Guardian
+[18:40:25] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Killed Elder Guardian
+[18:40:25] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] [Server: Game rule doMobSpawning has been updated to false]
+[18:40:25] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] [Server: Game rule doDaylightCycle has been updated to false]
+[18:40:25] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] [Server: Game rule doWeatherCycle has been updated to false]
+[18:40:26] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:40:40] [Client thread/INFO] [Simplify]: [AutoTest] Capture N01_surface_off: Spawn, looking north, Simplify off
+[18:40:40] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:40:40] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:40:40] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:40:45] [Client thread/INFO] [Simplify]: [AutoTest] Capture N02_surface_on: Same view, Simplify on, then cave culling off (_off)
+[18:40:45] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:40:45] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:40:45] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:40:50] [Client thread/INFO] [Simplify]: [AutoTest] Capture N03_surface_stats: Same view, F3 + cull boxes
+[18:40:52] [Client thread/INFO] [Simplify]: [AutoTest] Capture N04_walk_mid: Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk
+[18:40:52] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.6, 63.382, -124.5
+[18:40:52] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.2, 63.694, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.8, 63.938, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.4, 64.111, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.0, 64.215, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.6, 64.25, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.2, 64.215, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.8, 64.111, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.4, 63.938, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 63.694, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.6, 63.382, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.2, 63.0, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.8, 63.382, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.4, 63.694, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.0, 63.938, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.6, 64.111, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.2, 64.215, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.8, 64.25, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.4, 64.215, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 64.111, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.6, 63.938, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.2, 63.694, -124.5
+[18:40:53] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.8, 63.382, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.4, 63.0, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.0, 63.382, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.6, 63.694, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.2, 63.938, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.8, 64.111, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.4, 64.215, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 64.25, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.6, 64.215, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.2, 64.111, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.8, 63.938, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.4, 63.694, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.0, 63.382, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.6, 63.0, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.2, 63.382, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.8, 63.694, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.4, 63.938, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 64.111, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.6, 64.215, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.2, 64.25, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.8, 64.215, -124.5
+[18:40:54] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.4, 64.111, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.0, 69.938, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.6, 69.694, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.2, 69.382, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.8, 69.0, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.4, 69.382, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 69.694, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.4, 69.938, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.8, 70.111, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.2, 70.215, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.6, 70.25, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.0, 70.215, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.4, 70.111, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.8, 69.938, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.2, 67.694, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.6, 67.382, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 69.0, -124.5
+[18:40:55] [Client thread/INFO] [Simplify]: [AutoTest] Capture N05_walk_end: Walk 100 ticks then stop; screenshot right after, then cave culling off (_off)
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.6, 63.382, -124.5
+[18:40:55] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.2, 63.694, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.8, 63.938, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.4, 64.111, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.0, 64.215, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.6, 64.25, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.2, 64.215, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.8, 64.111, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.4, 63.938, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 63.694, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.6, 63.382, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.2, 63.0, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.8, 63.382, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.4, 63.694, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.0, 63.938, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.6, 64.111, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.2, 64.215, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.8, 64.25, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.4, 64.215, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 64.111, -124.5
+[18:40:56] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.6, 63.938, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.2, 63.694, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.8, 63.382, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.4, 63.0, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.0, 63.382, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.6, 63.694, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.2, 63.938, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.8, 64.111, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.4, 64.215, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 64.25, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.6, 64.215, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.2, 64.111, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.8, 63.938, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.4, 63.694, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.0, 63.382, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.6, 63.0, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.2, 63.382, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.8, 63.694, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.4, 63.938, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 64.111, -124.5
+[18:40:57] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.6, 64.215, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.2, 64.25, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.8, 64.215, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.4, 64.111, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.0, 69.938, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.6, 69.694, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.2, 69.382, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.8, 69.0, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.4, 69.382, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 69.694, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.4, 69.938, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.8, 70.111, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.2, 70.215, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.6, 70.25, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.0, 70.215, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.4, 70.111, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.8, 69.938, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.2, 67.694, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.6, 67.382, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 69.0, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.4, 69.382, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.8, 69.694, -124.5
+[18:40:58] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 5.2, 69.938, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 5.6, 70.111, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.0, 71.215, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.4, 71.25, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.8, 71.215, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.6, 70.938, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.0, 70.694, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.4, 70.382, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.8, 70.0, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 9.2, 70.382, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 9.6, 70.694, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 10.0, 70.938, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 10.4, 71.111, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 10.8, 71.215, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 11.2, 71.25, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 11.6, 71.215, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.0, 71.111, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.4, 70.938, -124.5
+[18:40:59] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.8, 70.694, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 13.2, 70.382, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 13.6, 70.0, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 14.0, 70.382, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 14.4, 70.694, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 14.8, 70.938, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 15.2, 71.111, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 15.6, 71.215, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.0, 71.25, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.4, 71.215, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.8, 71.111, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 17.2, 70.938, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 17.6, 70.694, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 18.0, 70.382, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 18.4, 70.0, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 18.8, 70.382, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 19.2, 70.694, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 19.6, 70.938, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:00] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 70.0, -124.5
+[18:41:01] [Client thread/INFO] [Simplify]: [AutoTest] Capture N06_walk_mid_pair: Mid-walk screenshot, then cave culling off a moment later (_off)
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.6, 63.382, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -19.2, 63.694, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.8, 63.938, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.4, 64.111, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.0, 64.215, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.6, 64.25, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -17.2, 64.215, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.8, 64.111, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.4, 63.938, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 63.694, -124.5
+[18:41:01] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.6, 63.382, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -15.2, 63.0, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.8, 63.382, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.4, 63.694, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.0, 63.938, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.6, 64.111, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -13.2, 64.215, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.8, 64.25, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.4, 64.215, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 64.111, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.6, 63.938, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -11.2, 63.694, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.8, 63.382, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.4, 63.0, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.0, 63.382, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.6, 63.694, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -9.2, 63.938, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.8, 64.111, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.4, 64.215, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 64.25, -124.5
+[18:41:02] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.6, 64.215, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -7.2, 64.111, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.8, 63.938, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.4, 63.694, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.0, 63.382, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.6, 63.0, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -5.2, 63.382, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.8, 63.694, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.4, 63.938, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 64.111, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.6, 64.215, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -3.2, 64.25, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.8, 64.215, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.4, 64.111, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.0, 69.938, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.6, 69.694, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -1.2, 69.382, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.8, 69.0, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -0.4, 69.382, -124.5
+[18:41:03] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 69.694, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.4, 69.938, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.8, 70.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.2, 70.215, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 1.6, 70.25, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.0, 70.215, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.4, 70.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.8, 69.938, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.2, 67.694, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 3.6, 67.382, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 69.0, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.4, 69.382, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.8, 69.694, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 5.2, 69.938, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 5.6, 70.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.0, 71.215, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.4, 71.25, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.8, 71.215, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:04] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 7.2, 71.111, -124.5
+[18:41:05] [Client thread/INFO] [Simplify]: [AutoTest] Capture N07_still: Standing still at spawn
+[18:41:05] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:10] [Client thread/INFO] [Simplify]: [AutoTest] Capture N08_after_jumps: Three jumps at spawn, stats 1 s after landing
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.25, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:10] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.25, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.25, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.215, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 71.111, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.938, -124.5
+[18:41:11] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.694, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.382, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:12] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:13] [Client thread/INFO] [Simplify]: [AutoTest] Capture N09_fly_warmup: Flight path once, so both compared flights see generated chunks
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -58.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -56.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -54.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -52.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -50.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -48.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -46.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -44.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -42.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -40.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -38.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -36.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -34.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -32.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -30.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -28.0, 89.0, -124.5
+[18:41:13] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -26.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -24.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -22.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -20.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 10.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.0, 89.0, -124.5
+[18:41:14] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 14.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 18.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 22.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 24.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 26.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 28.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 30.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 32.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 34.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 36.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 38.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 40.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 42.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 44.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 46.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 48.0, 89.0, -124.5
+[18:41:15] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 50.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 52.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 54.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 56.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 60.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 62.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 64.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 66.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 68.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 70.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 72.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 74.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 76.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 78.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 80.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 82.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 84.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 86.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 88.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 90.0, 89.0, -124.5
+[18:41:16] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 92.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 94.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 96.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 98.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:17] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:18] [Client thread/INFO] [Simplify]: [AutoTest] Capture N10_fly40_mid: Flying east at 40 blocks/s, stats mid-flight
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -58.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -56.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -54.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -52.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -50.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -48.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -46.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -44.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -42.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -40.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -38.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -36.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -34.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -32.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -30.0, 89.0, -124.5
+[18:41:18] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -28.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -26.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -24.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -22.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -20.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -18.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -14.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -10.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -6.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -2.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 2.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 6.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 10.0, 89.0, -124.5
+[18:41:19] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 14.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 18.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 89.0, -124.5
+[18:41:20] [Client thread/INFO] [Simplify]: [AutoTest] Capture N11_fly80_mid: Flying east at 80 blocks/s, stats mid-flight
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -56.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -52.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -48.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -44.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -40.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -36.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -32.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -28.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -24.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -20.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 89.0, -124.5
+[18:41:20] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 24.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 28.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 32.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 36.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 40.0, 89.0, -124.5
+[18:41:21] [Client thread/INFO] [Simplify]: [AutoTest] Capture N12_fly80_end: 80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -56.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -52.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -48.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -44.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -40.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -36.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -32.0, 89.0, -124.5
+[18:41:21] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -28.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -24.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -20.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -16.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -12.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -8.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to -4.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 0.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 4.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 8.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 12.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 16.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 24.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 28.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 32.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 36.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 40.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 44.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 48.0, 89.0, -124.5
+[18:41:22] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 52.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 56.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 60.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 64.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 68.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 72.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 76.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 80.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 84.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 88.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 92.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 96.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:23] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:24] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:24] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:24] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 100.0, 89.0, -124.5
+[18:41:24] [Client thread/INFO] [Simplify]: [AutoTest] Capture N15_cave: Inside a cave, then cave culling off (_off)
+[18:41:24] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:24] [Client thread/INFO] [net.minecraft.advancements.AdvancementList]: Loaded 7 advancements
+[18:41:30] [Client thread/INFO] [Simplify]: [AutoTest] Capture N16_cave_stats: Same cave view, F3 + cull boxes + wireframe
+[18:41:32] [Client thread/INFO] [Simplify]: [AutoTest] Capture N17_cave_turn: Turning around in the cave (2 s), stats at the end
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:32] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:33] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:34] [Client thread/INFO] [Simplify]: [AutoTest] Capture N19_cave_back: Cave, looking the other way, then cave culling off (_off)
+[18:41:34] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 58.5, 23.0, -182.5
+[18:41:39] [Client thread/INFO] [Simplify]: [AutoTest] Capture N20_benchmark: The built-in benchmark at spawn (Simplify on vs off)
+[18:41:39] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Teleported Developer to 20.5, 70.0, -124.5
+[18:41:41] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] §6[Simplify]§r Benchmark started: stand still and don't open menus (~46 s).
+[18:41:48] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:41:48] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:41:59] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:41:59] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:42:10] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:42:10] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:42:21] [Client thread/INFO] [ChunkBuilder]: Stopping worker threads
+[18:42:21] [Client thread/INFO] [ChunkBuilder]: Started 1 worker threads
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT] §6[Simplify]§r Benchmark results (4 x 4 s each, alternating, same spot):
+[18:42:27] [Client thread/INFO] [Simplify]: [Simplify] Benchmark results (4 x 4 s each, alternating, same spot):
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   §aON §r: 56 fps avg, 36 fps 1% low, server 0.8 ms/tick
+[18:42:27] [Client thread/INFO] [Simplify]:   ON : 56 fps avg, 36 fps 1% low, server 0.8 ms/tick
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   §cOFF§r: 34 fps avg, 16 fps 1% low, server 1.4 ms/tick
+[18:42:27] [Client thread/INFO] [Simplify]:   OFF: 34 fps avg, 16 fps 1% low, server 1.4 ms/tick
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   Simplify's own main-thread time: 0.05 ms per frame (0.3% of a frame)
+[18:42:27] [Client thread/INFO] [Simplify]:   Simplify's own main-thread time: 0.05 ms per frame (0.3% of a frame)
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   Simplify's background threads: 2% of one CPU core
+[18:42:27] [Client thread/INFO] [Simplify]:   Simplify's background threads: 2% of one CPU core
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   Round by round: +55%, +64%, +62%, +75% (median +63%; if these disagree a lot, the world was still busy - run it again)
+[18:42:27] [Client thread/INFO] [Simplify]:   Round by round: +55%, +64%, +62%, +75% (median +63%; if these disagree a lot, the world was still busy - run it again)
+[18:42:27] [Client thread/INFO] [net.minecraft.client.gui.GuiNewChat]: [CHAT]   => +64% average FPS, +128% 1% lows
+[18:42:27] [Client thread/INFO] [Simplify]:   => +64% average FPS, +128% 1% lows
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Simplify in-game autotest: PASS (all captures taken) [normal world, seed 8091867987493326313]
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N02_surface_on_off vs N02_surface_on: 0.00% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N05_walk_end_off vs N05_walk_end: 0.00% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N06_walk_mid_pair_off vs N06_walk_mid_pair: 0.00% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N12_fly80_end_off vs N12_fly80_end: 0.00% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N15_cave_off vs N15_cave: 0.00% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] HOLES CHECK N19_cave_back_off vs N19_cave_back: 0.02% of pixels differ -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] JUMP CHECK: 279 sections culled standing still, 245 right after jumping -> OK
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK [Simplify] Benchmark results (4 x 4 s each, alternating, same spot):
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   ON : 56 fps avg, 36 fps 1% low, server 0.8 ms/tick
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   OFF: 34 fps avg, 16 fps 1% low, server 1.4 ms/tick
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   Simplify's own main-thread time: 0.05 ms per frame (0.3% of a frame)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   Simplify's background threads: 2% of one CPU core
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   Round by round: +55%, +64%, +62%, +75% (median +63%; if these disagree a lot, the world was still busy - run it again)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] BENCHMARK   => +64% average FPS, +128% 1% lows
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] SERVER Server 0.8 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 0.6
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] SERVER Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 21 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] GL: llvmpipe (LLVM 22.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] natural world: spawn 20,-124, flight height 89.0, cave spot 58 23 -182
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N01_surface_off ==  Spawn, looking north, Simplify off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=35  simplify=false wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 426/8464 Q: 9+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=49 renderEntityStatic=0 terrain=426
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=0 culled occl=0 dens=0 dist=0 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 1.3 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.69 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 0 of 0 in view (+0 waiting for a re-check) | 303 of 446 around hidden (115 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 1.3 ms/tick: world gen 0.0 (budget 44) | entities 0.0 (0 ticked, 0 skipped far away) | block entities 0.0 (0 skipped far away) | other 1.3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 0/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N01_surface_off.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N02_surface_on ==  Same view, Simplify on, then cave culling off (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=66  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 137/8464 Q: 0+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=426
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.9 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.03 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 289 of 426 in view (+0 waiting for a re-check) | 306 of 454 around hidden (119 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 1.0 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 0.7
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 148 culled in view, render distance 12, terrain tests 91/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=6 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N02_surface_on.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N03_surface_stats ==  Same view, F3 + cull boxes
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=32  simplify=true wireframe=false boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 426/8464 Q: 0+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=426
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.9 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.02 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 0 of 426 in view (+0 waiting for a re-check) | 306 of 454 around hidden (119 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.9 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 0.6
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 0/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=7 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N03_surface_stats.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N04_walk_mid ==  Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=36  simplify=true wireframe=false boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 4.00 70.62 -124.50 | player eye: 4.00 70.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 124/9200 Q: 512+0i  | E: 0/47, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=94 shouldRender=1 renderEntityStatic=0 terrain=263
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=46 culled occl=1 dens=0 dist=45 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=1 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +23/s received, server 7.6 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 30.43 ms/pass, objects=1 hidden=1
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 123 of 276 in view (+0 waiting for a re-check) | 301 of 605 around hidden (125 buried) | terrain pass: 46 tested in 30.4 ms on 1 threads, 270 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 9.0 blocks/s, 7 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 7.4 ms/tick: world gen 0.0 (budget 43) | entities 0.2 (24 ticked, 94 skipped far away) | block entities 0.0 (9 skipped far away) | other 7.2
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (24), EntityElderGuardian 0.0 ms (0) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 446 sections waiting for a re-test, at least 25 culled in view, render distance 12, terrain tests 1374/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=5 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N04_walk_mid.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N05_walk_end ==  Walk 100 ticks then stop; screenshot right after, then cave culling off (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=35  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.00 71.62 -124.50 | player eye: 20.00 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 192/8832 Q: 55+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=451
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +69/s received, server 1.9 ms/tick, 75 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 31.05 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 232 of 451 in view (+0 waiting for a re-check) | 353 of 787 around hidden (184 buried) | terrain pass: 42 tested in 31.0 ms on 1 threads, 257 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 1.9 blocks/s, 3 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 2.1 ms/tick: world gen 0.0 (budget 43) | entities 0.2 (31 ticked, 86 skipped far away) | block entities 0.0 (9 skipped far away) | other 1.9
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (31) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 671 sections waiting for a re-test, at least 60 culled in view, render distance 12, terrain tests 1651/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=6 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N05_walk_end.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N06_walk_mid_pair ==  Mid-walk screenshot, then cave culling off a moment later (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=34  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 6.40 72.79 -124.50 | player eye: 6.40 72.79 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 298/9200 Q: 54+0i  | E: 0/47, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=94 shouldRender=2 renderEntityStatic=0 terrain=445
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=46 culled occl=1 dens=0 dist=44 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +92/s received, server 2.1 ms/tick, 75 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.08 ms/pass, objects=1 hidden=1
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 147 of 445 in view (+0 waiting for a re-check) | 282 of 836 around hidden (172 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 2.8 blocks/s, 3 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 2.1 ms/tick: world gen 0.0 (budget 43) | entities 0.3 (25 ticked, 93 skipped far away) | block entities 0.0 (9 skipped far away) | other 1.8
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.3 ms (25), EntityElderGuardian 0.0 ms (0) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 629 sections waiting for a re-test, at least 53 culled in view, render distance 12, terrain tests 1975/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=2 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N06_walk_mid_pair.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N07_still ==  Standing still at spawn
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=58  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 125/8832 Q: 0+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=404
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 1.0 ms/tick, 75 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.01 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 279 of 404 in view (+0 waiting for a re-check) | 564 of 804 around hidden (210 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 1.0 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 0.7
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 279 culled in view, render distance 12, terrain tests 279/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=6 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N07_still.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N08_after_jumps ==  Three jumps at spawn, stats 1 s after landing
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=37  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 159/8832 Q: 0+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=404
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 1.2 ms/tick, 75 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.02 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 245 of 404 in view (+0 waiting for a re-check) | 484 of 804 around hidden (209 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 1.2 ms/tick: world gen 0.0 (budget 43) | entities 0.3 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 1.0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.3 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 194 sections waiting for a re-test, at least 128 culled in view, render distance 12, terrain tests 745/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=8 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N08_after_jumps.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N09_fly_warmup ==  Flight path once, so both compared flights see generated chunks
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=24  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 100.00 90.62 -124.50 | player eye: 100.00 90.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 384/8832 Q: 19+0i  | E: 0/71, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=142 shouldRender=1 renderEntityStatic=0 terrain=469
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=70 culled occl=0 dens=0 dist=70 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +23/s received, server 12.1 ms/tick, 125 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.00 ms/pass, objects=0 hidden=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 85 of 467 in view (+0 waiting for a re-check) | 121 of 632 around hidden (106 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 12.8 ms/tick: world gen 6.2 (budget 43) | entities 0.3 (38 ticked, 79 skipped far away) | block entities 0.0 (11 skipped far away) | other 6.3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.3 ms (38) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 361 sections waiting for a re-test, at least 65 culled in view, render distance 12, terrain tests 1776/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=1 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N09_fly_warmup.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N10_fly40_mid ==  Flying east at 40 blocks/s, stats mid-flight
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=41  simplify=true wireframe=false boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.00 90.62 -124.50 | player eye: 20.00 90.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 269/8832 Q: 659+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=313
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=0 dens=0 dist=48 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +46/s received, server 11.1 ms/tick, 234 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.06 ms/pass, objects=0 hidden=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 42 of 299 in view (+0 waiting for a re-check) | 107 of 706 around hidden (101 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 42.0 blocks/s, 17 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 11.1 ms/tick: world gen 0.0 (budget 42) | entities 0.2 (25 ticked, 93 skipped far away) | block entities 0.0 (9 skipped far away) | other 11.0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (25), EntityElderGuardian 0.0 ms (0) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 33 culled in view, render distance 12, terrain tests 2556/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N10_fly40_mid.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N11_fly80_mid ==  Flying east at 80 blocks/s, stats mid-flight
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=38  simplify=true wireframe=false boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 40.00 90.62 -124.50 | player eye: 40.00 90.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 339/8848 Q: 461+0i  | E: 0/51, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=102 shouldRender=2 renderEntityStatic=0 terrain=383
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=50 culled occl=0 dens=0 dist=49 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +207/s received, server 6.9 ms/tick, 234 waiting to generate, client chunks: MultiplayerChunkCache: 553, 553
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.03 ms/pass, objects=1 hidden=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 48 of 377 in view (+0 waiting for a re-check) | 110 of 725 around hidden (100 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 82.5 blocks/s, 17 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 8.3 ms/tick: world gen 0.0 (budget 41) | entities 0.2 (26 ticked, 91 skipped far away) | block entities 0.0 (8 skipped far away) | other 8.1
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (26) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least -1 culled in view, render distance 12, terrain tests 3096/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N11_fly80_mid.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N12_fly80_end ==  80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=34  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 100.00 90.62 -124.50 | player eye: 100.00 90.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 403/8832 Q: 0+0i  | E: 0/71, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=142 shouldRender=1 renderEntityStatic=0 terrain=472
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=70 culled occl=0 dens=0 dist=70 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +345/s received, server 4.1 ms/tick, 244 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.02 ms/pass, objects=0 hidden=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 69 of 472 in view (+0 waiting for a re-check) | 100 of 640 around hidden (90 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 17.6 blocks/s, 13 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 5.3 ms/tick: world gen 0.0 (budget 40) | entities 0.2 (33 ticked, 84 skipped far away) | block entities 0.0 (9 skipped far away) | other 5.0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (33), EntityElderGuardian 0.0 ms (0) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 100 sections waiting for a re-test, at least 59 culled in view, render distance 12, terrain tests 2768/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N12_fly80_end.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N15_cave ==  Inside a cave, then cave culling off (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=119  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 58.50 24.62 -182.50 | player eye: 58.50 24.62 -182.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 5/9472 Q: 0+0i  | E: 0/30, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=60 shouldRender=1 renderEntityStatic=0 terrain=7
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=29 culled occl=20 dens=0 dist=9 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +152/s received, server 0.7 ms/tick, 194 waiting to generate, client chunks: MultiplayerChunkCache: 592, 592
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.01 ms/pass, objects=20 hidden=20
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 2 of 7 in view (+0 waiting for a re-check) | 588 of 599 around hidden (497 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.7 ms/tick: world gen 0.0 (budget 45) | entities 0.2 (34 ticked, 84 skipped far away) | block entities 0.0 (7 skipped far away) | other 0.5
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 2 culled in view, render distance 12, terrain tests 252/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=10 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N15_cave.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N16_cave_stats ==  Same cave view, F3 + cull boxes + wireframe
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=113  simplify=true wireframe=true boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 58.50 24.62 -182.50 | player eye: 58.50 24.62 -182.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 7/9472 Q: 0+0i  | E: 0/30, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=60 shouldRender=1 renderEntityStatic=0 terrain=7
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=29 culled occl=20 dens=0 dist=9 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.6 ms/tick, 194 waiting to generate, client chunks: MultiplayerChunkCache: 592, 592
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.00 ms/pass, objects=20 hidden=20
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 0 of 7 in view (+0 waiting for a re-check) | 588 of 599 around hidden (497 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.6 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 84 skipped far away) | block entities 0.0 (7 skipped far away) | other 0.4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 5 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 0/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=5 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N16_cave_stats.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N17_cave_turn ==  Turning around in the cave (2 s), stats at the end
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=97  simplify=true wireframe=false boxes=true frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 58.50 24.62 -182.50 | player eye: 58.50 24.62 -182.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 5/9472 Q: 0+0i  | E: 0/30, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=60 shouldRender=1 renderEntityStatic=0 terrain=7
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=29 culled occl=20 dens=0 dist=9 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.9 ms/tick, 194 waiting to generate, client chunks: MultiplayerChunkCache: 592, 592
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.01 ms/pass, objects=20 hidden=20
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 2 of 7 in view (+0 waiting for a re-check) | 611 of 625 around hidden (520 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.9 ms/tick: world gen 0.0 (budget 44) | entities 0.3 (34 ticked, 84 skipped far away) | block entities 0.0 (7 skipped far away) | other 0.5
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.3 ms (34) | last autosave 14 ms (spread: 575 chunks left)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 2 culled in view, render distance 12, terrain tests 278/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=14 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N17_cave_turn.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N19_cave_back ==  Cave, looking the other way, then cave culling off (_off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=120  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 58.50 24.62 -182.50 | player eye: 58.50 24.62 -182.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 5/9472 Q: 0+0i  | E: 0/30, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=60 shouldRender=1 renderEntityStatic=0 terrain=9
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=29 culled occl=20 dens=0 dist=9 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.6 ms/tick, 194 waiting to generate, client chunks: MultiplayerChunkCache: 592, 592
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.01 ms/pass, objects=20 hidden=20
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 4 of 9 in view (+0 waiting for a re-check) | 611 of 625 around hidden (520 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.7 ms/tick: world gen 0.0 (budget 45) | entities 0.1 (34 ticked, 84 skipped far away) | block entities 0.0 (7 skipped far away) | other 0.6
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.1 ms (34) | last autosave 14 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 0 sections waiting for a re-test, at least 4 culled in view, render distance 12, terrain tests 0/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=12 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N19_cave_back.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] 
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] == N20_benchmark ==  The built-in benchmark at spawn (Simplify on vs off)
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] fps=54  simplify=true wireframe=false boxes=false frozen=false
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cull camera: 20.50 71.62 -124.50 | player eye: 20.50 71.62 -124.50 | vanilla camera off by 0.10
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] vanilla: C: 125/9552 Q: 0+0i  | E: 0/49, B: 0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] hooks: inPass=98 shouldRender=1 renderEntityStatic=0 terrain=404
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] entities: checked=48 culled occl=4 dens=0 dist=44 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=3
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] chunks: +0/s received, server 0.8 ms/tick, 294 waiting to generate, client chunks: MultiplayerChunkCache: 597, 597
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] block entities: checked=0 culled occl=0 dist=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] occlusion thread: 0.01 ms/pass, objects=4 hidden=4
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] cave culling: skipped 279 of 404 in view (+0 waiting for a re-check) | 299 of 438 around hidden (116 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] camera speed 0.0 blocks/s, 1 path points per test
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Server 0.8 ms/tick: world gen 0.0 (budget 44) | entities 0.2 (34 ticked, 83 skipped far away) | block entities 0.0 (9 skipped far away) | other 0.6
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Slowest (per tick): EntityItem 0.2 ms (34) | last autosave 21 ms
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] during this capture: at most 36 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 34/s
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] particles: live=9 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] gpu particles: off
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] screenshot: screenshots/simplify_N20_benchmark.png
+[18:42:29] [Client thread/INFO] [Simplify]: [AutoTest] Done, shutting down
+[18:42:29] [Client thread/INFO] [net.minecraft.client.Minecraft]: Stopping!
+[18:42:29] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Stopping server
+[18:42:29] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Saving players
+[18:42:29] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Saving worlds
+[18:42:29] [Server thread/INFO] [net.minecraft.server.MinecraftServer]: Saving chunks for level 'simplify_autotest'/overworld
+[18:42:29] [Server thread/INFO] [FML]: Unloading dimension 0
+[18:42:29] [Server thread/INFO] [FML]: Applying holder lookups
+[18:42:29] [Server thread/INFO] [FML]: Holder lookups applied
+[18:42:29] [Client thread/INFO] [net.minecraft.client.audio.SoundManager]: SoundSystem shutting down...
+[18:42:29] [Client thread/WARN] [net.minecraft.client.audio.SoundManager]: Author: Paul Lamb, www.paulscode.com
