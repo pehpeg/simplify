@@ -1090,7 +1090,7 @@ public final class AutoTest {
             for (int k = 0; k < steps; k++) {
                 double a = ring == 0 ? 0 : 2 * Math.PI * k / steps;
                 int cx = sx + (int) Math.round(Math.cos(a) * ring * 400), cz = sz + (int) Math.round(Math.sin(a) * ring * 400);
-                int land = 0, hills = 0, total = 0;
+                int land = 0, hills = 0, wooded = 0, total = 0;
                 java.util.Map<String, Integer> kinds = new java.util.HashMap<>();
                 for (int i = -8; i <= 8; i++) {
                     for (int j = -8; j <= 8; j++) {
@@ -1101,6 +1101,10 @@ public final class AutoTest {
                             if (b.getBaseHeight() > 0.3f || b.getHeightVariation() > 0.3f) {
                                 hills++;
                             }
+                            if (b instanceof net.minecraft.world.biome.BiomeForest || b instanceof net.minecraft.world.biome.BiomeTaiga
+                                    || b instanceof net.minecraft.world.biome.BiomeJungle || b instanceof net.minecraft.world.biome.BiomeHills) {
+                                wooded++; // trees: leaves to cull, canopies hiding things - like most modpack worlds
+                            }
                             kinds.merge(b.getBiomeName(), 1, Integer::sum);
                         }
                     }
@@ -1109,15 +1113,16 @@ public final class AutoTest {
                 if (landFrac < 0.97) {
                     continue;
                 }
-                double score = landFrac + 0.1 * Math.min(kinds.size(), 4) + 0.5 * hills / (double) total;
+                double score = landFrac + 0.1 * Math.min(kinds.size(), 4) + 0.3 * hills / (double) total + 1.0 * wooded / (double) total;
                 if (score > bestScore) {
                     bestScore = score;
                     best = new int[]{cx, cz};
-                    bestInfo = String.format("%.0f%% land, %.0f%% hilly, biomes %s", 100 * landFrac, 100.0 * hills / total, kinds.keySet());
+                    bestInfo = String.format("%.0f%% land, %.0f%% wooded, %.0f%% hilly, biomes %s", 100 * landFrac, 100.0 * wooded / total,
+                            100.0 * hills / total, kinds.keySet());
                 }
             }
-            if (best != null && ring >= 2) {
-                break; // good enough, and close to spawn
+            if (best != null && ring >= 4 && bestScore >= 1.6) {
+                break; // land, mostly wooded and varied: good enough, and not too far from spawn
             }
         }
         landInfo = bestInfo;
