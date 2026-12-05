@@ -439,13 +439,31 @@ public final class AutoTest {
                     break;
                 case LOADING:
                     if (mc.world != null && mc.player != null && mc.getIntegratedServer() != null && phaseTicks > 40) {
-                        log("World loaded, moving to the test area");
                         if (NATURAL) {
+                            // find an inland spot from the biome map (on the server thread: biome layers aren't
+                            // thread-safe) instead of using spawn, which can be on a coast
+                            if (landSearch == null) {
+                                final net.minecraft.server.integrated.IntegratedServer srv = mc.getIntegratedServer();
+                                final BlockPos sp = mc.world.getSpawnPoint();
+                                landSearch = srv.callFromMainThread(() -> findLand(srv.getWorld(0), sp.getX(), sp.getZ()));
+                                break;
+                            }
+                            if (!landSearch.isDone()) {
+                                break;
+                            }
+                            int[] land;
+                            try {
+                                land = landSearch.get();
+                            } catch (Exception e) {
+                                land = null;
+                            }
                             BlockPos sp = mc.world.getSpawnPoint();
-                            nx = sp.getX();
-                            nz = sp.getZ();
-                            tp(nx + ".5 160 " + nz + ".5 0 15");
+                            nx = land != null ? land[0] : sp.getX();
+                            nz = land != null ? land[1] : sp.getZ();
+                            log("World loaded, moving to the test area " + nx + "," + nz + (land == null ? " (no inland spot found, using spawn)" : ""));
+                            tp(nx + ".5 200 " + nz + ".5 0 15");
                         } else {
+                            log("World loaded, moving to the test area");
                             tp("0.5 " + SURFACE + " 0.5 0 8");
                         }
                         next(Phase.PREPARE);
@@ -1041,6 +1059,7 @@ public final class AutoTest {
         }
         log("Natural world: spawn " + nx + "," + nz + ", flight height " + flyY
                 + (cave == null ? ", no cave found" : ", cave at " + cave[0] + "," + cave[1] + "," + cave[2] + " (score " + best + ")"));
+        report.add("test area (inland spot from the biome map): " + landInfo);
         report.add("natural world: spawn " + nx + "," + nz + ", flight height " + flyY
                 + (cave == null ? ", NO CAVE FOUND" : ", cave spot " + cave[0] + " " + cave[1] + " " + cave[2]));
     }
@@ -1049,6 +1068,62 @@ public final class AutoTest {
      * Heavy run: hundreds of mobs (normal AI, never despawn), thousands of dropped items, and ticking machines
      * (burning furnaces, hopper chains) both near spawn and beyond 8 chunks. Fixed random seed: same scene every run.
      */
+    private com.google.common.util.concurrent.ListenableFuture<int[]> landSearch;
+    private String landInfo = "";
+
+    private static boolean isWater(net.minecraft.world.biome.Biome b) {
+        return b instanceof net.minecraft.world.biome.BiomeOcean || b instanceof net.minecraft.world.biome.BiomeBeach
+                || b instanceof net.minecraft.world.biome.BiomeRiver;
+    }
+
+    /**
+     * Server thread. Spirals out from spawn (every 400 blocks, up to ~6000) and scores each spot on a 17x17 biome
+     * sample grid covering 512 x 512 blocks: needs >= 97% land; prefers several biomes and hills.
+     */
+    private int[] findLand(net.minecraft.world.WorldServer w, int sx, int sz) {
+        net.minecraft.world.biome.BiomeProvider bp = w.getBiomeProvider();
+        int[] best = null;
+        double bestScore = -1;
+        String bestInfo = "";
+        for (int ring = 0; ring <= 15; ring++) {
+            int steps = ring == 0 ? 1 : ring * 8;
+            for (int k = 0; k < steps; k++) {
+                double a = ring == 0 ? 0 : 2 * Math.PI * k / steps;
+                int cx = sx + (int) Math.round(Math.cos(a) * ring * 400), cz = sz + (int) Math.round(Math.sin(a) * ring * 400);
+                int land = 0, hills = 0, total = 0;
+                java.util.Map<String, Integer> kinds = new java.util.HashMap<>();
+                for (int i = -8; i <= 8; i++) {
+                    for (int j = -8; j <= 8; j++) {
+                        net.minecraft.world.biome.Biome b = bp.getBiome(new BlockPos(cx + i * 32, 64, cz + j * 32));
+                        total++;
+                        if (!isWater(b)) {
+                            land++;
+                            if (b.getBaseHeight() > 0.3f || b.getHeightVariation() > 0.3f) {
+                                hills++;
+                            }
+                            kinds.merge(b.getBiomeName(), 1, Integer::sum);
+                        }
+                    }
+                }
+                double landFrac = land / (double) total;
+                if (landFrac < 0.97) {
+                    continue;
+                }
+                double score = landFrac + 0.1 * Math.min(kinds.size(), 4) + 0.5 * hills / (double) total;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new int[]{cx, cz};
+                    bestInfo = String.format("%.0f%% land, %.0f%% hilly, biomes %s", 100 * landFrac, 100.0 * hills / total, kinds.keySet());
+                }
+            }
+            if (best != null && ring >= 2) {
+                break; // good enough, and close to spawn
+            }
+        }
+        landInfo = bestInfo;
+        return best;
+    }
+
     private void addHeavyLoad(Minecraft mc) {
         java.util.Random rnd = new java.util.Random(1234);
         List<String> cmds = new ArrayList<>();
