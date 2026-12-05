@@ -483,6 +483,7 @@ public final class AutoTest {
                     Capture c = captures.get(captureIndex);
                     mc.player.capabilities.isFlying = !c.onFoot;
                     mc.player.setNoGravity(false);
+                    mc.player.noClip = false;
                     OcclusionCuller occ = OcclusionCuller.INSTANCE;
                     if (phaseTicks > 30) { // after the capture's first teleport has settled
                         maxQueued = Math.max(maxQueued, occ.lastTerrainQueued() - occ.lastTerrainTested());
@@ -498,6 +499,7 @@ public final class AutoTest {
                     if (hold) {
                         // no gravity while held (mid-jump): same spot every tick. Not "flying": that changes the FOV.
                         mc.player.setNoGravity(true);
+                        mc.player.noClip = true; // no collision push-out either (e.g. the walk ends against a cliff)
                         mc.player.motionX = mc.player.motionY = mc.player.motionZ = 0;
                     }
                     if (c.perTick != null && (pendingScreenshot == null || hold)) {
@@ -955,8 +957,16 @@ public final class AutoTest {
             setAll(true, false, false);
             caveView(180).apply(mc);
         }).clean().pairOff());
+        captures.add(new Capture("N20_benchmark", "The built-in benchmark at spawn (Simplify on vs off)", 1000, mc -> {
+            setAll(true, false, false);
+            surface.apply(mc);
+        }).onFoot().moving((mc, t) -> {
+            if (t == 40) {
+                com.simplify.client.bench.Benchmark.start();
+            }
+        }));
         if (HEAVY) {
-            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 2400, mc -> {
+            captures.add(new Capture("N21_detailed_benchmark", "Per-feature benchmark at spawn", 2900, mc -> {
                 setAll(true, false, false);
                 surface.apply(mc);
             }).onFoot().moving((mc, t) -> {
@@ -965,14 +975,6 @@ public final class AutoTest {
                 }
             }));
         }
-        captures.add(new Capture("N20_benchmark", "The built-in benchmark at spawn (Simplify on vs off)", 820, mc -> {
-            setAll(true, false, false);
-            surface.apply(mc);
-        }).onFoot().moving((mc, t) -> {
-            if (t == 40) {
-                com.simplify.client.bench.Benchmark.start();
-            }
-        }));
     }
 
     private void prepareNatural(Minecraft mc) {

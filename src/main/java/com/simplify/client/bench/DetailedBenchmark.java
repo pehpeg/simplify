@@ -15,7 +15,7 @@ import java.util.List;
  * time, to find which feature costs or saves frame time on this machine. ~90 s, stand still.
  */
 public final class DetailedBenchmark {
-    private static final long SETTLE_NS = 3_000_000_000L, MEASURE_NS = 6_000_000_000L;
+    private static final long SETTLE_NS = 2_000_000_000L, MEASURE_NS = 4_000_000_000L;
 
     private static final class Variant {
         final String label;
@@ -61,28 +61,37 @@ public final class DetailedBenchmark {
         SimplifyConfig.LEAVES.mode = sLeaves;
     }
 
+    private static final Runnable ALL_ON = () -> SimplifyConfig.enabled = true;
+    // every variant sits between two "all on" rounds and is compared only with those neighbours
     private static final Variant[] VARIANTS = {
-            new Variant("all on", () -> SimplifyConfig.enabled = true),
+            new Variant("all on", ALL_ON),
             new Variant("all off", () -> SimplifyConfig.enabled = false),
+            new Variant("all on", ALL_ON),
             new Variant("no entity LOD", () -> {
                 SimplifyConfig.ENTITIES.lodEnabled = false;
                 SimplifyConfig.ENTITIES.densityLodEnabled = false;
             }),
+            new Variant("all on", ALL_ON),
             new Variant("no entity culling", () -> {
                 SimplifyConfig.OCCLUSION.cullEntities = false;
                 SimplifyConfig.OCCLUSION.cullTileEntities = false;
                 SimplifyConfig.ENTITIES.distanceCulling = false;
             }),
+            new Variant("all on", ALL_ON),
             new Variant("no cave culling", () -> SimplifyConfig.OCCLUSION.cullTerrain = false),
+            new Variant("all on", ALL_ON),
             new Variant("no particle culling", () -> SimplifyConfig.OCCLUSION.cullParticles = false),
-            new Variant("leaves vanilla", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF),
+            new Variant("all on", ALL_ON),
             new Variant("no server tweaks", () -> {
                 SimplifyConfig.SERVER.adaptiveGeneration = false;
                 SimplifyConfig.SERVER.throttleDistantMobs = false;
                 SimplifyConfig.SERVER.spreadAutosave = false;
             }),
-            new Variant("all on (again)", () -> SimplifyConfig.enabled = true),
-            new Variant("all off (again)", () -> SimplifyConfig.enabled = false),
+            new Variant("all on", ALL_ON),
+            new Variant("leaves vanilla", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF),
+            new Variant("all on", ALL_ON),
+            new Variant("all off", () -> SimplifyConfig.enabled = false),
+            new Variant("all on", ALL_ON),
     };
 
     private static boolean running;
@@ -201,16 +210,15 @@ public final class DetailedBenchmark {
     }
 
     private static void report(Minecraft mc) {
-        double offAvg = (result[1][0] + result[9][0]) / 2, offLow = (result[1][1] + result[9][1]) / 2;
-        double onAvg = (result[0][0] + result[8][0]) / 2;
         List<String> lines = new ArrayList<>();
-        lines.add("§6[Simplify]§r Detailed benchmark (avg fps / 1% low; vs all off):");
-        for (int i = 0; i < VARIANTS.length; i++) {
-            lines.add(String.format("  %-22s %5.1f / %5.1f   %+5.0f%%", VARIANTS[i].label, result[i][0], result[i][1],
-                    offAvg > 0 ? 100 * (result[i][0] - offAvg) / offAvg : 0));
+        lines.add("§6[Simplify]§r Detailed benchmark: each change vs the 'all on' rounds right before and after it");
+        lines.add("  (negative = that feature was helping; positive = it was costing FPS)");
+        for (int i = 1; i < VARIANTS.length; i += 2) {
+            double onAvg = (result[i - 1][0] + result[i + 1][0]) / 2, onLow = (result[i - 1][1] + result[i + 1][1]) / 2;
+            lines.add(String.format("  %-20s avg %5.1f vs %5.1f (%+4.0f%%) | 1%% low %5.1f vs %5.1f (%+4.0f%%)", VARIANTS[i].label,
+                    result[i][0], onAvg, onAvg > 0 ? 100 * (result[i][0] - onAvg) / onAvg : 0,
+                    result[i][1], onLow, onLow > 0 ? 100 * (result[i][1] - onLow) / onLow : 0));
         }
-        lines.add(String.format("  (a feature that helps: turning it off drops below 'all on' %.1f; one that costs: turning it off rises above)",
-                onAvg));
         lastResult = lines;
         for (String l : lines) {
             say(mc, l);

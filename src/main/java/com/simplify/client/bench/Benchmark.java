@@ -17,8 +17,9 @@ import java.util.List;
  * and the log. The player should stand still.
  */
 public final class Benchmark {
-    private static final long SETTLE_NS = 2_000_000_000L, MEASURE_NS = 6_000_000_000L, WARMUP_NS = 2_000_000_000L;
-    private static final boolean[] PHASES = {true, false, true, false};
+    private static final long SETTLE_NS = 1_500_000_000L, MEASURE_NS = 4_000_000_000L, WARMUP_NS = 2_000_000_000L;
+    // on, off, off, on, on, off, off, on: a steady drift (world still loading) cancels out
+    private static final boolean[] PHASES = {true, false, false, true, true, false, false, true};
 
     private static boolean running;
     /** Lines of the last finished benchmark (for the automated test). */
@@ -186,7 +187,7 @@ public final class Benchmark {
         selfMs /= Math.max(1, n);
         double frameMsOn = onStats[0] > 0 ? 1000.0 / onStats[0] : 0;
         List<String> lines = new ArrayList<>();
-        lines.add("§6[Simplify]§r Benchmark results (2 x 6 s each, same spot):");
+        lines.add("§6[Simplify]§r Benchmark results (4 x 4 s each, alternating, same spot):");
         lines.add(String.format("  §aON §r: %.0f fps avg, %.0f fps 1%% low%s", onStats[0], onStats[1],
                 srvOn >= 0 ? String.format(", server %.1f ms/tick", srvOn) : ""));
         lines.add(String.format("  §cOFF§r: %.0f fps avg, %.0f fps 1%% low%s", offStats[0], offStats[1],
@@ -219,6 +220,18 @@ public final class Benchmark {
             }
             lines.add(sb.toString());
         }
+        double[] ratios = new double[PHASES.length / 2];
+        for (int r = 0; r < ratios.length; r++) {
+            int a = 2 * r, b = 2 * r + 1;
+            double fa = fps(frames.get(a)), fb = fps(frames.get(b));
+            double on = PHASES[a] ? fa : fb, off = PHASES[a] ? fb : fa;
+            ratios[r] = off > 0 ? 100 * (on - off) / off : 0;
+        }
+        double[] sorted = ratios.clone();
+        Arrays.sort(sorted);
+        double median = (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+        lines.add(String.format("  Round by round: %s (median %+.0f%%; if these disagree a lot, the world was still busy - run it again)",
+                fmtRounds(ratios), median));
         lines.add(String.format("  => %s%.0f%% average FPS, %s%.0f%% 1%% lows", onStats[0] >= offStats[0] ? "+" : "",
                 pct(onStats[0], offStats[0]), onStats[1] >= offStats[1] ? "+" : "", pct(onStats[1], offStats[1])));
         lastResult = lines;
@@ -226,6 +239,25 @@ public final class Benchmark {
             say(mc, l);
             Simplify.LOG.info(l.replaceAll("§.", ""));
         }
+    }
+
+    private static double fps(float[] f) {
+        double ms = 0;
+        for (float x : f) {
+            ms += x;
+        }
+        return ms > 0 ? 1000.0 * f.length / ms : 0;
+    }
+
+    private static String fmtRounds(double[] r) {
+        StringBuilder sb = new StringBuilder();
+        for (double v : r) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(String.format("%+.0f%%", v));
+        }
+        return sb.toString();
     }
 
     private static double pct(double a, double b) {
