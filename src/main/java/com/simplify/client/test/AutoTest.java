@@ -342,7 +342,7 @@ public final class AutoTest {
             setAll(true, false, false);
             tp(String.format(java.util.Locale.ROOT, "0.5 %d -5.5 0 8", SURFACE));
         }));
-        captures.add(new Capture("44_after_jumps", "Three jumps in place, stats 0.4 s after landing", 44, mc -> {
+        captures.add(new Capture("44_after_jumps", "Three jumps in place, stats 1 s after landing", 56, mc -> {
             setAll(true, false, false);
         }).moving(jumps(0.5, -5.5)));
 
@@ -902,7 +902,7 @@ public final class AutoTest {
             setAll(true, false, false);
             surface.apply(mc);
         }).onFoot());
-        captures.add(new Capture("N08_after_jumps", "Three jumps at spawn, stats 0.4 s after landing", 44,
+        captures.add(new Capture("N08_after_jumps", "Three jumps at spawn, stats 1 s after landing", 56,
                 mc -> setAll(true, false, false)).moving(jumpsN()).onFoot());
 
         captures.add(new Capture("N09_fly_warmup", "Flight path once, so both compared flights see generated chunks", 100,

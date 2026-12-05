@@ -190,11 +190,11 @@ public final class TerrainCuller {
             pendingHideSince = 0;
             return;
         }
-        // Only more things to hide: batch them (a Relictium list rebuild costs main-thread time), at most 4x a second.
+        // Only more things to hide: batch them (a Relictium list rebuild costs main-thread time), at most ~7x a second.
         if (pendingHideSince == 0) {
             pendingHideSince = now;
         }
-        if (now - pendingHideSince >= 250) {
+        if (now - pendingHideSince >= 150) {
             lastCheckedVersion = version;
             pendingHideSince = 0;
             requestRebuild();
