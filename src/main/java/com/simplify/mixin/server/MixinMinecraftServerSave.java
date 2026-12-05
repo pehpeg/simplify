@@ -8,9 +8,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Times autosaves (shown in the F3 server breakdown). */
+/** Times saves (shown in the F3 server breakdown) and spreads the periodic autosave over several ticks. */
 @Mixin(MinecraftServer.class)
 public abstract class MixinMinecraftServerSave {
+
+    /** The every-45-seconds autosave in tick(): spread it out (singleplayer only). Saving on quit is not touched. */
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "tick",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;saveAllWorlds(Z)V"), require = 0)
+    private void simplify$spreadAutosave(MinecraftServer self, boolean silent,
+                                         com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        if (com.simplify.SimplifyConfig.enabled && com.simplify.SimplifyConfig.SERVER.spreadAutosave && !self.isDedicatedServer()) {
+            long t = System.nanoTime();
+            com.simplify.server.SpreadSave.start(self);
+            ServerLag.INSTANCE.saved(System.nanoTime() - t);
+            return;
+        }
+        original.call(self, silent);
+    }
     @Unique
     private long simplify$saveStart;
 

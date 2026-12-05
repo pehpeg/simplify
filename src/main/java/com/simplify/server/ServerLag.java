@@ -51,7 +51,8 @@ public final class ServerLag {
     /** Should this entity skip its tick this time (distant, idle mob)? */
     public boolean skipTick(World w, Entity e) {
         SimplifyConfig.Server cfg = SimplifyConfig.SERVER;
-        if (!cfg.throttleDistantMobs || !(e instanceof EntityLiving)) {
+        boolean item = e instanceof net.minecraft.entity.item.EntityItem || e instanceof net.minecraft.entity.item.EntityXPOrb;
+        if (!cfg.throttleDistantMobs || !(e instanceof EntityLiving || item)) {
             return false;
         }
         double d2 = nearestPlayerDist2(w, e.posX, e.posZ);
@@ -60,6 +61,20 @@ public final class ServerLag {
                 : d2 > (double) cfg.mobActiveRange * cfg.mobActiveRange ? cfg.distantMobTickInterval : 1;
         if (interval <= 1 || ((w.getTotalWorldTime() + e.getEntityId()) % interval) == 0) {
             return false; // close enough, or its turn
+        }
+        if (item) {
+            // dropped items / XP far away: skip, but keep their despawn clock running so they don't pile up
+            if (e instanceof net.minecraft.entity.item.EntityItem) {
+                com.simplify.mixin.server.EntityItemAccessor a = (com.simplify.mixin.server.EntityItemAccessor) e;
+                int age = a.simplify$getAge();
+                if (age != -32768) { // -32768 = never despawns
+                    a.simplify$setAge(age + 1);
+                }
+            } else {
+                ((net.minecraft.entity.item.EntityXPOrb) e).xpOrbAge++;
+            }
+            entSkipped++;
+            return true;
         }
         EntityLiving m = (EntityLiving) e;
         if (m.isBeingRidden() || m.isRiding() || !m.isNonBoss() || m.hurtTime > 0 || m.hasCustomName()
@@ -153,7 +168,17 @@ public final class ServerLag {
     }
 
     @SubscribeEvent
+    public void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+        if (event.getWorld() instanceof WorldServer) {
+            SpreadSave.clear(); // whatever wasn't written yet is saved by the unload / next autosave
+        }
+    }
+
+    @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            SpreadSave.tick(SimplifyConfig.SERVER.autosaveMsPerTick * 1_000_000L);
+        }
         if (event.phase == TickEvent.Phase.START) {
             // refill the generation budget from what the rest of the tick has been leaving free
             SimplifyConfig.Server cfg = SimplifyConfig.SERVER;
@@ -208,7 +233,8 @@ public final class ServerLag {
                         + "block entities %.1f (%d skipped far away) | other %.1f", mspt, gen, lastBudgetMs, ent, Math.round(sumTicked / n),
                 Math.round(sumSkipped / n), te, Math.round(sumTeSkipped / n), other));
         if (slow.length() > 0) {
-            out.add("Slowest mobs (per tick): " + slow + (lastSaveNs > 0 ? String.format(" | last autosave %.0f ms", lastSaveNs / 1e6) : ""));
+            out.add("Slowest (per tick): " + slow + (lastSaveNs > 0 ? String.format(" | last autosave %.0f ms%s", lastSaveNs / 1e6,
+                    SpreadSave.busy() ? " (spread: " + SpreadSave.queued() + " chunks left)" : "") : ""));
         }
         f3 = out.toArray(new String[0]);
         ticks = 0;

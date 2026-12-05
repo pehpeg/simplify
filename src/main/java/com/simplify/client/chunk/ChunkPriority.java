@@ -37,15 +37,18 @@ public final class ChunkPriority {
                 && !world.getMinecraftServer().isDedicatedServer();
     }
 
-    @SuppressWarnings("unchecked")
-    public static <T> Comparator<? super T> comparatorFor(WorldServer world, List<T> list, Comparator<? super T> vanilla) {
-        if (!isActive(world) || !SimplifyConfig.CHUNKS.prioritizeAhead || list.isEmpty()
+    /**
+     * Sorts the queue so chunks ahead come first. Scores are computed once per chunk (not once per comparison), then
+     * sorted as primitives: the queue can hold thousands of chunks at high render distances.
+     * Returns false if it didn't apply (the caller then uses vanilla's sort).
+     */
+    public static <T> boolean sortAhead(WorldServer world, List<T> list) {
+        if (!isActive(world) || !SimplifyConfig.CHUNKS.prioritizeAhead || list.isEmpty() || list.size() >= (1 << 20)
                 || !(list.get(0) instanceof PlayerChunkMapEntry) || world.playerEntities.isEmpty()) {
-            return vanilla;
+            return false;
         }
         final List<EntityPlayer> players = world.playerEntities;
         final double weight = SimplifyConfig.CHUNKS.aheadWeight;
-        // Precompute each player's position and preferred direction once per sort.
         final int n = players.size();
         final double[] px = new double[n], pz = new double[n], dx = new double[n], dz = new double[n];
         for (int i = 0; i < n; i++) {
@@ -64,8 +67,21 @@ public final class ChunkPriority {
                 dz[i] = l > 1e-4 ? look.z / l : 0;
             }
         }
-        return (Comparator<? super T>) (Comparator<PlayerChunkMapEntry>) (a, b) -> Double.compare(score(a, px, pz, dx, dz, weight),
-                score(b, px, pz, dx, dz, weight));
+        int size = list.size();
+        long[] keyed = new long[size];
+        for (int i = 0; i < size; i++) {
+            double sc = score((PlayerChunkMapEntry) list.get(i), px, pz, dx, dz, weight);
+            long q = (long) Math.min(sc * 16.0, (double) (1L << 42));
+            keyed[i] = (q << 20) | i;
+        }
+        java.util.Arrays.sort(keyed);
+        Object[] copy = list.toArray();
+        for (int i = 0; i < size; i++) {
+            @SuppressWarnings("unchecked")
+            T t = (T) copy[(int) (keyed[i] & 0xFFFFF)];
+            list.set(i, t);
+        }
+        return true;
     }
 
     /** Distance, stretched for chunks behind the player (up to (1 + weight) times further). Nearby chunks are unweighted. */

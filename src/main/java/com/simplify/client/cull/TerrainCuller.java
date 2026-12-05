@@ -37,13 +37,11 @@ public final class TerrainCuller {
     // collected during the current Relictium list rebuild
     private static boolean collecting;
     private static final LongArrayList curKeys = new LongArrayList();
-    private static final DoubleArrayList curCenters = new DoubleArrayList();
-    private static final LongOpenHashSet curSkipped = new LongOpenHashSet();
+    private static LongOpenHashSet curSkipped = new LongOpenHashSet();
     private static final DoubleArrayList curSkippedBoxes = new DoubleArrayList();
 
     // decision of the last finished rebuild
     private static long[] lastKeys = new long[0];
-    private static double[] lastCenters = new double[0];
     private static LongOpenHashSet lastSkipped = new LongOpenHashSet();
     private static double[] lastSkippedBoxes = new double[0];
     private static boolean lastActive;
@@ -106,7 +104,6 @@ public final class TerrainCuller {
         if (!collecting) {
             collecting = true;
             curKeys.clear();
-            curCenters.clear();
             curSkipped.clear();
             curSkippedBoxes.clear();
             curWaiting = 0;
@@ -117,9 +114,6 @@ public final class TerrainCuller {
         long key = pack(originX >> 4, originY >> 4, originZ >> 4);
         double mx = originX + 8, my = originY + 8, mz = originZ + 8;
         curKeys.add(key);
-        curCenters.add(mx);
-        curCenters.add(my);
-        curCenters.add(mz);
         if (OcclusionCuller.INSTANCE.isSectionHidden(key, mx, my, mz)) {
             curSkipped.add(key);
             if (SimplifyConfig.DEBUG.cullBoxes) {
@@ -144,16 +138,27 @@ public final class TerrainCuller {
     }
 
     private static void beginFrameImpl() {
+        long now = System.currentTimeMillis();
         if (collecting) {
             collecting = false;
-            lastKeys = curKeys.toLongArray();
-            lastCenters = curCenters.toDoubleArray();
-            lastSkipped = new LongOpenHashSet(curSkipped);
-            lastSkippedBoxes = curSkippedBoxes.toDoubleArray();
+            lastRebuildMs = now;
+            // keep the same array when the in-view list didn't change (no copy, and the culling thread can tell)
+            int n = curKeys.size();
+            boolean same = n == lastKeys.length;
+            for (int i = 0; same && i < n; i++) {
+                same = curKeys.getLong(i) == lastKeys[i];
+            }
+            if (!same) {
+                lastKeys = curKeys.toLongArray();
+                OcclusionCuller.INSTANCE.publishInView(lastKeys); // the culling thread turns it into a set
+            }
+            LongOpenHashSet t = lastSkipped; // swap instead of copying
+            lastSkipped = curSkipped;
+            curSkipped = t;
+            lastSkippedBoxes = SimplifyConfig.DEBUG.cullBoxes ? curSkippedBoxes.toDoubleArray() : EMPTY;
             sectionsConsidered = lastKeys.length;
             sectionsSkipped = lastSkipped.size();
             sectionsWaiting = curWaiting;
-            OcclusionCuller.INSTANCE.publishInView(lastKeys); // the culling thread turns it into a set
         }
 
         boolean active = isActive();
@@ -162,7 +167,7 @@ public final class TerrainCuller {
             requestRebuild(); // switching on/off changes every decision
             if (!active) {
                 OcclusionCuller.INSTANCE.publishSections(null);
-                lastSkippedBoxes = new double[0];
+                lastSkippedBoxes = EMPTY;
             }
             return;
         }
@@ -171,45 +176,60 @@ public final class TerrainCuller {
         }
 
         // Every 250 ms, hand the culling thread every section with geometry around the camera, in all directions.
-        long now = System.currentTimeMillis();
         if (source != null && now - lastGatherMs >= 250) {
             lastGatherMs = now;
             gatherAll();
         }
 
-        // New results: rebuild Relictium's lists if they would change what we skip.
+        // Things only waiting to be hidden: a rebuild that happens anyway (you move or turn) applies them for free.
+        // Only when nothing has rebuilt for a second do we ask for one (a full list rebuild is not free at 32 chunks).
+        if (pendingHide) {
+            if (lastRebuildMs > pendingHideSince) {
+                pendingHide = false;
+            } else if (now - pendingHideSince >= 1000) {
+                pendingHide = false;
+                requestRebuild();
+            }
+        }
+
+        // New results: rebuild Relictium's lists now if something must appear.
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
         int version = occ.sectionResultVersion();
         if (version == lastCheckedVersion) {
             return;
         }
+        lastCheckedVersion = version;
         boolean hide = false;
-        for (int i = 0; i < lastKeys.length; i++) {
-            boolean wouldSkip = occ.isSectionHidden(lastKeys[i], lastCenters[i * 3], lastCenters[i * 3 + 1], lastCenters[i * 3 + 2]);
-            boolean skipped = lastSkipped.contains(lastKeys[i]);
+        for (long key : lastKeys) {
+            boolean skipped = lastSkipped.contains(key);
+            boolean wouldSkip = occ.isSectionHidden(key, centerX(key), centerY(key), centerZ(key));
             if (!wouldSkip && skipped) {
-                // something must appear: rebuild now
-                lastCheckedVersion = version;
-                pendingHideSince = 0;
-                requestRebuild();
+                pendingHide = false;
+                requestRebuild(); // something must appear: rebuild now
                 return;
             }
             hide |= wouldSkip && !skipped;
         }
-        if (!hide) {
-            lastCheckedVersion = version;
-            pendingHideSince = 0;
-            return;
-        }
-        // Only more things to hide: batch them (a Relictium list rebuild costs main-thread time), at most ~7x a second.
-        if (pendingHideSince == 0) {
+        if (hide && !pendingHide) {
+            pendingHide = true;
             pendingHideSince = now;
         }
-        if (now - pendingHideSince >= 150) {
-            lastCheckedVersion = version;
-            pendingHideSince = 0;
-            requestRebuild();
-        }
+    }
+
+    private static final double[] EMPTY = new double[0];
+    private static long lastRebuildMs;
+    private static boolean pendingHide;
+
+    static double centerX(long key) {
+        return ((((int) (key >>> 42)) << 10) >> 10) * 16 + 8;
+    }
+
+    static double centerZ(long key) {
+        return ((((int) ((key >>> 20) & 0x3FFFFF)) << 10) >> 10) * 16 + 8;
+    }
+
+    static double centerY(long key) {
+        return ((((int) (key & 0xFFFFF)) << 12) >> 12) * 16 + 8;
     }
 
     private static void gatherAll() {
@@ -221,32 +241,50 @@ public final class TerrainCuller {
         }
     }
 
+    // reused every scan: no garbage while nothing changes
+    private static final LongArrayList G_KEYS = new LongArrayList();
+    private static final DoubleArrayList G_BOXES = new DoubleArrayList();
+    private static double gcx, gcy, gcz, gr2;
+    private static final SectionVisitor GATHER = (ox, oy, oz, x1, y1, z1, x2, y2, z2) -> {
+        double dx = ox + 8 - gcx, dy = oy + 8 - gcy, dz = oz + 8 - gcz;
+        if (dx * dx + dy * dy + dz * dz <= gr2) {
+            G_KEYS.add(pack(ox >> 4, oy >> 4, oz >> 4));
+            exactBounds(ox, oy, oz, x1, y1, z1, x2, y2, z2, G_BOXES);
+        }
+    };
+
     private static void gatherAllImpl() {
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
-        final double cx = occ.camX(), cy = occ.camY(), cz = occ.camZ();
-        final double range = SimplifyConfig.OCCLUSION.terrainRangeBlocks() + 16;
-        final double r2 = range * range;
-        final LongArrayList keys = new LongArrayList();
-        final DoubleArrayList boxes = new DoubleArrayList();
+        gcx = occ.camX();
+        gcy = occ.camY();
+        gcz = occ.camZ();
+        double range = SimplifyConfig.OCCLUSION.terrainRangeBlocks() + 16;
+        gr2 = range * range;
+        G_KEYS.clear();
+        G_BOXES.clear();
         try {
-            source.forEach((ox, oy, oz, x1, y1, z1, x2, y2, z2) -> {
-                double dx = ox + 8 - cx, dy = oy + 8 - cy, dz = oz + 8 - cz;
-                if (dx * dx + dy * dy + dz * dz <= r2) {
-                    keys.add(pack(ox >> 4, oy >> 4, oz >> 4));
-                    exactBounds(ox, oy, oz, x1, y1, z1, x2, y2, z2, boxes);
-                }
-            });
+            source.forEach(GATHER);
         } catch (Throwable t) {
             return; // Relictium reloading its renderer; try again next time
         }
-        long[] k = keys.toLongArray();
-        double[] b = boxes.toDoubleArray();
-        if (java.util.Arrays.equals(k, gatheredKeys) && java.util.Arrays.equals(b, gatheredBoxes)) {
-            return; // same sections as last time: don't make the culling thread rescan
+        int n = G_KEYS.size();
+        long[] pk = gatheredKeys;
+        double[] pb = gatheredBoxes;
+        boolean same = pk != null && pk.length == n && pb.length == G_BOXES.size();
+        for (int i = 0; same && i < n; i++) {
+            same = G_KEYS.getLong(i) == pk[i];
         }
+        for (int i = 0; same && i < pb.length; i++) {
+            same = G_BOXES.getDouble(i) == pb[i];
+        }
+        if (same) {
+            return; // same sections as last time: nothing allocated, and the culling thread doesn't rescan
+        }
+        long[] k = G_KEYS.toLongArray();
+        double[] b = G_BOXES.toDoubleArray();
         gatheredKeys = k;
         gatheredBoxes = b;
-        occ.publishSections(new OcclusionCuller.KeyedTargets(k, b, keys.size()));
+        occ.publishSections(new OcclusionCuller.KeyedTargets(k, b, n));
     }
 
     private static long[] gatheredKeys;

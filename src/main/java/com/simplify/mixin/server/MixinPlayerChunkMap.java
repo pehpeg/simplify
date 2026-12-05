@@ -36,13 +36,19 @@ public abstract class MixinPlayerChunkMap {
     @Shadow
     public abstract WorldServer getWorldServer();
 
+    /** Chunks we found missing on disk (not generated yet), so we don't try to load them every tick. */
+    @org.spongepowered.asm.mixin.Unique
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet simplify$missing = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
     /** First sort in tick(): chunks still to generate/load. */
     @WrapOperation(method = "tick",
             at = @At(value = "INVOKE", target = "Ljava/util/Collections;sort(Ljava/util/List;Ljava/util/Comparator;)V", ordinal = 0),
             require = 0)
     private <T> void simplify$generateAheadFirst(List<T> list, Comparator<? super T> vanilla, Operation<Void> original) {
         ChunkPriority.trackMissingQueue(list);
-        original.call(list, ChunkPriority.comparatorFor(getWorldServer(), list, vanilla));
+        if (!ChunkPriority.sortAhead(getWorldServer(), list)) {
+            original.call(list, vanilla);
+        }
     }
 
     /** Second sort in tick(): chunks ready to send to the player. */
@@ -50,7 +56,9 @@ public abstract class MixinPlayerChunkMap {
             at = @At(value = "INVOKE", target = "Ljava/util/Collections;sort(Ljava/util/List;Ljava/util/Comparator;)V", ordinal = 1),
             require = 0)
     private <T> void simplify$sendAheadFirst(List<T> list, Comparator<? super T> vanilla, Operation<Void> original) {
-        original.call(list, ChunkPriority.comparatorFor(getWorldServer(), list, vanilla));
+        if (!ChunkPriority.sortAhead(getWorldServer(), list)) {
+            original.call(list, vanilla);
+        }
     }
 
     /** Which missing chunks may be generated now (generation distance, adaptive budget); others only load from disk. */
@@ -75,14 +83,27 @@ public abstract class MixinPlayerChunkMap {
         if (!ChunkPriority.isActive(w)) {
             return original.call(entry, canGenerate);
         }
+        long key = ((long) entry.getPos().x << 32) ^ (entry.getPos().z & 0xFFFFFFFFL);
         if (!canGenerate) {
-            // Not ours to generate yet: only a disk load. Spread these retries out (every 10 ticks per chunk).
-            long h = entry.getPos().x * 31L + entry.getPos().z;
-            if (((w.getTotalWorldTime() + h) % 10) != 0) {
+            // Not ours to generate yet: only a disk load. A chunk found missing on disk is only looked for again
+            // every 200 ticks (it can't appear on disk unless we generate it, which clears the mark).
+            if (simplify$missing.contains(key)) {
+                long h = entry.getPos().x * 31L + entry.getPos().z;
+                if (((w.getTotalWorldTime() + h) % 200) != 0) {
+                    return false;
+                }
+            }
+            // (Forge loads existing chunks in the background, so "no chunk yet" doesn't mean missing: ask the region file.)
+            if (!w.isChunkGeneratedAt(entry.getPos().x, entry.getPos().z)) {
+                if (simplify$missing.size() < 200_000) {
+                    simplify$missing.add(key);
+                }
                 return false;
             }
+            simplify$missing.remove(key);
             return original.call(entry, false);
         }
+        simplify$missing.remove(key);
         long t = System.nanoTime();
         boolean r = original.call(entry, true);
         ServerLag.INSTANCE.generated(System.nanoTime() - t);

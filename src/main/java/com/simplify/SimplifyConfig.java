@@ -522,6 +522,14 @@ public final class SimplifyConfig {
         @Config.Comment("Mob classes that always tick at full rate (same matching rules as entities.neverLod).")
         public String[] alwaysTick = new String[]{"com.github.alexthe666.iceandfire.entity.EntityDragonBase"};
 
+        @Config.Comment({"Autosave (every 45 s) writes chunks a few milliseconds per tick instead of all at once (over a second",
+                "with thousands of chunks loaded). Saving when you quit is unchanged."})
+        public boolean spreadAutosave = true;
+
+        @Config.Comment("Milliseconds per tick the spread autosave may use.")
+        @Config.RangeInt(min = 1, max = 50)
+        public int autosaveMsPerTick = 4;
+
         @Config.Comment("F3: show where the server's tick time goes.")
         public boolean f3ServerBreakdown = true;
     }

@@ -369,9 +369,33 @@ public final class OcclusionCuller implements Runnable {
      * moved too far from where that result was computed. The allowed movement grows with the section's distance:
      * moving one block changes almost nothing about what's visible 100 blocks away.
      */
+    /** Sections hidden at the camera position where the culling thread last looked while you stood still. */
+    private static final class SkipSet {
+        final LongOpenHashSet keys;
+        final double x, y, z;
+        final int version;
+
+        SkipSet(LongOpenHashSet keys, double x, double y, double z, int version) {
+            this.keys = keys;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.version = version;
+        }
+    }
+
+    private volatile SkipSet skipSet;
+    private boolean skipSetFresh;
+
     public boolean isSectionHidden(long key, double mx, double my, double mz) {
         if (camInsideOpaqueNow || !camValid) {
             return false;
+        }
+        // Standing still: one set lookup (the culling thread already did the distance checks, with a margin).
+        SkipSet ss = skipSet;
+        if (ss != null && ss.version == sectionResultVersion && Math.abs(camX - ss.x) < 0.02 && Math.abs(camY - ss.y) < 0.02
+                && Math.abs(camZ - ss.z) < 0.02) {
+            return ss.keys.contains(key);
         }
         SectionResult r = hiddenSnapshot.get(key);
         if (r == null) {
@@ -688,7 +712,7 @@ public final class OcclusionCuller implements Runnable {
         double mdx = cx - scanX, mdy = cy - scanY, mdz = cz - scanZ;
         // (the last scan must also have been made at rest: results tested along a path need one more look once stopped)
         if (!backlog && !safety && changes == null && secs == scannedSecs && view == scannedView && spd < 0.05
-                && scannedAtRest && mdx * mdx + mdy * mdy + mdz * mdz < 1e-4) { // 0.01 block: below any tolerance
+                && scannedAtRest && skipSetFresh && mdx * mdx + mdy * mdy + mdz * mdz < 1e-4) { // 0.01 block: below any tolerance
             lastTerrainTested = 0;
             lastTerrainQueued = 0;
             lastTerrainMs = (System.nanoTime() - t0) / 1_000_000f;
@@ -709,6 +733,11 @@ public final class OcclusionCuller implements Runnable {
         }
         long[] order = orderBuf;
         int queued = 0;
+        // at rest: also collect what is hidden right here, for the main thread's fast path
+        final boolean atRest = pathLen < 0.5 && spd < 0.05;
+        LongOpenHashSet restSkip = atRest ? new LongOpenHashSet(Math.max(16, sectionsHiddenKnown)) : null;
+        skipSet = null;
+        skipSetFresh = false;
         int hiddenKnown = 0, buriedKnown = 0;
         for (int i = 0; i < n; i++) {
             long key = secs.keys[i];
@@ -731,6 +760,9 @@ public final class OcclusionCuller implements Runnable {
                 }
                 double drift = r.distanceTo(cx, cy, cz);
                 double tol = tolerance(r, dist);
+                if (restSkip != null && r.hidden && drift <= tol - 0.05 && !dirty.contains(key)) {
+                    restSkip.add(key);
+                }
                 // A visible result tested along a path while moving: once stopped, test again from here
                 // (it may have been visible only from further along, e.g. the top of a jump).
                 boolean pathGone = !r.hidden && pathLen < 0.5 && r.segmentLength() > 1.0;
@@ -863,6 +895,10 @@ public final class OcclusionCuller implements Runnable {
             sectionResultVersion++;
         }
         publishHiddenSnapshot();
+        if (restSkip != null && !changed.get() && tested.get() == total) {
+            skipSet = new SkipSet(restSkip, cx, cy, cz, sectionResultVersion);
+            skipSetFresh = true;
+        }
         for (long k : testedKeys) {
             if (k != Long.MIN_VALUE) {
                 dirty.remove(k);
