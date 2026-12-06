@@ -100,7 +100,7 @@ public final class Benchmark {
             return;
         }
         long now = System.nanoTime();
-        if (phase >= 0 && TerrainCuller.sectionsConsidered == 0 && TerrainCuller.isActive()) {
+        if (phase >= 0 && TerrainCuller.isActive() && TerrainCuller.listsSinceActive > 0 && TerrainCuller.sectionsConsidered == 0) {
             blankFrames++; // nothing in Relictium's list: the world is reloading (shouldn't happen during a benchmark)
         }
         if (lastFrame != 0 && phase >= 0 && now - phaseStart >= SETTLE_NS) {

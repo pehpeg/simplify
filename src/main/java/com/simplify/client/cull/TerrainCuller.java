@@ -157,6 +157,7 @@ public final class TerrainCuller {
             curSkipped = t;
             lastSkippedBoxes = SimplifyConfig.DEBUG.cullBoxes ? curSkippedBoxes.toDoubleArray() : EMPTY;
             sectionsConsidered = lastKeys.length;
+            listsSinceActive++;
             sectionsSkipped = lastSkipped.size();
             sectionsWaiting = curWaiting;
         }
@@ -164,6 +165,7 @@ public final class TerrainCuller {
         boolean active = isActive();
         if (active != lastActive) {
             lastActive = active;
+            listsSinceActive = 0;
             requestRebuild(); // switching on/off changes every decision
             if (!active) {
                 OcclusionCuller.INSTANCE.publishSections(null);
@@ -218,6 +220,8 @@ public final class TerrainCuller {
 
     private static final double[] EMPTY = new double[0];
     private static long lastRebuildMs;
+    /** Chunk lists built since culling was (re)activated: the counters mean something only after the first. */
+    public static int listsSinceActive;
     private static boolean pendingHide;
 
     static double centerX(long key) {
