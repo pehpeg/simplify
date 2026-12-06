@@ -143,15 +143,16 @@ public final class DetailedBenchmark {
         }
         TerrainCuller.requestRebuild();
         // leaf culling only shows after chunks are re-meshed: do that, and give it time
-        SimplifyConfig.LeafMode leaves = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
+        // Leaves are only re-meshed in the leaf rounds (and their two 'all on' neighbours, re-meshed too, so all three
+        // get the same time to finish). Everywhere else the leaf meshes stay as they are: leaves have their own test.
         settleNs = SETTLE_NS;
-        if (VARIANTS[phase].remesh || (meshedLeaves != null && leaves != meshedLeaves)) {
-            // leaf culling only shows after chunks are re-meshed; all neighbours of a re-meshed round are re-meshed
-            // too and get the same time to finish, so none of them is measured with fewer chunks drawn
+        if (VARIANTS[phase].remesh) {
+            SimplifyConfig.LeafMode leaves = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
+            com.simplify.client.SimplifyClient.meshedLeaves = leaves;
+            meshedLeaves = leaves;
             Minecraft.getMinecraft().renderGlobal.loadRenderers();
             settleNs = 20_000_000_000L;
         }
-        meshedLeaves = leaves;
         phaseStart = now;
         curN = 0;
         lastFrame = 0;
@@ -240,6 +241,7 @@ public final class DetailedBenchmark {
         TerrainCuller.requestRebuild();
         SimplifyConfig.LeafMode leaves = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
         if (leaves != meshedLeaves) {
+            com.simplify.client.SimplifyClient.meshedLeaves = leaves;
             Minecraft.getMinecraft().renderGlobal.loadRenderers();
         }
         if (cancelled != null) {

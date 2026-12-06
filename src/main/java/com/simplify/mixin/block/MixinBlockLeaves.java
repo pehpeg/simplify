@@ -23,8 +23,12 @@ public abstract class MixinBlockLeaves {
     @Inject(method = "shouldSideBeRendered", at = @At("HEAD"), cancellable = true)
     private void simplify$cullLeafFace(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side,
                                        CallbackInfoReturnable<Boolean> cir) {
-        SimplifyConfig.LeafMode mode = SimplifyConfig.LEAVES.mode;
-        if (!SimplifyConfig.enabled || mode == SimplifyConfig.LeafMode.OFF) {
+        // the mode chunks are being built with (changes only together with a chunk reload, so all chunks match)
+        SimplifyConfig.LeafMode mode = com.simplify.client.SimplifyClient.meshedLeaves;
+        if (mode == null) {
+            mode = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
+        }
+        if (mode == SimplifyConfig.LeafMode.OFF) {
             return;
         }
         BlockPos n = pos.offset(side);

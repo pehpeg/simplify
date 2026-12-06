@@ -34,6 +34,7 @@ public final class Benchmark {
     private static long selfNanos;
     private static final long[] parts = new long[SelfTime.NAMES.length];
     private static long partFrames;
+    private static int blankFrames;
     private static long selfFrames;
     private static final double[] serverMs = new double[PHASES.length];
     private static final double[] bgCpuPerSec = new double[PHASES.length];
@@ -83,6 +84,7 @@ public final class Benchmark {
         curN = 0;
         java.util.Arrays.fill(parts, 0);
         partFrames = 0;
+        blankFrames = 0;
         startX = mc.player.posX;
         startY = mc.player.posY;
         startZ = mc.player.posZ;
@@ -98,6 +100,9 @@ public final class Benchmark {
             return;
         }
         long now = System.nanoTime();
+        if (phase >= 0 && TerrainCuller.sectionsConsidered == 0 && TerrainCuller.isActive()) {
+            blankFrames++; // nothing in Relictium's list: the world is reloading (shouldn't happen during a benchmark)
+        }
         if (lastFrame != 0 && phase >= 0 && now - phaseStart >= SETTLE_NS) {
             if (curN == cur.length) {
                 cur = Arrays.copyOf(cur, cur.length * 2);
@@ -203,7 +208,8 @@ public final class Benchmark {
             }
         }
         bg /= Math.max(1, nb);
-        lines.add(String.format("  Simplify's background threads: %.0f%% of one CPU core", bg / 1e7));
+        lines.add(String.format("  Simplify's background threads: %.0f%% of one CPU core%s", bg / 1e7,
+                blankFrames > 0 ? String.format(" | WARNING: %d frames without terrain (world reloading)", blankFrames) : ""));
         // where Simplify's own time goes (only worth showing when it's noticeable)
         if (selfMs >= 0.3 && partFrames > 0) {
             Integer[] idx = new Integer[parts.length];

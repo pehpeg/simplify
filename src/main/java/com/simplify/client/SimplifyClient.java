@@ -44,7 +44,8 @@ public final class SimplifyClient {
     private static KeyBinding freezeKey;
     private static KeyBinding exemptKey;
     private static KeyBinding fpsEditKey;
-    private static String lastLeafState = "";
+    /** The leaf mode the current chunk meshes were built with (what the leaf culling mixin applies). */
+    public static volatile SimplifyConfig.LeafMode meshedLeaves;
     private static int chunksThisSecond, chunksPerSecond;
     private static long chunkSecond;
     private static KeyBinding settingsKey;
@@ -154,11 +155,13 @@ public final class SimplifyClient {
             }
         }
 
-        // Leaf culling changes block geometry, so chunks must be rebuilt when it is switched.
-        String leafState = SimplifyConfig.enabled + "/" + SimplifyConfig.LEAVES.mode;
-        if (!leafState.equals(lastLeafState)) {
-            boolean first = lastLeafState.isEmpty();
-            lastLeafState = leafState;
+        // Leaf culling changes block geometry, so chunks must be rebuilt when it is switched. Not during a
+        // benchmark: reloading every chunk at each on/off switch would measure the reload, not the mod.
+        SimplifyConfig.LeafMode wanted = SimplifyConfig.enabled ? SimplifyConfig.LEAVES.mode : SimplifyConfig.LeafMode.OFF;
+        if (wanted != meshedLeaves && !com.simplify.client.bench.Benchmark.isRunning()
+                && !com.simplify.client.bench.DetailedBenchmark.isRunning()) {
+            boolean first = meshedLeaves == null;
+            meshedLeaves = wanted;
             if (!first && mc.renderGlobal != null && mc.world != null) {
                 mc.renderGlobal.loadRenderers();
             }
