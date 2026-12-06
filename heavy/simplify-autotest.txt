@@ -1,0 +1,373 @@
+Simplify in-game autotest: PASS (all captures taken) [HEAVY: amplified world, 16 chunks, ~300 mobs, ~2000 items, furnaces + hoppers, seed 8091867987493326313]
+HOLES CHECK N02_surface_on_off vs N02_surface_on: 0.09% of pixels differ -> OK
+HOLES CHECK N05_walk_end_off vs N05_walk_end: 0.03% of pixels differ -> OK
+HOLES CHECK N06_walk_mid_pair_off vs N06_walk_mid_pair: 0.00% of pixels differ -> OK
+HOLES CHECK N12_fly80_end_off vs N12_fly80_end: 0.01% of pixels differ -> OK
+HOLES CHECK N15_cave_off vs N15_cave: 0.00% of pixels differ -> OK
+HOLES CHECK N19_cave_back_off vs N19_cave_back: 0.02% of pixels differ -> OK
+JUMP CHECK: 287 sections culled standing still, 277 right after jumping -> OK
+DETAILED [Simplify] Detailed benchmark: each change vs the 'all on' rounds right before and after it
+DETAILED   (negative = that feature was helping; positive = it was costing FPS)
+DETAILED   all off              avg  16.8 vs  23.4 ( -28%) | 1% low  10.5 vs  18.2 ( -42%)
+DETAILED   no entity LOD        avg  18.1 vs  17.7 (  +2%) | 1% low  15.5 vs  14.2 (  +9%)
+DETAILED   no entity culling    avg  18.2 vs  18.1 (  +1%) | 1% low  10.1 vs  14.5 ( -31%)
+DETAILED   no cave culling      avg  18.5 vs  18.2 (  +2%) | 1% low  13.9 vs  15.1 (  -8%)
+DETAILED   no particle culling  avg  17.5 vs  17.9 (  -3%) | 1% low  10.2 vs  14.5 ( -30%)
+DETAILED   no server tweaks     avg  16.9 vs  24.1 ( -30%) | 1% low   9.2 vs  18.2 ( -50%)
+DETAILED   leaves vanilla       avg  30.5 vs  30.9 (  -1%) | 1% low  17.4 vs  23.2 ( -25%)
+DETAILED   all off              avg  15.9 vs  24.1 ( -34%) | 1% low  11.7 vs  17.1 ( -32%)
+BENCHMARK [Simplify] Benchmark results (4 x 4 s each, alternating, same spot):
+BENCHMARK   ON : 21 fps avg, 14 fps 1% low, server 9.5 ms/tick
+BENCHMARK   OFF: 17 fps avg, 10 fps 1% low, server 25.8 ms/tick
+BENCHMARK   Simplify's own main-thread time: 0.61 ms per frame (1.3% of a frame)
+BENCHMARK   Simplify's background threads: 1% of one CPU core
+BENCHMARK   Biggest parts: entity checks 0.44 ms, other 0.09 ms, section list scan 0.05 ms
+BENCHMARK   Round by round: +75%, +6%, +6%, +4% (median +6%; if these disagree a lot, the world was still busy - run it again)
+BENCHMARK   => +22% average FPS, +36% 1% lows
+SERVER Server 2.0 ms/tick: world gen 0.0 (budget 43) | entities 0.8 (80 ticked, 442 skipped far away) | block entities 0.1 (140 skipped far away) | other 1.1
+SERVER Slowest (per tick): EntityChicken 0.1 ms (12), EntityHusk 0.1 ms (5), EntitySheep 0.1 ms (7) | last autosave 4 ms
+GL: llvmpipe (LLVM 22.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+heavy load: 250 mobs, 1744 items, 200 machine spots (furnaces / hopper pairs) placed
+test area (inland spot from the biome map): 97% land, 70% wooded, 58% hilly, biomes [ForestHills, Extreme Hills+, Forest, Plains, Taiga, Extreme Hills, TaigaHills]
+natural world: spawn 333,-2099, flight height 200.0, cave spot 383 92 -2041
+
+== N01_surface_off ==  Spawn, looking north, Simplify off
+fps=18  simplify=false wireframe=false boxes=false frozen=false
+cull camera: 333.50 71.43 -2099.50 | player eye: 333.50 71.43 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 158/14784 Q: 587+0i  | E: 57/760, B: 0
+hooks: inPass=1520 shouldRender=760 renderEntityStatic=57 terrain=158
+entities: checked=0 culled occl=0 dens=0 dist=0 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +126/s received, server 83.7 ms/tick, 23 waiting to generate, client chunks: MultiplayerChunkCache: 924, 924
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.01 ms/pass, objects=340 hidden=282
+cave culling: skipped 0 of 0 in view (+0 waiting for a re-check) | 309 of 384 around hidden (168 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 73.4 ms/tick: world gen 0.0 (budget 4) | entities 0.0 (0 ticked, 0 skipped far away) | block entities 0.0 (0 skipped far away) | other 73.4
+during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 16, terrain tests 0/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N01_surface_off.png
+
+== N02_surface_on ==  Same view, Simplify on, then cave culling off (_off)
+fps=32  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 71.62 -2099.50 | player eye: 333.50 71.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 60/15376 Q: 362+0i  | E: 38/760, B: 0
+hooks: inPass=1520 shouldRender=75 renderEntityStatic=38 terrain=283
+entities: checked=759 culled occl=267 dens=0 dist=418 | LOD1=22 LOD2=2 LOD3=12 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=38 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +37/s received, server 9.2 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 961, 961
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=346 hidden=283
+cave culling: skipped 205 of 281 in view (+0 waiting for a re-check) | 223 of 279 around hidden (107 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 8.5 ms/tick: world gen 0.0 (budget 35) | entities 8.0 (728 ticked, 2271 skipped far away) | block entities 0.1 (138 skipped far away) | other 0.5
+Slowest (per tick): EntityItem 5.5 ms (604), EntitySkeleton 0.5 ms (12), EntityZombie 0.4 ms (18) | last autosave 13 ms
+during this capture: at most 0 sections waiting for a re-test, at least 23 culled in view, render distance 16, terrain tests 56/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N02_surface_on.png
+
+== N03_surface_stats ==  Same view, F3 + cull boxes
+fps=20  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 333.50 71.62 -2099.50 | player eye: 333.50 71.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 71/15376 Q: 144+0i  | E: 38/760, B: 0
+hooks: inPass=1520 shouldRender=74 renderEntityStatic=38 terrain=381
+entities: checked=759 culled occl=268 dens=0 dist=418 | LOD1=22 LOD2=1 LOD3=12 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=38 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 10.3 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 961, 961
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=346 hidden=284
+cave culling: skipped 310 of 379 in view (+0 waiting for a re-check) | 310 of 367 around hidden (162 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 10.5 ms/tick: world gen 0.0 (budget 35) | entities 7.3 (729 ticked, 2270 skipped far away) | block entities 0.1 (138 skipped far away) | other 3.0
+Slowest (per tick): EntityItem 4.8 ms (604), EntityZombie 0.6 ms (19), EntityStray 0.5 ms (7) | last autosave 13 ms
+during this capture: at most 0 sections waiting for a re-test, at least 287 culled in view, render distance 16, terrain tests 34/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N03_surface_stats.png
+
+== N04_walk_mid ==  Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk
+fps=12  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 317.00 96.62 -2099.30 | player eye: 317.00 96.62 -2099.30 | vanilla camera off by 0.10
+vanilla: C: 90/15952 Q: 2830+0i  | E: 0/725, B: 0
+hooks: inPass=1450 shouldRender=145 renderEntityStatic=0 terrain=96
+entities: checked=724 culled occl=286 dens=0 dist=294 | LOD1=113 LOD2=5 LOD3=17 impostorsDrawn=0 looks=5
+adaptive: mobs on screen=6 cut1=949.5 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +39/s received, server 32.4 ms/tick, 27 waiting to generate, client chunks: MultiplayerChunkCache: 997, 997
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 30.26 ms/pass, objects=423 hidden=296
+cave culling: skipped 40 of 94 in view (+9 waiting for a re-check) | 203 of 452 around hidden (157 buried) | terrain pass: 122 tested in 30.3 ms on 1 threads, 131 queued
+camera speed 23.0 blocks/s, 4 path points per test
+Server 27.9 ms/tick: world gen 8.6 (budget 17) | entities 7.4 (694 ticked, 2306 skipped far away) | block entities 0.1 (142 skipped far away) | other 11.7
+Slowest (per tick): EntityItem 5.1 ms (571), EntityZombie 1.0 ms (19), EntitySheep 0.3 ms (7) | last autosave 13 ms
+during this capture: at most 396 sections waiting for a re-test, at least 12 culled in view, render distance 16, terrain tests 1033/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N04_walk_mid.png
+
+== N05_walk_end ==  Walk 100 ticks then stop; screenshot right after, then cave culling off (_off)
+fps=26  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.00 71.54 -2099.50 | player eye: 333.00 71.54 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 31/15872 Q: 316+0i  | E: 10/751, B: 0
+hooks: inPass=1502 shouldRender=75 renderEntityStatic=10 terrain=136
+entities: checked=750 culled occl=266 dens=0 dist=410 | LOD1=23 LOD2=1 LOD3=12 impostorsDrawn=0 looks=5
+adaptive: mobs on screen=10 cut1=1023.7 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +68/s received, server 14.0 ms/tick, 66 waiting to generate, client chunks: MultiplayerChunkCache: 992, 992
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.05 ms/pass, objects=343 hidden=279
+cave culling: skipped 105 of 134 in view (+0 waiting for a re-check) | 574 of 650 around hidden (315 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 1.6 blocks/s, 3 path points per test
+Server 14.0 ms/tick: world gen 0.0 (budget 34) | entities 8.9 (707 ticked, 2291 skipped far away) | block entities 0.1 (141 skipped far away) | other 5.0
+Slowest (per tick): EntityItem 5.9 ms (594), EntitySkeleton 0.7 ms (11), EntityCow 0.5 ms (5) | last autosave 13 ms
+during this capture: at most 552 sections waiting for a re-test, at least 2 culled in view, render distance 16, terrain tests 1395/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N05_walk_end.png
+
+== N06_walk_mid_pair ==  Mid-walk screenshot, then cave culling off a moment later (_off)
+fps=16  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 319.80 94.84 -2099.50 | player eye: 319.80 94.84 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 105/15872 Q: 641+0i  | E: 0/724, B: 0
+hooks: inPass=1448 shouldRender=177 renderEntityStatic=0 terrain=287
+entities: checked=723 culled occl=249 dens=0 dist=298 | LOD1=138 LOD2=5 LOD3=14 impostorsDrawn=0 looks=5
+adaptive: mobs on screen=0 cut1=986.5 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +62/s received, server 13.6 ms/tick, 66 waiting to generate, client chunks: MultiplayerChunkCache: 992, 992
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 31.22 ms/pass, objects=421 hidden=255
+cave culling: skipped 168 of 283 in view (+0 waiting for a re-check) | 419 of 776 around hidden (275 buried) | terrain pass: 49 tested in 31.2 ms on 1 threads, 524 queued
+camera speed 1.9 blocks/s, 3 path points per test
+Server 13.7 ms/tick: world gen 0.0 (budget 29) | entities 7.8 (697 ticked, 2313 skipped far away) | block entities 0.1 (145 skipped far away) | other 5.9
+Slowest (per tick): EntityItem 5.4 ms (584), EntityZombie 0.6 ms (18), EntityStray 0.4 ms (6) | last autosave 13 ms
+during this capture: at most 734 sections waiting for a re-test, at least 5 culled in view, render distance 16, terrain tests 1595/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N06_walk_mid_pair.png
+
+== N07_still ==  Standing still at spawn
+fps=30  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 70.62 -2099.50 | player eye: 333.50 70.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 44/15872 Q: 0+0i  | E: 32/754, B: 0
+hooks: inPass=1508 shouldRender=70 renderEntityStatic=32 terrain=331
+entities: checked=753 culled occl=260 dens=0 dist=424 | LOD1=18 LOD2=1 LOD3=12 impostorsDrawn=0 looks=5
+adaptive: mobs on screen=28 cut1=1023.3 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 10.0 ms/tick, 66 waiting to generate, client chunks: MultiplayerChunkCache: 992, 992
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=330 hidden=271
+cave culling: skipped 287 of 331 in view (+0 waiting for a re-check) | 772 of 850 around hidden (416 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 10.0 ms/tick: world gen 0.0 (budget 36) | entities 7.7 (713 ticked, 2289 skipped far away) | block entities 0.1 (140 skipped far away) | other 2.2
+Slowest (per tick): EntityItem 6.0 ms (603), EntityChicken 0.4 ms (31), EntityZombie 0.3 ms (13) | last autosave 13 ms
+during this capture: at most 0 sections waiting for a re-test, at least 283 culled in view, render distance 16, terrain tests 255/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N07_still.png
+
+== N08_after_jumps ==  Three jumps at spawn, stats 1 s after landing
+fps=25  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 71.62 -2099.50 | player eye: 333.50 71.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 53/15872 Q: 0+0i  | E: 35/757, B: 0
+hooks: inPass=1514 shouldRender=73 renderEntityStatic=35 terrain=330
+entities: checked=756 culled occl=255 dens=0 dist=429 | LOD1=24 LOD2=0 LOD3=10 impostorsDrawn=0 looks=5
+adaptive: mobs on screen=33 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 9.7 ms/tick, 66 waiting to generate, client chunks: MultiplayerChunkCache: 992, 992
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=334 hidden=271
+cave culling: skipped 277 of 330 in view (+0 waiting for a re-check) | 763 of 850 around hidden (422 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 9.9 ms/tick: world gen 0.0 (budget 35) | entities 7.2 (717 ticked, 2292 skipped far away) | block entities 0.1 (140 skipped far away) | other 2.6
+Slowest (per tick): EntityItem 5.6 ms (606), EntityChicken 0.3 ms (31), EntityZombie 0.3 ms (15) | last autosave 13 ms
+during this capture: at most 294 sections waiting for a re-test, at least 276 culled in view, render distance 16, terrain tests 749/s
+particles: live=1 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N08_after_jumps.png
+
+== N09_fly_warmup ==  Flight path once, so both compared flights see generated chunks
+fps=9  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 413.00 201.62 -2099.50 | player eye: 413.00 201.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 477/14352 Q: 3099+0i  | E: 7/499, B: 0
+hooks: inPass=998 shouldRender=67 renderEntityStatic=7 terrain=601
+entities: checked=498 culled occl=2 dens=0 dist=430 | LOD1=3 LOD2=1 LOD3=60 impostorsDrawn=7 looks=9
+adaptive: mobs on screen=13 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +23/s received, server 37.1 ms/tick, 219 waiting to generate, client chunks: MultiplayerChunkCache: 897, 897
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=10 hidden=2
+cave culling: skipped 123 of 599 in view (+0 waiting for a re-check) | 205 of 824 around hidden (140 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 33.9 ms/tick: world gen 33.2 (budget 34) | entities 4.2 (552 ticked, 2307 skipped far away) | block entities 0.3 (22 skipped far away) | other 0.0
+Slowest (per tick): EntityItem 3.0 ms (449), EntityChicken 0.3 ms (32), EntitySkeleton 0.2 ms (11) | last autosave 22 ms (spread: 1037 chunks left)
+during this capture: at most 466 sections waiting for a re-test, at least 90 culled in view, render distance 16, terrain tests 1475/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N09_fly_warmup.png
+
+== N10_fly40_mid ==  Flying east at 40 blocks/s, stats mid-flight
+fps=9  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 333.00 201.62 -2099.50 | player eye: 333.00 201.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 338/16256 Q: 3958+0i  | E: 3/745, B: 0
+hooks: inPass=1490 shouldRender=72 renderEntityStatic=3 terrain=443
+entities: checked=744 culled occl=1 dens=0 dist=672 | LOD1=0 LOD2=0 LOD3=71 impostorsDrawn=3 looks=9
+adaptive: mobs on screen=8 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +300/s received, server 34.8 ms/tick, 293 waiting to generate, client chunks: MultiplayerChunkCache: 1016, 1016
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.10 ms/pass, objects=6 hidden=1
+cave culling: skipped 105 of 441 in view (+0 waiting for a re-check) | 229 of 863 around hidden (138 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 16.4 blocks/s, 12 path points per test
+Server 34.9 ms/tick: world gen 0.0 (budget 32) | entities 6.2 (696 ticked, 2300 skipped far away) | block entities 0.3 (143 skipped far away) | other 28.5
+Slowest (per tick): EntityItem 5.1 ms (594), EntitySpider 0.2 ms (3), EntityChicken 0.1 ms (31) | last autosave 22 ms (spread: 424 chunks left)
+during this capture: at most 266 sections waiting for a re-test, at least 86 culled in view, render distance 16, terrain tests 1838/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N10_fly40_mid.png
+
+== N11_fly80_mid ==  Flying east at 80 blocks/s, stats mid-flight
+fps=9  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 353.00 201.62 -2099.50 | player eye: 353.00 201.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 406/16080 Q: 3817+0i  | E: 6/717, B: 0
+hooks: inPass=1434 shouldRender=69 renderEntityStatic=6 terrain=524
+entities: checked=716 culled occl=2 dens=0 dist=646 | LOD1=0 LOD2=0 LOD3=68 impostorsDrawn=6 looks=9
+adaptive: mobs on screen=12 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +208/s received, server 36.4 ms/tick, 295 waiting to generate, client chunks: MultiplayerChunkCache: 1005, 1005
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=7 hidden=2
+cave culling: skipped 104 of 522 in view (+11 waiting for a re-check) | 273 of 892 around hidden (162 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 38.1 ms/tick: world gen 14.5 (budget 17) | entities 7.1 (692 ticked, 2290 skipped far away) | block entities 0.2 (141 skipped far away) | other 16.4
+Slowest (per tick): EntityItem 5.0 ms (588), EntitySpider 0.7 ms (4), EntityZombie 0.5 ms (10) | last autosave 22 ms (spread: 270 chunks left)
+during this capture: at most 320 sections waiting for a re-test, at least 112 culled in view, render distance 16, terrain tests 2773/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N11_fly80_mid.png
+
+== N12_fly80_end ==  80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)
+fps=8  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 413.00 201.62 -2099.50 | player eye: 413.00 201.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 592/14720 Q: 3021+0i  | E: 7/499, B: 0
+hooks: inPass=998 shouldRender=67 renderEntityStatic=7 terrain=676
+entities: checked=498 culled occl=2 dens=0 dist=430 | LOD1=3 LOD2=1 LOD3=60 impostorsDrawn=7 looks=9
+adaptive: mobs on screen=13 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +260/s received, server 37.1 ms/tick, 278 waiting to generate, client chunks: MultiplayerChunkCache: 920, 920
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.12 ms/pass, objects=10 hidden=2
+cave culling: skipped 83 of 676 in view (+0 waiting for a re-check) | 141 of 903 around hidden (111 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 9.3 blocks/s, 8 path points per test
+Server 37.1 ms/tick: world gen 16.8 (budget 29) | entities 4.0 (565 ticked, 2335 skipped far away) | block entities 0.1 (25 skipped far away) | other 16.1
+Slowest (per tick): EntityItem 3.1 ms (459), EntitySkeleton 0.2 ms (9), EntityChicken 0.1 ms (32) | last autosave 22 ms
+during this capture: at most 151 sections waiting for a re-test, at least 59 culled in view, render distance 16, terrain tests 2785/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N12_fly80_end.png
+
+== N15_cave ==  Inside a cave, then cave culling off (_off)
+fps=20  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 383.50 93.62 -2041.50 | player eye: 383.50 93.62 -2041.50 | vanilla camera off by 0.10
+vanilla: C: 91/15328 Q: 448+0i  | E: 2/512, B: 0
+hooks: inPass=1024 shouldRender=108 renderEntityStatic=2 terrain=427
+entities: checked=511 culled occl=64 dens=0 dist=340 | LOD1=81 LOD2=7 LOD3=10 impostorsDrawn=1 looks=9
+adaptive: mobs on screen=4 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +134/s received, server 45.8 ms/tick, 318 waiting to generate, client chunks: MultiplayerChunkCache: 958, 958
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=174 hidden=71
+cave culling: skipped 336 of 426 in view (+0 waiting for a re-check) | 728 of 1051 around hidden (419 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 49.0 ms/tick: world gen 14.3 (budget 24) | entities 4.2 (562 ticked, 2405 skipped far away) | block entities 0.1 (136 skipped far away) | other 30.4
+Slowest (per tick): EntityItem 3.2 ms (464), EntityChicken 0.2 ms (28), EntitySkeleton 0.2 ms (7) | last autosave 22 ms
+during this capture: at most 287 sections waiting for a re-test, at least 226 culled in view, render distance 16, terrain tests 1333/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N15_cave.png
+
+== N16_cave_stats ==  Same cave view, F3 + cull boxes + wireframe
+fps=15  simplify=true wireframe=true boxes=true frozen=false
+cull camera: 383.50 93.62 -2041.50 | player eye: 383.50 93.62 -2041.50 | vanilla camera off by 0.10
+vanilla: C: 87/15696 Q: 616+0i  | E: 2/512, B: 0
+hooks: inPass=1024 shouldRender=107 renderEntityStatic=2 terrain=461
+entities: checked=511 culled occl=65 dens=0 dist=340 | LOD1=81 LOD2=7 LOD3=9 impostorsDrawn=1 looks=9
+adaptive: mobs on screen=4 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +4/s received, server 48.1 ms/tick, 293 waiting to generate, client chunks: MultiplayerChunkCache: 981, 981
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=174 hidden=72
+cave culling: skipped 374 of 460 in view (+0 waiting for a re-check) | 766 of 1089 around hidden (436 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 44.5 ms/tick: world gen 10.6 (budget 17) | entities 3.6 (557 ticked, 2438 skipped far away) | block entities 0.1 (136 skipped far away) | other 30.2
+Slowest (per tick): EntityItem 2.9 ms (464), EntityChicken 0.2 ms (22), EntitySkeleton 0.1 ms (8) | last autosave 22 ms
+during this capture: at most 294 sections waiting for a re-test, at least 357 culled in view, render distance 16, terrain tests 1183/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N16_cave_stats.png
+
+== N17_cave_turn ==  Turning around in the cave (2 s), stats at the end
+fps=19  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 383.50 93.62 -2041.50 | player eye: 383.50 93.62 -2041.50 | vanilla camera off by 0.10
+vanilla: C: 87/16016 Q: 830+0i  | E: 3/512, B: 0
+hooks: inPass=1024 shouldRender=108 renderEntityStatic=3 terrain=466
+entities: checked=511 culled occl=64 dens=0 dist=340 | LOD1=82 LOD2=7 LOD3=9 impostorsDrawn=1 looks=9
+adaptive: mobs on screen=5 cut1=655.8 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +12/s received, server 44.9 ms/tick, 273 waiting to generate, client chunks: MultiplayerChunkCache: 1001, 1001
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=174 hidden=71
+cave culling: skipped 303 of 466 in view (+76 waiting for a re-check) | 773 of 1124 around hidden (438 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 47.9 ms/tick: world gen 16.7 (budget 17) | entities 4.0 (549 ticked, 2471 skipped far away) | block entities 0.1 (136 skipped far away) | other 27.1
+Slowest (per tick): EntityItem 3.1 ms (465), EntitySkeleton 0.2 ms (9), EntityChicken 0.1 ms (14) | last autosave 22 ms
+during this capture: at most 209 sections waiting for a re-test, at least 61 culled in view, render distance 16, terrain tests 1068/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N17_cave_turn.png
+
+== N19_cave_back ==  Cave, looking the other way, then cave culling off (_off)
+fps=21  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 383.50 93.62 -2041.50 | player eye: 383.50 93.62 -2041.50 | vanilla camera off by 0.10
+vanilla: C: 184/16592 Q: 2748+0i  | E: 24/512, B: 0
+hooks: inPass=1024 shouldRender=108 renderEntityStatic=24 terrain=275
+entities: checked=511 culled occl=64 dens=0 dist=340 | LOD1=81 LOD2=7 LOD3=10 impostorsDrawn=5 looks=9
+adaptive: mobs on screen=59 cut1=45.3 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +36/s received, server 28.6 ms/tick, 240 waiting to generate, client chunks: MultiplayerChunkCache: 1037, 1037
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=174 hidden=71
+cave culling: skipped 91 of 273 in view (+0 waiting for a re-check) | 817 of 1238 around hidden (477 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 32.3 ms/tick: world gen 0.0 (budget 37) | entities 5.6 (550 ticked, 2505 skipped far away) | block entities 0.1 (138 skipped far away) | other 26.7
+Slowest (per tick): EntityItem 4.5 ms (466), EntityChicken 0.3 ms (14), EntitySkeleton 0.2 ms (7) | last autosave 22 ms
+during this capture: at most 50 sections waiting for a re-test, at least 63 culled in view, render distance 16, terrain tests 448/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N19_cave_back.png
+
+== N20_benchmark ==  The built-in benchmark at spawn (Simplify on vs off)
+fps=18  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 70.62 -2099.50 | player eye: 333.50 70.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 367/16832 Q: 0+0i  | E: 34/749, B: 0
+hooks: inPass=1498 shouldRender=72 renderEntityStatic=34 terrain=368
+entities: checked=748 culled occl=241 dens=0 dist=436 | LOD1=20 LOD2=0 LOD3=13 impostorsDrawn=0 looks=9
+adaptive: mobs on screen=30 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 8.7 ms/tick, 393 waiting to generate, client chunks: MultiplayerChunkCache: 1052, 1052
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=311 hidden=252
+cave culling: skipped 0 of 368 in view (+0 waiting for a re-check) | 1092 of 1255 around hidden (625 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 8.8 ms/tick: world gen 0.0 (budget 37) | entities 6.9 (687 ticked, 2309 skipped far away) | block entities 0.1 (140 skipped far away) | other 1.7
+Slowest (per tick): EntityItem 6.1 ms (613), EntityChicken 0.2 ms (12), EntityHusk 0.1 ms (5) | last autosave 543 ms
+during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 16, terrain tests 34/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N20_benchmark.png
+
+== N21_detailed_benchmark ==  Per-feature benchmark at spawn
+fps=35  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 70.62 -2099.50 | player eye: 333.50 70.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 44/16832 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=15 renderEntityStatic=0 terrain=358
+entities: checked=70 culled occl=56 dens=0 dist=0 | LOD1=2 LOD2=1 LOD3=10 impostorsDrawn=0 looks=9
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 2.0 ms/tick, 393 waiting to generate, client chunks: MultiplayerChunkCache: 1052, 1052
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.00 ms/pass, objects=67 hidden=63
+cave culling: skipped 314 of 358 in view (+0 waiting for a re-check) | 331 of 382 around hidden (165 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+Server 2.0 ms/tick: world gen 0.0 (budget 43) | entities 0.8 (80 ticked, 442 skipped far away) | block entities 0.1 (140 skipped far away) | other 1.1
+Slowest (per tick): EntityChicken 0.1 ms (12), EntityHusk 0.1 ms (5), EntitySheep 0.1 ms (7) | last autosave 4 ms
+during this capture: at most 358 sections waiting for a re-test, at least 0 culled in view, render distance 16, terrain tests 9/s
+particles: live=1 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N21_detailed_benchmark.png
