@@ -209,7 +209,7 @@ public final class Benchmark {
         }
         bg /= Math.max(1, nb);
         lines.add(String.format("  Simplify's background threads: %.0f%% of one CPU core%s", bg / 1e7,
-                blankFrames > 0 ? String.format(" | WARNING: %d frames without terrain (world reloading)", blankFrames) : ""));
+                blankFrames > 6 ? String.format(" | WARNING: %d frames without terrain (the world reloaded during the benchmark)", blankFrames) : ""));
         // where Simplify's own time goes (only worth showing when it's noticeable)
         if (selfMs >= 0.3 && partFrames > 0) {
             Integer[] idx = new Integer[parts.length];
