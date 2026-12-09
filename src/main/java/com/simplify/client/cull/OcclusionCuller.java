@@ -734,9 +734,12 @@ public final class OcclusionCuller implements Runnable {
                     }
                 }
             }
-            if (f == null || floodDirty || worldChangedNow || !f.coversWithMargin(ccx, ccy, ccz, 1)) {
+            // renew early enough that the next fill is ready before the camera leaves this one (~0.3 s of travel)
+            int margin = Math.max(1, (int) Math.ceil(spd * 0.3));
+            if (f == null || floodDirty || worldChangedNow || !f.coversWithMargin(ccx, ccy, ccz, margin)) {
                 // box: the camera +-2 blocks, stretched ~1 s along the (clamped) direction of travel
-                double ax = ux * Math.min(pathLen, 12), ay = uy * Math.min(pathLen, 12), az = uz * Math.min(pathLen, 12);
+                double ahead = Math.min(Math.max(pathLen, spd * 0.8), 32);
+                double ax = ux * ahead, ay = uy * ahead, az = uz * ahead;
                 int m = 2;
                 VisibilityFlood.Result nf = floodFill.compute(w,
                         Math.min(ccx, floor(cx + ax)) - m, Math.min(ccy, floor(cy + ay)) - m, Math.min(ccz, floor(cz + az)) - m,

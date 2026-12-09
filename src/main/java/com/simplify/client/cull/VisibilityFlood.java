@@ -214,7 +214,10 @@ public final class VisibilityFlood {
         by0 = Math.max(0, Math.min(255, by0));
         by1 = Math.max(by0, Math.min(255, by1));
         final int x0 = bx0 - radius, x1 = bx1 + radius, z0 = bz0 - radius, z1 = bz1 + radius;
-        final int y0 = Math.max(0, by0 - radius), y1 = Math.min(255, by1 + radius);
+        // Down: all the way to bedrock (flying high, everything underground is still covered). Up: only a little
+        // above the camera - above you the fill could only climb through open sky (costly, and it would hide
+        // nothing); sections higher up are decided through the cube's top face.
+        final int y0 = 0, y1 = Math.min(255, by1 + 24);
         final int dx = x1 - x0 + 1, dy = y1 - y0 + 1, dz = z1 - z0 + 1;
         final int n = dx * dy * dz;
         int words = (n + 63) >>> 6;

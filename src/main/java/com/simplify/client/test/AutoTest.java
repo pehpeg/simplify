@@ -1024,6 +1024,20 @@ public final class AutoTest {
         captures.add(new Capture("N06_walk_mid_pair", "Mid-walk screenshot, then cave culling off a moment later (_off)", 70,
                 mc -> setAll(true, false, false)).moving(walkN(100)).onFoot().clean().pairOff());
 
+        // the same spots and views as the moving captures, standing still: a fair "culling while moving" comparison
+        captures.add(new Capture("N04s_walk_spot_still", "Where N04 took its stats, standing still", 100, mc -> {
+            setAll(true, false, true);
+            double x = nx - 40 + 60 * 0.4;
+            tp(String.format(java.util.Locale.ROOT, "%.2f %d %d.5 90 10", x, ground(mc, x, nz + 0.5), nz));
+        }).onFoot());
+        captures.add(new Capture("N10s_fly40_spot_still", "Where N10 took its stats, hovering still", 100, mc -> {
+            setAll(true, false, true);
+            tp(String.format(java.util.Locale.ROOT, "%.2f %.1f %d.5 90 25", nx - 80 + 40 * 2.0, flyY, nz));
+        }));
+        captures.add(new Capture("N11s_fly80_spot_still", "Where N11 took its stats, hovering still", 100, mc -> {
+            setAll(true, false, true);
+            tp(String.format(java.util.Locale.ROOT, "%.2f %.1f %d.5 90 25", nx - 80 + 25 * 4.0, flyY, nz));
+        }));
         captures.add(new Capture("N07_still", "Standing still at spawn", 100, mc -> {
             setAll(true, false, false);
             surface.apply(mc);
@@ -1258,11 +1272,13 @@ public final class AutoTest {
         out.add(compare(mc, "N12_fly80_end_off", "N12_fly80_end"));
         out.add(compare(mc, "N15_cave_off", "N15_cave"));
         out.add(compare(mc, "N19_cave_back_off", "N19_cave_back"));
-        for (String[] m : new String[][]{{"N04_walk_mid", "walking"}, {"N10_fly40_mid", "flying 40 b/s"}, {"N11_fly80_mid", "flying 80 b/s"}}) {
-            Integer sk = skippedAt.get(m[0]), vw = viewAt.get(m[0]), ssk = skippedAt.get("N07_still"), svw = viewAt.get("N07_still");
-            if (sk != null && vw != null && vw > 0) {
-                out.add(String.format("MOVING CHECK (%s): %.0f%% of sections in view culled (%d/%d)%s", m[1], 100.0 * sk / vw, sk, vw,
-                        ssk != null && svw != null && svw > 0 ? String.format(" vs %.0f%% standing still (%d/%d)", 100.0 * ssk / svw, ssk, svw) : ""));
+        for (String[] m : new String[][]{{"N04_walk_mid", "N04s_walk_spot_still", "walking 8 b/s"}, {"N10_fly40_mid", "N10s_fly40_spot_still", "flying 40 b/s"},
+                {"N11_fly80_mid", "N11s_fly80_spot_still", "flying 80 b/s"}}) {
+            Integer sk = skippedAt.get(m[0]), vw = viewAt.get(m[0]), ssk = skippedAt.get(m[1]), svw = viewAt.get(m[1]);
+            if (sk != null && vw != null && vw > 0 && ssk != null && svw != null && svw > 0) {
+                double moving = 100.0 * sk / vw, still = 100.0 * ssk / svw;
+                out.add(String.format("MOVING CHECK (%s): %.0f%% of sections in view culled while moving (%d/%d) vs %.0f%% standing at the same spot (%d/%d) -> %s",
+                        m[2], moving, sk, vw, still, ssk, svw, moving >= still * 0.7 - 5 ? "OK" : "FAIL"));
             }
         }
         Integer still = skippedAt.get("N07_still"), jumped = skippedAt.get("N08_after_jumps");
