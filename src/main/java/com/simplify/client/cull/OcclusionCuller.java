@@ -405,7 +405,7 @@ public final class OcclusionCuller implements Runnable {
         if (!f.covers(floor(camX), floor(camY), floor(camZ))) {
             return -1;
         }
-        return f.state((int) TerrainCuller.centerX(key) >> 4, (int) TerrainCuller.centerY(key) >> 4, (int) TerrainCuller.centerZ(key) >> 4);
+        return f.state((int) TerrainCuller.centerX(key) >> 4, (int) TerrainCuller.centerY(key) >> 4, (int) TerrainCuller.centerZ(key) >> 4, key);
     }
 
     public boolean isSectionHidden(long key, double mx, double my, double mz) {
@@ -742,9 +742,15 @@ public final class OcclusionCuller implements Runnable {
                         Math.min(ccx, floor(cx + ax)) - m, Math.min(ccy, floor(cy + ay)) - m, Math.min(ccz, floor(cz + az)) - m,
                         Math.max(ccx, floor(cx + ax)) + m, Math.max(ccy, floor(cy + ay)) + m, Math.max(ccz, floor(cz + az)) + m,
                         oc.floodRadius);
+                if (nf != null) {
+                    VisibilityFlood.computeFar(nf, secs); // everything further out, through the fill's outer surface
+                }
                 flood = nf;
                 floodDirty = false;
                 sectionResultVersion++; // the main thread re-checks its lists
+            } else if (f.farFor != secs) {
+                VisibilityFlood.computeFar(f, secs); // sections list changed: decide the new ones too
+                sectionResultVersion++;
             }
         } else {
             flood = null;

@@ -23,11 +23,25 @@ public final class VisibilityFlood {
         final int x0, y0, z0, x1, y1, z1;        // filled cube (inclusive)
         final int sx0, sy0, sz0, nsx, nsy, nsz;  // section grid over the cube
         final boolean[] touched;                 // per section: a filled block is in it or right next to it
+        /**
+         * Per face of the filled cube (-x,+x,-y,+y,-z,+z): which boundary blocks the fill reached, as summed-area
+         * tables. Every line of sight that leaves the cube leaves through a reached boundary block.
+         */
+        final int[][] faceSat;
+        final int[] faceW, faceH;
+        /** Sections (beyond / partly beyond the cube) that no line of sight can reach. Culling thread fills it. */
+        volatile it.unimi.dsi.fastutil.longs.LongOpenHashSet farHidden = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        Object farFor; // which section list farHidden was computed for
+        public volatile int farHiddenCount;
         public final int visits, hiddenSections;
         public final float ms;
 
         Result(int bx0, int by0, int bz0, int bx1, int by1, int bz1, int x0, int y0, int z0, int x1, int y1, int z1,
-               int sx0, int sy0, int sz0, int nsx, int nsy, int nsz, boolean[] touched, int visits, float ms) {
+               int sx0, int sy0, int sz0, int nsx, int nsy, int nsz, boolean[] touched, int[][] faceSat, int[] faceW,
+               int[] faceH, int visits, float ms) {
+            this.faceSat = faceSat;
+            this.faceW = faceW;
+            this.faceH = faceH;
             this.bx0 = bx0;
             this.by0 = by0;
             this.bz0 = bz0;
@@ -79,13 +93,116 @@ public final class VisibilityFlood {
         }
 
         /** 0 = hidden for sure, 1 = possibly visible, -1 = outside what the fill covers (ask the rays). */
-        int state(int sx, int sy, int sz) {
+        int state(int sx, int sy, int sz, long key) {
             int ix = sx - sx0, iy = sy - sy0, iz = sz - sz0;
             if (ix < 0 || iy < 0 || iz < 0 || ix >= nsx || iy >= nsy || iz >= nsz || !fullyInside(sx, sy, sz)) {
-                return -1;
+                return farHidden.contains(key) ? 0 : -1;
             }
             return touched[(ix * nsy + iy) * nsz + iz] ? 1 : 0;
         }
+
+        private int sat(int f, int a0, int b0, int a1, int b1) {
+            int w = faceW[f], h = faceH[f];
+            a0 = Math.max(0, a0);
+            b0 = Math.max(0, b0);
+            a1 = Math.min(h - 1, a1);
+            b1 = Math.min(w - 1, b1);
+            if (a0 > a1 || b0 > b1) {
+                return 0;
+            }
+            int[] s = faceSat[f];
+            int W = w + 1;
+            return s[(a1 + 1) * W + b1 + 1] - s[a0 * W + b1 + 1] - s[(a1 + 1) * W + b0] + s[a0 * W + b0];
+        }
+
+        /**
+         * Can any line of sight from the camera box reach this box [lo, hi) (block coordinates), given the fill?
+         * Its part inside the cube: the fill's per-section marks say. Outside: a line of sight to it leaves the cube
+         * through a reached boundary block; where it crosses each face lies in the hull of where the
+         * corner-to-corner lines cross (the projection is monotone in both ends).
+         */
+        boolean farVisible(double lx, double ly, double lz, double hx, double hy, double hz, int sx, int sy, int sz) {
+            int ix = sx - sx0, iy = sy - sy0, iz = sz - sz0;
+            if (ix >= 0 && iy >= 0 && iz >= 0 && ix < nsx && iy < nsy && iz < nsz && touched[(ix * nsy + iy) * nsz + iz]) {
+                return true; // its part inside the cube can be seen
+            }
+            double[] cb = {bx0, by0, bz0, bx1 + 1, by1 + 1, bz1 + 1};
+            double[] tb = {lx, ly, lz, hx, hy, hz};
+            double[] plane = {x0, x1 + 1, y0, y1 + 1, z0, z1 + 1};
+            int[] origin = {x0, y0, z0};
+            double[] cp = new double[3], tp = new double[3];
+            for (int f = 0; f < 6; f++) {
+                int ax = f >> 1;
+                boolean max = (f & 1) == 1;
+                double P = plane[f];
+                int crossing = 0;
+                for (int t = 0; t < 2; t++) {
+                    double tv = tb[t == 0 ? ax : ax + 3];
+                    if (max ? tv > P : tv < P) {
+                        crossing++;
+                    }
+                }
+                if (crossing == 0) {
+                    continue;
+                }
+                if (ax == 1 && ((!max && P <= 0) || (max && P >= 256))) {
+                    continue; // below the world / above build height: nothing to see through
+                }
+                int ua = ax == 0 ? 1 : 0, ub = ax == 2 ? 1 : 2; // the face's two axes (rows ua, cols ub)
+                int a0, a1, b0, b1;
+                if (crossing < 2) {
+                    a0 = b0 = Integer.MIN_VALUE / 2;
+                    a1 = b1 = Integer.MAX_VALUE / 2; // some lines leave elsewhere: the whole face
+                } else {
+                    double minA = Double.MAX_VALUE, maxA = -Double.MAX_VALUE, minB = Double.MAX_VALUE, maxB = -Double.MAX_VALUE;
+                    for (int c = 0; c < 8; c++) {
+                        cp[0] = cb[(c & 1) == 0 ? 0 : 3];
+                        cp[1] = cb[(c & 2) == 0 ? 1 : 4];
+                        cp[2] = cb[(c & 4) == 0 ? 2 : 5];
+                        for (int t = 0; t < 8; t++) {
+                            tp[0] = tb[(t & 1) == 0 ? 0 : 3];
+                            tp[1] = tb[(t & 2) == 0 ? 1 : 4];
+                            tp[2] = tb[(t & 4) == 0 ? 2 : 5];
+                            double lam = (P - cp[ax]) / (tp[ax] - cp[ax]);
+                            double pa = cp[ua] + (tp[ua] - cp[ua]) * lam, pb = cp[ub] + (tp[ub] - cp[ub]) * lam;
+                            minA = Math.min(minA, pa);
+                            maxA = Math.max(maxA, pa);
+                            minB = Math.min(minB, pb);
+                            maxB = Math.max(maxB, pb);
+                        }
+                    }
+                    a0 = (int) Math.floor(minA) - origin[ua] - 1;
+                    a1 = (int) Math.floor(maxA) - origin[ua] + 1;
+                    b0 = (int) Math.floor(minB) - origin[ub] - 1;
+                    b1 = (int) Math.floor(maxB) - origin[ub] + 1;
+                }
+                if (sat(f, a0, b0, a1, b1) > 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** Culling thread: decide every section of {@code secs} that isn't fully inside the cube. */
+    static void computeFar(Result r, OcclusionCuller.KeyedTargets secs) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet far = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        if (secs != null) {
+            for (int i = 0; i < secs.size; i++) {
+                long key = secs.keys[i];
+                int sx = (int) TerrainCuller.centerX(key) >> 4, sy = (int) TerrainCuller.centerY(key) >> 4,
+                        sz = (int) TerrainCuller.centerZ(key) >> 4;
+                if (r.state(sx, sy, sz, Long.MIN_VALUE) != -1) {
+                    continue; // fully inside: the fill itself decides
+                }
+                if (!r.farVisible(sx * 16, sy * 16, sz * 16, sx * 16 + 16, sy * 16 + 16, sz * 16 + 16, sx, sy, sz)) {
+                    far.add(key);
+                }
+            }
+        }
+        r.farHidden = far;
+        r.farHiddenCount = far.size();
+        r.farFor = secs;
     }
 
     private long[] visited = new long[0];
@@ -110,6 +227,12 @@ public final class VisibilityFlood {
         final int nsx = (x1 >> 4) - sx0 + 1, nsy = (y1 >> 4) - sy0 + 1, nsz = (z1 >> 4) - sz0 + 1;
         boolean[] touched = new boolean[nsx * nsy * nsz];
 
+        // reached boundary blocks per face: -x,+x (rows y, cols z), -y,+y (rows x, cols z), -z,+z (rows x, cols y)
+        int[] faceW = {dz, dz, dz, dz, dy, dy}, faceH = {dy, dy, dx, dx, dx, dx};
+        byte[][] face = new byte[6][];
+        for (int f = 0; f < 6; f++) {
+            face[f] = new byte[faceW[f] * faceH[f]];
+        }
         int head = 0, tail = 0, visits = 0;
         // seeds: every block of the camera box you can be in (not inside a solid block)
         for (int x = bx0; x <= bx1; x++) {
@@ -139,6 +262,12 @@ public final class VisibilityFlood {
             visits++;
             int lx = i / dydz, rem = i - lx * dydz, ly = rem / dz, lz = rem - ly * dz;
             int x = lx + x0, y = ly + y0, z = lz + z0;
+            if (lx == 0) face[0][ly * dz + lz] = 1;
+            if (lx == dx - 1) face[1][ly * dz + lz] = 1;
+            if (ly == 0) face[2][lx * dz + lz] = 1;
+            if (ly == dy - 1) face[3][lx * dz + lz] = 1;
+            if (lz == 0) face[4][lx * dy + ly] = 1;
+            if (lz == dz - 1) face[5][lx * dy + ly] = 1;
 
             // this block, and the blocks right next to it, belong to sections whose faces can be seen from here
             int sx = (x >> 4) - sx0, sy = (y >> 4) - sy0, sz = (z >> 4) - sz0;
@@ -199,7 +328,21 @@ public final class VisibilityFlood {
         if (queue.length > (1 << 22)) {
             queue = new int[1 << 16]; // don't keep a huge buffer after an open-sky fill
         }
+        int[][] sat = new int[6][];
+        for (int f = 0; f < 6; f++) {
+            int fw = faceW[f], fh = faceH[f], W = fw + 1;
+            int[] st = new int[(fh + 1) * W];
+            byte[] b = face[f];
+            for (int a = 0; a < fh; a++) {
+                int row = 0;
+                for (int c = 0; c < fw; c++) {
+                    row += b[a * fw + c];
+                    st[(a + 1) * W + c + 1] = st[a * W + c + 1] + row;
+                }
+            }
+            sat[f] = st;
+        }
         return new Result(bx0, by0, bz0, bx1, by1, bz1, x0, y0, z0, x1, y1, z1, sx0, sy0, sz0, nsx, nsy, nsz, touched,
-                visits, (System.nanoTime() - t0) / 1e6f);
+                sat, faceW, faceH, visits, (System.nanoTime() - t0) / 1e6f);
     }
 }

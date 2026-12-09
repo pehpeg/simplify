@@ -849,7 +849,8 @@ public final class AutoTest {
         viewAt.put(c.name, TerrainCuller.sectionsConsidered);
         com.simplify.client.cull.VisibilityFlood.Result fl = OcclusionCuller.INSTANCE.floodResult();
         if (fl != null) {
-            report.add(String.format("flood fill: %d sections around can't be seen, %d blocks filled in %.1f ms", fl.hiddenSections, fl.visits, fl.ms));
+            report.add(String.format("flood fill: %d sections near + %d further out can't be seen, %d blocks filled in %.1f ms",
+                    fl.hiddenSections, fl.farHiddenCount, fl.visits, fl.ms));
         }
         for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
             report.add(l);
@@ -1257,6 +1258,13 @@ public final class AutoTest {
         out.add(compare(mc, "N12_fly80_end_off", "N12_fly80_end"));
         out.add(compare(mc, "N15_cave_off", "N15_cave"));
         out.add(compare(mc, "N19_cave_back_off", "N19_cave_back"));
+        for (String[] m : new String[][]{{"N04_walk_mid", "walking"}, {"N10_fly40_mid", "flying 40 b/s"}, {"N11_fly80_mid", "flying 80 b/s"}}) {
+            Integer sk = skippedAt.get(m[0]), vw = viewAt.get(m[0]), ssk = skippedAt.get("N07_still"), svw = viewAt.get("N07_still");
+            if (sk != null && vw != null && vw > 0) {
+                out.add(String.format("MOVING CHECK (%s): %.0f%% of sections in view culled (%d/%d)%s", m[1], 100.0 * sk / vw, sk, vw,
+                        ssk != null && svw != null && svw > 0 ? String.format(" vs %.0f%% standing still (%d/%d)", 100.0 * ssk / svw, ssk, svw) : ""));
+            }
+        }
         Integer still = skippedAt.get("N07_still"), jumped = skippedAt.get("N08_after_jumps");
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,
