@@ -499,6 +499,11 @@ public final class SimplifyClient {
                 out.add(String.format("Cave culling: %d/%d sections in view hidden, %d waiting for a re-check \u00a77(%d of %d around you, %d buried)\u00a7r",
                         TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, TerrainCuller.sectionsWaiting,
                         occ.sectionsHiddenKnown(), occ.sectionsKnown(), occ.sectionsBuriedKnown()));
+                com.simplify.client.cull.VisibilityFlood.Result fl = occ.floodResult();
+                if (fl != null) {
+                    out.add(String.format("Flood fill: %d sections around you can't be seen at all \u00a77(%d blocks filled in %.1f ms, box %dx%dx%d)\u00a7r",
+                            fl.hiddenSections, fl.visits, fl.ms, fl.bx1 - fl.bx0 + 1, fl.by1 - fl.by0 + 1, fl.bz1 - fl.bz0 + 1));
+                }
                 out.add(String.format("Terrain thread: %d re-tested in %.1f ms on %d thread%s, %d still queued | %.1f blocks/s, %d path points",
                         occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(),
                         occ.terrainWorkers() == 1 ? "" : "s", Math.max(0, occ.lastTerrainQueued() - occ.lastTerrainTested()),

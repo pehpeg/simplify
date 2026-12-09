@@ -69,6 +69,24 @@ public final class AutoTest {
     /** Fly along +Z at `perTick` blocks per tick (x20 = blocks/s) from z, for `ticks` ticks, then hold. */
     private final java.util.Map<String, Integer> skippedAt = new java.util.HashMap<>();
 
+    /** A loop around the tower's 2nd floor: 9 blocks east, then 6 north, turning to look around. 0.18 blocks/tick. */
+    private TickStep towerWalk() {
+        return (mc, t) -> {
+            int k = Math.min(t, 60);
+            double x, z, yaw;
+            if (k <= 50) {
+                x = -116.5 + Math.min(k, 50) * 0.18;
+                z = 24.5;
+                yaw = -45 - k * 3.6;
+            } else {
+                x = -107.5;
+                z = 24.5 + (k - 50) * 0.18;
+                yaw = -225;
+            }
+            tp(String.format(java.util.Locale.ROOT, "%.2f %d %.2f %.1f 10", x, SURFACE + 14, z, yaw));
+        };
+    }
+
     /** Three jumps in place (~1.25 blocks high, 12 ticks each), then stand still. */
     private TickStep jumps(double x, double z) {
         return (mc, t) -> {
@@ -340,6 +358,17 @@ public final class AutoTest {
         captures.add(new Capture("46_sidestep", "Stepped 4 blocks sideways, screenshot right after (then cave culling off: _off)", 18,
                 mc -> setAll(true, false, false)).moving((mc, t) -> tp(String.format(java.util.Locale.ROOT, "%.2f %d 10.5 0 -8",
                 -79.5 + Math.min(t, 16) * 0.25, SURFACE))).onFoot().clean().pairOff());
+
+        // Inside the tower (2nd floor): standing still, then walking around inside it; culling must stay high and
+        // never hide anything visible (paired with cave culling off at the end of the walk).
+        captures.add(new Capture("47_tower_still", "Inside the tower, 2nd floor, standing still", 80, mc -> {
+            setAll(true, false, true);
+            tp(String.format(java.util.Locale.ROOT, "-116.5 %d 24.5 -45 10", SURFACE + 14));
+        }).onFoot());
+        captures.add(new Capture("48_tower_walk_mid", "Walking around inside the tower (3.6 blocks/s), stats mid-walk", 40,
+                mc -> setAll(true, false, true)).moving(towerWalk()).onFoot());
+        captures.add(new Capture("49_tower_walk_end", "Same walk, screenshot right after stopping (then cave culling off: _off)", 64,
+                mc -> setAll(true, false, false)).moving(towerWalk()).onFoot().clean().pairOff());
 
         captures.add(new Capture("43_still", "Standing still above the caves", 80, mc -> {
             setAll(true, false, false);
@@ -661,6 +690,22 @@ public final class AutoTest {
         cmds.add("fill 46 35 47 52 37 49 minecraft:air");
         cmds.add("fill 51 37 48 51 63 48 minecraft:air");
 
+        // tower scene: a hollow 15x15 stone tower, 6 floors (7 high) with a 2x2 opening in alternating corners,
+        // a few windows, a glowstone light per floor
+        cmds.add(String.format("fill -120 %d 20 -106 %d 34 minecraft:stone 0 hollow", SURFACE - 1, SURFACE + 41));
+        for (int k = 1; k <= 5; k++) {
+            int fy = SURFACE - 1 + 7 * k;
+            cmds.add(String.format("fill -119 %d 21 -107 %d 33 minecraft:stone", fy, fy));
+            int hx = (k % 2 == 0) ? -118 : -109, hz = (k % 2 == 0) ? 22 : 31;
+            cmds.add(String.format("fill %d %d %d %d %d %d minecraft:air", hx, fy, hz, hx + 1, fy, hz + 1));
+        }
+        for (int k = 0; k <= 5; k++) {
+            int fy = SURFACE + 7 * k;
+            cmds.add(String.format("fill -113 %d 20 -113 %d 20 minecraft:air", fy + 2, fy + 3)); // window north
+            cmds.add(String.format("fill -106 %d 27 -106 %d 27 minecraft:air", fy + 2, fy + 3)); // window east
+            cmds.add(String.format("setblock -113 %d 27 minecraft:glowstone", fy + 5));
+        }
+
         // sidestep scene: pillar 3 blocks in front of the camera, gold wall 65 blocks behind it
         cmds.add(String.format("fill -81 %d 13 -78 %d 13 minecraft:stone", SURFACE - 1, SURFACE + 12));
         cmds.add(String.format("fill -90 %d 78 -68 %d 78 minecraft:gold_block", SURFACE + 18, SURFACE + 30));
@@ -800,6 +845,10 @@ public final class AutoTest {
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
+        com.simplify.client.cull.VisibilityFlood.Result fl = OcclusionCuller.INSTANCE.floodResult();
+        if (fl != null) {
+            report.add(String.format("flood fill: %d sections around can't be seen, %d blocks filled in %.1f ms", fl.hiddenSections, fl.visits, fl.ms));
+        }
         for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
             report.add(l);
         }
@@ -828,6 +877,12 @@ public final class AutoTest {
         out.add(compare(mc, "32_moving_end_off", "31_moving_end_on", 0.45)); // below the horizon: clouds drift
         out.add(compare(mc, "39_fly80_end_off", "38_fly80_end_on", 0.45));
         out.add(compare(mc, "46_sidestep_off", "46_sidestep"));
+        out.add(compare(mc, "49_tower_walk_end_off", "49_tower_walk_end"));
+        Integer ts = skippedAt.get("47_tower_still"), tw = skippedAt.get("48_tower_walk_mid");
+        if (ts != null && tw != null) {
+            out.add(String.format("TOWER CHECK: %d sections culled standing in the tower, %d while walking in it -> %s", ts, tw,
+                    tw >= ts * 0.7 ? "OK" : "FAIL"));
+        }
         Integer still = skippedAt.get("43_still"), jumped = skippedAt.get("44_after_jumps");
         if (still != null && jumped != null) {
             out.add(String.format("JUMP CHECK: %d sections culled standing still, %d right after jumping -> %s", still, jumped,

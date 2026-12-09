@@ -387,9 +387,34 @@ public final class OcclusionCuller implements Runnable {
     private volatile SkipSet skipSet;
     private boolean skipSetFresh;
 
+    // --- block-level flood fill around the camera (exact, movement-proof within its box; see VisibilityFlood)
+    private final VisibilityFlood floodFill = new VisibilityFlood();
+    private volatile VisibilityFlood.Result flood;
+    private boolean floodDirty = true;
+
+    public VisibilityFlood.Result floodResult() {
+        return flood;
+    }
+
+    /** 0 = the flood says hidden, 1 = possibly visible, -1 = no flood answer for this camera / section. */
+    private int floodState(long key) {
+        VisibilityFlood.Result f = flood;
+        if (f == null || !SimplifyConfig.OCCLUSION.floodFill) {
+            return -1;
+        }
+        if (!f.covers(floor(camX), floor(camY), floor(camZ))) {
+            return -1;
+        }
+        return f.state((int) TerrainCuller.centerX(key) >> 4, (int) TerrainCuller.centerY(key) >> 4, (int) TerrainCuller.centerZ(key) >> 4);
+    }
+
     public boolean isSectionHidden(long key, double mx, double my, double mz) {
         if (camInsideOpaqueNow || !camValid) {
             return false;
+        }
+        int fs = floodState(key);
+        if (fs == 0) {
+            return true; // nothing in it can be seen from anywhere the camera can be right now
         }
         // Standing still: one set lookup (the culling thread already did the distance checks, with a margin).
         SkipSet ss = skipSet;
@@ -406,7 +431,7 @@ public final class OcclusionCuller implements Runnable {
 
     /** Last test said hidden (whether or not the camera has moved away since). */
     public boolean hasHiddenResult(long key) {
-        return hiddenSnapshot.containsKey(key);
+        return floodState(key) != 0 && hiddenSnapshot.containsKey(key);
     }
 
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
@@ -692,6 +717,27 @@ public final class OcclusionCuller implements Runnable {
         }
         final double pathLen = pl;
         final double denseLen = Math.min(pathLen, DENSE);
+
+        // Flood fill around the camera: new one when the camera nears the edge of the current box, or blocks changed.
+        if (oc.floodFill) {
+            int ccx = floor(cx), ccy = floor(cy), ccz = floor(cz);
+            VisibilityFlood.Result f = flood;
+            boolean worldChangedNow = !worldChanges.isEmpty();
+            if (f == null || floodDirty || worldChangedNow || !f.coversWithMargin(ccx, ccy, ccz, 1)) {
+                // box: the camera +-2 blocks, stretched ~1 s along the (clamped) direction of travel
+                double ax = ux * Math.min(pathLen, 12), ay = uy * Math.min(pathLen, 12), az = uz * Math.min(pathLen, 12);
+                int m = 2;
+                VisibilityFlood.Result nf = floodFill.compute(w,
+                        Math.min(ccx, floor(cx + ax)) - m, Math.min(ccy, floor(cy + ay)) - m, Math.min(ccz, floor(cz + az)) - m,
+                        Math.max(ccx, floor(cx + ax)) + m, Math.max(ccy, floor(cy + ay)) + m, Math.max(ccz, floor(cz + az)) + m,
+                        oc.floodRadius);
+                flood = nf;
+                floodDirty = false;
+                sectionResultVersion++; // the main thread re-checks its lists
+            }
+        } else {
+            flood = null;
+        }
         final int origins = pathLen < 0.5 ? 1 : Math.min(17, (int) Math.ceil(denseLen / 1.5) + 1);
         final double ex = cx + ux * denseLen, ey = cy + uy * denseLen, ez = cz + uz * denseLen;
         final int buried = oc.buriedDepth;
@@ -774,6 +820,9 @@ public final class OcclusionCuller implements Runnable {
         for (int i = 0; i < n; i++) {
             long key = secs.keys[i];
             int o = i * 6;
+            if (floodState(key) == 0) {
+                continue; // the flood fill already knows it's hidden: no rays needed
+            }
             double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5,
                     mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5;
             double ddx = mx - cx, ddy = my - cy, ddz = mz - cz;

@@ -279,6 +279,15 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 0, max = 1)
         public double buriedDriftRatio = 0.2;
 
+        @Config.Comment({"Flood fill (recommended): an exact block-by-block check of what can be seen at all from where you are,",
+                "out to floodRadius blocks. Stays valid while you move (no re-checks to wait for): inside buildings,",
+                "towers and caves nearly everything you can't see is culled at once, even while walking or flying."})
+        public boolean floodFill = true;
+
+        @Config.Comment("How far (blocks) the flood fill reaches around you. Further sections use the ray test.")
+        @Config.RangeInt(min = 16, max = 128)
+        public int floodRadius = 64;
+
         @Config.Comment({"Parallax margin (blocks). Each hidden section remembers how far you can move before any of its lines of",
                 "sight could shift past the block that blocks it by more than this. Something behind a wall right in front",
                 "of you: re-checked after a fraction of a block. A cave sealed far away: after many blocks.",
