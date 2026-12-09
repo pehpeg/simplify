@@ -68,6 +68,7 @@ public final class AutoTest {
 
     /** Fly along +Z at `perTick` blocks per tick (x20 = blocks/s) from z, for `ticks` ticks, then hold. */
     private final java.util.Map<String, Integer> skippedAt = new java.util.HashMap<>();
+    private final java.util.Map<String, Integer> viewAt = new java.util.HashMap<>();
 
     /** A loop around the tower's 2nd floor: 9 blocks east, then 6 north, turning to look around. 0.18 blocks/tick. */
     private TickStep towerWalk() {
@@ -845,6 +846,7 @@ public final class AutoTest {
                 occ.lastTerrainTested(), occ.lastTerrainMillis(), occ.terrainWorkers(), occ.lastTerrainQueued()));
         report.add(String.format("camera speed %.1f blocks/s, %d path points per test", occ.speed(), occ.lastOrigins()));
         skippedAt.put(c.name, TerrainCuller.sectionsSkipped);
+        viewAt.put(c.name, TerrainCuller.sectionsConsidered);
         com.simplify.client.cull.VisibilityFlood.Result fl = OcclusionCuller.INSTANCE.floodResult();
         if (fl != null) {
             report.add(String.format("flood fill: %d sections around can't be seen, %d blocks filled in %.1f ms", fl.hiddenSections, fl.visits, fl.ms));
@@ -879,9 +881,11 @@ public final class AutoTest {
         out.add(compare(mc, "46_sidestep_off", "46_sidestep"));
         out.add(compare(mc, "49_tower_walk_end_off", "49_tower_walk_end"));
         Integer ts = skippedAt.get("47_tower_still"), tw = skippedAt.get("48_tower_walk_mid");
-        if (ts != null && tw != null) {
-            out.add(String.format("TOWER CHECK: %d sections culled standing in the tower, %d while walking in it -> %s", ts, tw,
-                    tw >= ts * 0.7 ? "OK" : "FAIL"));
+        Integer vs = viewAt.get("47_tower_still"), vw = viewAt.get("48_tower_walk_mid");
+        if (ts != null && tw != null && vs != null && vw != null && vs > 0 && vw > 0) {
+            double ps = 100.0 * ts / vs, pw = 100.0 * tw / vw;
+            out.add(String.format("TOWER CHECK: %.0f%% of sections in view culled standing in the tower (%d/%d), %.0f%% while walking in it (%d/%d) -> %s",
+                    ps, ts, vs, pw, tw, vw, pw >= 80 && ps >= 80 ? "OK" : "FAIL"));
         }
         Integer still = skippedAt.get("43_still"), jumped = skippedAt.get("44_after_jumps");
         if (still != null && jumped != null) {

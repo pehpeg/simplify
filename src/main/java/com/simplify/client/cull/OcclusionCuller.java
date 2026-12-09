@@ -722,7 +722,18 @@ public final class OcclusionCuller implements Runnable {
         if (oc.floodFill) {
             int ccx = floor(cx), ccy = floor(cy), ccz = floor(cz);
             VisibilityFlood.Result f = flood;
-            boolean worldChangedNow = !worldChanges.isEmpty();
+            // only changes inside the filled area matter (chunks loading far away don't)
+            boolean worldChangedNow = false;
+            if (f != null) {
+                for (double[] c : worldChanges) {
+                    double r = c[3] < 0 ? 1e9 : c[3];
+                    if (c[0] + r >= f.x0 && c[0] - r <= f.x1 + 1 && c[1] + r >= f.y0 && c[1] - r <= f.y1 + 1
+                            && c[2] + r >= f.z0 && c[2] - r <= f.z1 + 1) {
+                        worldChangedNow = true;
+                        break;
+                    }
+                }
+            }
             if (f == null || floodDirty || worldChangedNow || !f.coversWithMargin(ccx, ccy, ccz, 1)) {
                 // box: the camera +-2 blocks, stretched ~1 s along the (clamped) direction of travel
                 double ax = ux * Math.min(pathLen, 12), ay = uy * Math.min(pathLen, 12), az = uz * Math.min(pathLen, 12);
