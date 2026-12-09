@@ -149,6 +149,14 @@ public final class OcclusionCuller implements Runnable {
 
     /** A block that blocks sight appeared or disappeared (or a chunk region was (re)loaded). Any thread. */
     public void worldChanged(double x, double y, double z, double radius) {
+        OccluderMap.Result m = map;
+        if (m != null) {
+            double dx = x - m.cx, dy = y - m.cy, dz = z - m.cz;
+            double reach = SimplifyConfig.OCCLUSION.occluderRange + 32 + radius;
+            if (dx * dx + dy * dy + dz * dz <= reach * reach) {
+                mapStamp.incrementAndGet(); // the current map may no longer be right: not used until redone
+            }
+        }
         if (worldChanges.size() < 4096) {
             worldChanges.add(new double[]{x, y, z, radius});
         } else {
@@ -337,7 +345,7 @@ public final class OcclusionCuller implements Runnable {
 
     /** Bumped whenever a section's hidden/visible state changes. */
     public int sectionResultVersion() {
-        return sectionResultVersion;
+        return sectionResultVersion + mapVersion.get();
     }
 
     public float lastTerrainMillis() {
@@ -396,6 +404,107 @@ public final class OcclusionCuller implements Runnable {
         return flood;
     }
 
+    // --- occluder map (see OccluderMap): redone many times a second on its own thread, from where the camera will be
+    private final OccluderMap occMap = new OccluderMap();
+    private volatile OccluderMap.Result map, prevMap;
+    private final java.util.concurrent.atomic.AtomicInteger mapStamp = new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger mapVersion = new java.util.concurrent.atomic.AtomicInteger();
+    private Thread mapThread;
+    public volatile int mapsPerSecond;
+
+    public OccluderMap.Result mapResult() {
+        return map;
+    }
+
+    private boolean mapHides(long key, double x, double y, double z) {
+        if (!SimplifyConfig.OCCLUSION.occluderMap) {
+            return false;
+        }
+        int st = mapStamp.get();
+        OccluderMap.Result m = map;
+        if (m != null && m.stamp == st && m.hides(key, x, y, z)) {
+            return true;
+        }
+        m = prevMap;
+        return m != null && m.stamp == st && m.hides(key, x, y, z);
+    }
+
+    private synchronized void ensureMapThread() {
+        if (mapThread != null && mapThread.isAlive()) {
+            return;
+        }
+        mapThread = new Thread(this::mapLoop, "Simplify Occluder Map");
+        mapThread.setDaemon(true);
+        mapThread.setPriority(Thread.MIN_PRIORITY);
+        mapThread.start();
+    }
+
+    private void mapLoop() {
+        double lx = Double.NaN, ly = 0, lz = 0;
+        KeyedTargets lastSecs = null;
+        int lastStamp = -1, made = 0;
+        long secondStart = System.nanoTime();
+        float lastMs = 10;
+        while (true) {
+            try {
+                Thread.sleep(1);
+                long nowN = System.nanoTime();
+                if (nowN - secondStart >= 1_000_000_000L) {
+                    mapsPerSecond = made;
+                    made = 0;
+                    secondStart = nowN;
+                }
+                WorldClient w = world;
+                SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+                KeyedTargets secs = sections;
+                if (w == null || !camValid || !SimplifyConfig.enabled || !oc.enabled || !oc.cullTerrain || !oc.occluderMap || secs == null) {
+                    map = null;
+                    prevMap = null;
+                    Thread.sleep(50);
+                    continue;
+                }
+                double cx = camX, cy = camY, cz = camZ;
+                double vx = velX, vy = velY, vz = velZ;
+                int st = mapStamp.get();
+                double spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+                if (spd < 0.05 && secs == lastSecs && st == lastStamp && Math.abs(cx - lx) < 0.01 && Math.abs(cy - ly) < 0.01 && Math.abs(cz - lz) < 0.01) {
+                    Thread.sleep(10); // nothing changed
+                    continue;
+                }
+                // aim where the camera will be about when this map gets used
+                double lead = spd < 0.05 ? 0 : Math.min(0.12, lastMs / 1000.0 + 0.01);
+                double dy = vy * lead;
+                if (groundBound) {
+                    dy = Math.max(-1.0, Math.min(1.0, dy));
+                }
+                double px = cx + vx * lead, py = cy + dy, pz = cz + vz * lead;
+                if (OpacityCache.isOpaque(w, floor(px), floor(py), floor(pz))) {
+                    px = cx;
+                    py = cy;
+                    pz = cz;
+                }
+                double range = Math.min(oc.occluderRange, oc.terrainRangeBlocks());
+                OccluderMap.Result r = occMap.compute(w, px, py, pz, range, oc.occluderShrink, secs, st);
+                lx = cx;
+                ly = cy;
+                lz = cz;
+                lastSecs = secs;
+                lastStamp = st;
+                if (r != null) {
+                    lastMs = r.ms;
+                    prevMap = map;
+                    map = r;
+                    made++;
+                    mapVersion.incrementAndGet(); // the main thread re-checks its lists
+                }
+            } catch (InterruptedException ie) {
+                return;
+            } catch (Throwable t) {
+                Simplify.LOG.debug("Occluder map failed", t);
+            }
+        }
+    }
+
     /** 0 = the flood says hidden, 1 = possibly visible, -1 = no flood answer for this camera / section. */
     private int floodState(long key) {
         VisibilityFlood.Result f = flood;
@@ -416,6 +525,9 @@ public final class OcclusionCuller implements Runnable {
         if (fs == 0) {
             return true; // nothing in it can be seen from anywhere the camera can be right now
         }
+        if (mapHides(key, camX, camY, camZ)) {
+            return true; // proven hidden by the occluder map, and the camera is within the drift it allows
+        }
         // Standing still: one set lookup (the culling thread already did the distance checks, with a margin).
         SkipSet ss = skipSet;
         if (ss != null && ss.version == sectionResultVersion && Math.abs(camX - ss.x) < 0.02 && Math.abs(camY - ss.y) < 0.02
@@ -431,7 +543,7 @@ public final class OcclusionCuller implements Runnable {
 
     /** Last test said hidden (whether or not the camera has moved away since). */
     public boolean hasHiddenResult(long key) {
-        return floodState(key) != 0 && hiddenSnapshot.containsKey(key);
+        return floodState(key) != 0 && !mapHides(key, camX, camY, camZ) && hiddenSnapshot.containsKey(key);
     }
 
     private boolean driftOk(SectionResult r, double mx, double my, double mz) {
@@ -589,6 +701,7 @@ public final class OcclusionCuller implements Runnable {
     private double[] scratchBoxes = new double[0];
 
     private synchronized void ensureThread() {
+        ensureMapThread();
         if (thread != null && thread.isAlive()) {
             return;
         }
@@ -840,8 +953,8 @@ public final class OcclusionCuller implements Runnable {
         for (int i = 0; i < n; i++) {
             long key = secs.keys[i];
             int o = i * 6;
-            if (floodState(key) == 0) {
-                continue; // the flood fill already knows it's hidden: no rays needed
+            if (floodState(key) == 0 || mapHides(key, cx, cy, cz)) {
+                continue; // the flood fill / occluder map already knows it's hidden: no rays needed
             }
             double mx = (secs.boxes[o] + secs.boxes[o + 3]) * 0.5, my = (secs.boxes[o + 1] + secs.boxes[o + 4]) * 0.5,
                     mz = (secs.boxes[o + 2] + secs.boxes[o + 5]) * 0.5;

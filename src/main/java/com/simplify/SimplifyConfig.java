@@ -284,6 +284,20 @@ public final class SimplifyConfig {
                 "towers and caves nearly everything you can't see is culled at once, even while walking or flying."})
         public boolean floodFill = true;
 
+        @Config.Comment({"Occluder map (recommended): many times a second, draws a small all-around depth map of the terrain around",
+                "where you are about to be and hides every section it proves hidden. Its cost doesn't grow with render distance",
+                "or with how many sections there are, so culling keeps up while walking, flying or riding."})
+        public boolean occluderMap = true;
+
+        @Config.Comment("How far (blocks) terrain is drawn into the occluder map as something that can hide what's behind it.")
+        @Config.RangeInt(min = 32, max = 256)
+        public int occluderRange = 128;
+
+        @Config.Comment({"Occluder map safety margin (blocks): only blocks at least this deep inside solid terrain hide things in the",
+                "map, which is what makes it safe to use for a moment while you move. Higher: stays valid longer, culls a bit less."})
+        @Config.RangeInt(min = 1, max = 4)
+        public int occluderShrink = 2;
+
         @Config.Comment("How far (blocks) the flood fill reaches around you. Further sections use the ray test.")
         @Config.RangeInt(min = 16, max = 128)
         public int floodRadius = 64;

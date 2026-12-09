@@ -852,6 +852,11 @@ public final class AutoTest {
             report.add(String.format("flood fill: %d sections near + %d further out can't be seen, %d blocks filled in %.1f ms",
                     fl.hiddenSections, fl.farHiddenCount, fl.visits, fl.ms));
         }
+        com.simplify.client.cull.OccluderMap.Result om = OcclusionCuller.INSTANCE.mapResult();
+        if (om != null) {
+            report.add(String.format("occluder map: %d sections proven hidden of %d tested, %d surfaces from %d sections in %.1f ms, %d maps/s",
+                    om.hidden.size(), om.tested, om.quads, om.occluderSections, om.ms, OcclusionCuller.INSTANCE.mapsPerSecond));
+        }
         for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
             report.add(l);
         }
