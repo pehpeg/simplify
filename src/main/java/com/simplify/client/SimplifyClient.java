@@ -281,6 +281,13 @@ public final class SimplifyClient {
             ImpostorManager.processQueue();
             com.simplify.client.particle.ParticleCuller.beginFrame();
             DebugRenderer.beginFrame();
+            // This frame's camera, before Relictium builds its lists (it used to be last frame's, a frame behind
+            // while moving: decisions were made for where the camera had been).
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc.getRenderViewEntity() != null && mc.world != null) {
+                CameraTracker.update(mc, event.renderTickTime);
+                OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
+            }
             TerrainCuller.beginFrame();
         } else {
             Stats.endFrame();
@@ -304,8 +311,10 @@ public final class SimplifyClient {
         // Our own camera position (see CameraTracker for why not ActiveRenderInfo).
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.getRenderViewEntity() != null) {
-            CameraTracker.update(mc, event.getPartialTicks());
-            OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
+            if (Math.abs(CameraTracker.x - OcclusionCuller.INSTANCE.camX()) > 1e-9 || CameraTracker.x == 0) {
+                CameraTracker.update(mc, event.getPartialTicks()); // (normally already done at the start of the frame)
+                OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
+            }
             net.minecraft.client.entity.EntityPlayerSP p = mc.player;
             OcclusionCuller.INSTANCE.setGroundBound(p != null && mc.getRenderViewEntity() == p && !p.capabilities.isFlying
                     && !p.isElytraFlying() && !p.isRiding());

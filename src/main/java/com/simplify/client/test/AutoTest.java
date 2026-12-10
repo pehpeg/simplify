@@ -856,6 +856,19 @@ public final class AutoTest {
         if (om != null) {
             report.add(String.format("occluder map: %d sections proven hidden of %d tested, %d surfaces from %d sections in %.1f ms, %d maps/s",
                     om.hidden.size(), om.tested, om.quads, om.occluderSections, om.ms, OcclusionCuller.INSTANCE.mapsPerSecond));
+            OcclusionCuller oc2 = OcclusionCuller.INSTANCE;
+            double ddx = oc2.camX() - om.cx, ddy = oc2.camY() - om.cy, ddz = oc2.camZ() - om.cz;
+            int ok = 0;
+            float tmin = 99, tmax = 0;
+            for (it.unimi.dsi.fastutil.longs.Long2FloatMap.Entry en : om.hidden.long2FloatEntrySet()) {
+                tmin = Math.min(tmin, en.getFloatValue());
+                tmax = Math.max(tmax, en.getFloatValue());
+                if (om.hides(en.getLongKey(), oc2.camX(), oc2.camY(), oc2.camZ())) {
+                    ok++;
+                }
+            }
+            report.add(String.format("occluder map drift: camera %.2f blocks from where the map was made (%.2f %.2f %.2f), %d of its hidden still apply (tolerance %.2f..%.2f), speed %.1f",
+                    Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), ddx, ddy, ddz, ok, tmin, tmax, oc2.speed()));
         }
         for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
             report.add(l);
