@@ -483,7 +483,39 @@ public final class OcclusionCuller implements Runnable {
         return m != null && m.stamp == st && m.hides(key, x, y, z);
     }
 
+    private Thread floodThread;
+
+    private void floodLoop() {
+        while (true) {
+            try {
+                Thread.sleep(2);
+                WorldClient w = world;
+                KeyedTargets secs = sections;
+                SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+                if (w == null || !camValid || !SimplifyConfig.enabled || !oc.enabled || !oc.cullTerrain || secs == null) {
+                    flood = null;
+                    Thread.sleep(50);
+                    continue;
+                }
+                double cx = camX, cy = camY, cz = camZ;
+                if (!isOpaque(w, floor(cx), floor(cy), floor(cz))) {
+                    updateFlood(w, secs, cx, cy, cz, velX, velY, velZ);
+                }
+            } catch (InterruptedException ie) {
+                return;
+            } catch (Throwable t) {
+                Simplify.LOG.debug("Flood fill failed", t);
+            }
+        }
+    }
+
     private synchronized void ensureMapThread() {
+        if (floodThread == null || !floodThread.isAlive()) {
+            floodThread = new Thread(this::floodLoop, "Simplify Flood Fill");
+            floodThread.setDaemon(true);
+            floodThread.setPriority(Thread.MIN_PRIORITY);
+            floodThread.start();
+        }
         if (mapThread != null && mapThread.isAlive()) {
             return;
         }
@@ -519,9 +551,6 @@ public final class OcclusionCuller implements Runnable {
                 }
                 double cx = camX, cy = camY, cz = camZ;
                 double vx = velX, vy = velY, vz = velZ;
-                if (!isOpaque(w, floor(cx), floor(cy), floor(cz))) {
-                    updateFlood(w, secs, cx, cy, cz, vx, vy, vz);
-                }
                 if (!oc.occluderMap) {
                     map = null;
                     prevMap = null;
