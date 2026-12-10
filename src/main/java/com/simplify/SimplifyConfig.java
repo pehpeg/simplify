@@ -296,7 +296,7 @@ public final class SimplifyConfig {
         @Config.Comment({"Occluder map safety margin (blocks): only blocks at least this deep inside solid terrain hide things in the",
                 "map, which is what makes it safe to use for a moment while you move. Higher: stays valid longer, culls a bit less."})
         @Config.RangeInt(min = 1, max = 4)
-        public int occluderShrink = 2;
+        public int occluderShrink = 1;
 
         @Config.Comment("How far (blocks) the flood fill reaches around you. Further sections use the ray test.")
         @Config.RangeInt(min = 16, max = 128)

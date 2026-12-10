@@ -149,6 +149,13 @@ public final class OcclusionCuller implements Runnable {
 
     /** A block that blocks sight appeared or disappeared (or a chunk region was (re)loaded). Any thread. */
     public void worldChanged(double x, double y, double z, double radius) {
+        VisibilityFlood.Result fl = flood;
+        if (fl != null) {
+            double r = radius < 0 ? 1e9 : radius;
+            if (x + r >= fl.x0 && x - r <= fl.x1 + 1 && y + r >= fl.y0 && y - r <= fl.y1 + 1 && z + r >= fl.z0 && z - r <= fl.z1 + 1) {
+                floodStamp.incrementAndGet();
+            }
+        }
         OccluderMap.Result m = map;
         if (m != null) {
             double dx = x - m.cx, dy = y - m.cy, dz = z - m.cz;
@@ -398,7 +405,53 @@ public final class OcclusionCuller implements Runnable {
     // --- block-level flood fill around the camera (exact, movement-proof within its box; see VisibilityFlood)
     private final VisibilityFlood floodFill = new VisibilityFlood();
     private volatile VisibilityFlood.Result flood;
-    private boolean floodDirty = true;
+    /** Bumped when blocks change inside the current fill: a fill made before that isn't used any more. */
+    private final java.util.concurrent.atomic.AtomicInteger floodStamp = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile int floodMadeAt = -1;
+
+    /** New fill when the camera nears the edge of the current box or blocks changed in it. Occluder map thread. */
+    private void updateFlood(WorldClient w, KeyedTargets secs, double cx, double cy, double cz, double vx, double vy, double vz) {
+        SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
+        if (!oc.floodFill) {
+            flood = null;
+            return;
+        }
+        double spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        double ux = spd > 1e-6 ? vx / spd : 0, uy = spd > 1e-6 ? vy / spd : 0, uz = spd > 1e-6 ? vz / spd : 0;
+        if (groundBound) {
+            uy = Math.max(-0.2, Math.min(0.2, uy));
+        }
+        int ccx = floor(cx), ccy = floor(cy), ccz = floor(cz);
+        VisibilityFlood.Result f = flood;
+        int st = floodStamp.get();
+        // renew early enough that the next fill is ready before the camera leaves this one (~0.3 s of travel)
+        int margin = Math.max(1, (int) Math.ceil(spd * 0.3));
+        if (f == null || floodMadeAt != st || !f.coversWithMargin(ccx, ccy, ccz, margin)) {
+            // box: the camera +-2 blocks, stretched ~0.8 s along the direction of travel (stopping at walls)
+            double ahead = spd < 0.5 ? 0 : Math.min(spd * 0.8, 32);
+            for (double a = 0.5; a <= ahead; a += 0.5) {
+                if (isOpaque(w, floor(cx + ux * a), floor(cy + uy * a), floor(cz + uz * a))) {
+                    ahead = Math.max(0, a - 0.5);
+                    break;
+                }
+            }
+            double ax = ux * ahead, ay = uy * ahead, az = uz * ahead;
+            int m = 2;
+            VisibilityFlood.Result nf = floodFill.compute(w,
+                    Math.min(ccx, floor(cx + ax)) - m, Math.min(ccy, floor(cy + ay)) - m, Math.min(ccz, floor(cz + az)) - m,
+                    Math.max(ccx, floor(cx + ax)) + m, Math.max(ccy, floor(cy + ay)) + m, Math.max(ccz, floor(cz + az)) + m,
+                    oc.floodRadius);
+            if (nf != null) {
+                VisibilityFlood.computeFar(nf, secs); // everything further out, through the fill's outer surface
+            }
+            flood = nf;
+            floodMadeAt = st;
+            mapVersion.incrementAndGet(); // the main thread re-checks its lists
+        } else if (f.farFor != secs) {
+            VisibilityFlood.computeFar(f, secs); // sections list changed: decide the new ones too
+            mapVersion.incrementAndGet();
+        }
+    }
 
     public VisibilityFlood.Result floodResult() {
         return flood;
@@ -457,7 +510,7 @@ public final class OcclusionCuller implements Runnable {
                 WorldClient w = world;
                 SimplifyConfig.Occlusion oc = SimplifyConfig.OCCLUSION;
                 KeyedTargets secs = sections;
-                if (w == null || !camValid || !SimplifyConfig.enabled || !oc.enabled || !oc.cullTerrain || !oc.occluderMap || secs == null) {
+                if (w == null || !camValid || !SimplifyConfig.enabled || !oc.enabled || !oc.cullTerrain || secs == null) {
                     map = null;
                     prevMap = null;
                     Thread.sleep(50);
@@ -465,6 +518,15 @@ public final class OcclusionCuller implements Runnable {
                 }
                 double cx = camX, cy = camY, cz = camZ;
                 double vx = velX, vy = velY, vz = velZ;
+                if (!isOpaque(w, floor(cx), floor(cy), floor(cz))) {
+                    updateFlood(w, secs, cx, cy, cz, vx, vy, vz);
+                }
+                if (!oc.occluderMap) {
+                    map = null;
+                    prevMap = null;
+                    Thread.sleep(5);
+                    continue;
+                }
                 int st = mapStamp.get();
                 double spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
                 if (spd < 0.05 && secs == lastSecs && st == lastStamp && Math.abs(cx - lx) < 0.01 && Math.abs(cy - ly) < 0.01 && Math.abs(cz - lz) < 0.01) {
@@ -508,7 +570,7 @@ public final class OcclusionCuller implements Runnable {
     /** 0 = the flood says hidden, 1 = possibly visible, -1 = no flood answer for this camera / section. */
     private int floodState(long key) {
         VisibilityFlood.Result f = flood;
-        if (f == null || !SimplifyConfig.OCCLUSION.floodFill) {
+        if (f == null || !SimplifyConfig.OCCLUSION.floodFill || floodMadeAt != floodStamp.get()) {
             return -1;
         }
         if (!f.covers(floor(camX), floor(camY), floor(camZ))) {
@@ -831,46 +893,6 @@ public final class OcclusionCuller implements Runnable {
         final double pathLen = pl;
         final double denseLen = Math.min(pathLen, DENSE);
 
-        // Flood fill around the camera: new one when the camera nears the edge of the current box, or blocks changed.
-        if (oc.floodFill) {
-            int ccx = floor(cx), ccy = floor(cy), ccz = floor(cz);
-            VisibilityFlood.Result f = flood;
-            // only changes inside the filled area matter (chunks loading far away don't)
-            boolean worldChangedNow = false;
-            if (f != null) {
-                for (double[] c : worldChanges) {
-                    double r = c[3] < 0 ? 1e9 : c[3];
-                    if (c[0] + r >= f.x0 && c[0] - r <= f.x1 + 1 && c[1] + r >= f.y0 && c[1] - r <= f.y1 + 1
-                            && c[2] + r >= f.z0 && c[2] - r <= f.z1 + 1) {
-                        worldChangedNow = true;
-                        break;
-                    }
-                }
-            }
-            // renew early enough that the next fill is ready before the camera leaves this one (~0.3 s of travel)
-            int margin = Math.max(1, (int) Math.ceil(spd * 0.3));
-            if (f == null || floodDirty || worldChangedNow || !f.coversWithMargin(ccx, ccy, ccz, margin)) {
-                // box: the camera +-2 blocks, stretched ~1 s along the (clamped) direction of travel
-                double ahead = Math.min(Math.max(pathLen, spd * 0.8), 32);
-                double ax = ux * ahead, ay = uy * ahead, az = uz * ahead;
-                int m = 2;
-                VisibilityFlood.Result nf = floodFill.compute(w,
-                        Math.min(ccx, floor(cx + ax)) - m, Math.min(ccy, floor(cy + ay)) - m, Math.min(ccz, floor(cz + az)) - m,
-                        Math.max(ccx, floor(cx + ax)) + m, Math.max(ccy, floor(cy + ay)) + m, Math.max(ccz, floor(cz + az)) + m,
-                        oc.floodRadius);
-                if (nf != null) {
-                    VisibilityFlood.computeFar(nf, secs); // everything further out, through the fill's outer surface
-                }
-                flood = nf;
-                floodDirty = false;
-                sectionResultVersion++; // the main thread re-checks its lists
-            } else if (f.farFor != secs) {
-                VisibilityFlood.computeFar(f, secs); // sections list changed: decide the new ones too
-                sectionResultVersion++;
-            }
-        } else {
-            flood = null;
-        }
         final int origins = pathLen < 0.5 ? 1 : Math.min(17, (int) Math.ceil(denseLen / 1.5) + 1);
         final double ex = cx + ux * denseLen, ey = cy + uy * denseLen, ez = cz + uz * denseLen;
         final int buried = oc.buriedDepth;
