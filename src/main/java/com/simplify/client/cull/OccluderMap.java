@@ -80,9 +80,34 @@ public final class OccluderMap {
 
     // ------------------------------------------------------------------ the map
 
-    private final long[] mask = new long[6 * N * N];
-    private final float[] zWork = new float[6 * N * N];
+    /** Per sample: nearest occluder hit (upper bound). Per pixel: the farthest of its 64 samples (kept up to date lazily). */
+    private final float[] sd = new float[6 * S * S];
     private final float[] zFull = new float[6 * N * N];
+    private final boolean[] pDirty = new boolean[6 * N * N];
+    private int[] dirtyList = new int[1024];
+    private int dirtyCount;
+
+    /** Bring the per-pixel values up to date (they only ever get nearer, so a stale value is just less useful, never wrong). */
+    private void flush() {
+        for (int k = 0; k < dirtyCount; k++) {
+            int p = dirtyList[k];
+            pDirty[p] = false;
+            int f = p / (N * N), rem = p - f * N * N, py = rem / N, px = rem - py * N;
+            int b = f * S * S + (py << 3) * S + (px << 3);
+            float m = 0;
+            for (int r = 0; r < 8; r++) {
+                int o = b + r * S;
+                for (int c = 0; c < 8; c++) {
+                    float v = sd[o + c];
+                    if (v > m) {
+                        m = v;
+                    }
+                }
+            }
+            zFull[p] = m;
+        }
+        dirtyCount = 0;
+    }
 
     /**
      * Build the map from (cx,cy,cz) with occluders out to {@code range} blocks, then test the given sections.
@@ -106,9 +131,10 @@ public final class OccluderMap {
         if (fcy >= 0 && fcy < 256 && w.get(fcx >> 4, fcy >> 4, fcz >> 4).opaque(fcx, fcy, fcz)) {
             return null;
         }
-        java.util.Arrays.fill(mask, 0L);
-        java.util.Arrays.fill(zWork, 0f);
+        java.util.Arrays.fill(sd, Float.POSITIVE_INFINITY);
         java.util.Arrays.fill(zFull, Float.POSITIVE_INFINITY);
+        java.util.Arrays.fill(pDirty, false);
+        dirtyCount = 0;
 
         int csx = OcclusionCuller.floor(cx) >> 4, csz = OcclusionCuller.floor(cz) >> 4;
         int rs = (int) Math.ceil(range / 16.0);
@@ -176,6 +202,7 @@ public final class OccluderMap {
             double qx = Math.max(Math.max(bx - cx, 0), cx - bx - 16), qy = Math.max(Math.max(by - cy, 0), cy - by - 16),
                     qz = Math.max(Math.max(bz - cz, 0), cz - bz - 16);
             double near = Math.sqrt(qx * qx + qy * qy + qz * qz);
+            flush();
             if (near > 4 && boxHidden(bx - cx, by - cy, bz - cz, bx + 16 - cx, by + 16 - cy, bz + 16 - cz, (float) near)) {
                 continue;
             }
@@ -228,6 +255,7 @@ public final class OccluderMap {
             cache.clear();
         }
 
+        flush();
         // test the sections
         Long2FloatOpenHashMap hidden = new Long2FloatOpenHashMap();
         hidden.defaultReturnValue(-1f);
@@ -244,18 +272,92 @@ public final class OccluderMap {
                 }
                 double fx = Math.max(Math.abs(x0 - cx), Math.abs(x1 - cx)), fy = Math.max(Math.abs(y0 - cy), Math.abs(y1 - cy)),
                         fz = Math.max(Math.abs(z0 - cz), Math.abs(z1 - cz));
+                // (the finer test looks at blocks anywhere in the section: measure from its whole cube)
+                double kx = TerrainCuller.centerX(secs.keys[i]) - 8, ky = TerrainCuller.centerY(secs.keys[i]) - 8, kz = TerrainCuller.centerZ(secs.keys[i]) - 8;
+                fx = Math.max(fx, Math.max(Math.abs(kx - 1 - cx), Math.abs(kx + 17 - cx)));
+                fy = Math.max(fy, Math.max(Math.abs(ky - 1 - cy), Math.abs(ky + 17 - cy)));
+                fz = Math.max(fz, Math.max(Math.abs(kz - 1 - cz), Math.abs(kz + 17 - cz)));
                 double far = Math.sqrt(fx * fx + fy * fy + fz * fz);
                 double tol = r - far * SPACING - 0.05;
                 if (tol <= 0.05) {
                     continue;
                 }
                 tested++;
-                if (boxHidden(x0 - cx, y0 - cy, z0 - cz, x1 - cx, y1 - cy, z1 - cz, (float) near)) {
+                if (boxHidden(x0 - cx, y0 - cy, z0 - cz, x1 - cx, y1 - cy, z1 - cz, (float) near)
+                        || partsHidden(w, secs.keys[i], cx, cy, cz)) {
                     hidden.put(secs.keys[i], (float) tol);
                 }
             }
         }
         return new Result(cx, cy, cz, hidden, stamp, (System.nanoTime() - t0) / 1e6f, quadsDrawn, occSections, tested);
+    }
+
+    private final int[] cand = new int[256]; // [y][z] rows of 16 bits: blocks that may show something
+
+    private static int air16(OpacityCache.Section s, int y, int z) {
+        long[] a = s.air;
+        if (a == null) {
+            return 0;
+        }
+        return (int) ((a[(y << 2) | (z >> 2)] >>> ((z & 3) << 4)) & 0xFFFF);
+    }
+
+    /**
+     * Finer test for a section whose whole box isn't covered: only the blocks that can show anything (opaque blocks
+     * next to a see-through block, and see-through blocks that aren't air), in 4x4x4 groups, each by its tight box.
+     */
+    private boolean partsHidden(Sections w, long key, double cx, double cy, double cz) {
+        int sx = (int) TerrainCuller.centerX(key) >> 4, sy = (int) TerrainCuller.centerY(key) >> 4, sz = (int) TerrainCuller.centerZ(key) >> 4;
+        if (sy < 0 || sy > 15) {
+            return false;
+        }
+        OpacityCache.Section c = w.get(sx, sy, sz);
+        OpacityCache.Section xm = w.get(sx - 1, sy, sz), xp = w.get(sx + 1, sy, sz);
+        OpacityCache.Section ym = sy > 0 ? w.get(sx, sy - 1, sz) : OpacityCache.EMPTY, yp = sy < 15 ? w.get(sx, sy + 1, sz) : OpacityCache.EMPTY;
+        OpacityCache.Section zm = w.get(sx, sy, sz - 1), zp = w.get(sx, sy, sz + 1);
+        for (int y = 0; y < 16; y++) {
+            for (int z = 0; z < 16; z++) {
+                int o = row16(c, y, z);
+                int see = ~o & 0xFFFF & ~air16(c, y, z);
+                int ox = ((o << 1) | (row16(xm, y, z) >>> 15)) & ((o >>> 1) | ((row16(xp, y, z) & 1) << 15));
+                int oy = (y > 0 ? row16(c, y - 1, z) : row16(ym, 15, z)) & (y < 15 ? row16(c, y + 1, z) : row16(yp, 0, z));
+                int oz = (z > 0 ? row16(c, y, z - 1) : row16(zm, y, 15)) & (z < 15 ? row16(c, y, z + 1) : row16(zp, y, 0));
+                int exposed = o & ~(ox & oy & oz) & 0xFFFF;
+                cand[(y << 4) | z] = exposed | see;
+            }
+        }
+        int bx = sx << 4, by = sy << 4, bz = sz << 4;
+        for (int gy = 0; gy < 16; gy += 4) {
+            for (int gz = 0; gz < 16; gz += 4) {
+                for (int gx = 0; gx < 16; gx += 4) {
+                    int lx = 99, hx = -1, ly = 99, hy = -1, lz = 99, hz = -1;
+                    for (int y = gy; y < gy + 4; y++) {
+                        for (int z = gz; z < gz + 4; z++) {
+                            int bits = (cand[(y << 4) | z] >>> gx) & 0xF;
+                            if (bits != 0) {
+                                lx = Math.min(lx, gx + Integer.numberOfTrailingZeros(bits));
+                                hx = Math.max(hx, gx + 31 - Integer.numberOfLeadingZeros(bits));
+                                ly = Math.min(ly, y);
+                                hy = Math.max(hy, y);
+                                lz = Math.min(lz, z);
+                                hz = Math.max(hz, z);
+                            }
+                        }
+                    }
+                    if (hx < 0) {
+                        continue;
+                    }
+                    double x0 = bx + lx - 0.25 - cx, y0 = by + ly - 0.25 - cy, z0 = bz + lz - 0.25 - cz;
+                    double x1 = bx + hx + 1.25 - cx, y1 = by + hy + 1.25 - cy, z1 = bz + hz + 1.25 - cz;
+                    double qx = Math.max(Math.max(x0, 0), -x1), qy = Math.max(Math.max(y0, 0), -y1), qz = Math.max(Math.max(z0, 0), -z1);
+                    double near = Math.sqrt(qx * qx + qy * qy + qz * qz);
+                    if (near < 4 || !boxHidden(x0, y0, z0, x1, y1, z1, (float) near)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean sameDeps(OpacityCache.Section[] a, OpacityCache.Section[] b) {
@@ -516,24 +618,25 @@ public final class OccluderMap {
             if (xs0 > xs1) {
                 continue;
             }
-            int shift = (ys & 7) << 3;
+            int srow = f * S * S + ys * S;
             int prow = base + (ys >> 3) * N;
-            for (int pxl = xs0 >> 3; pxl <= xs1 >> 3; pxl++) {
-                int lo = Math.max(xs0, pxl << 3) & 7, hi = Math.min(xs1, (pxl << 3) + 7) & 7;
-                long bits = ((long) ((0xFF >>> (7 - (hi - lo))) << lo)) << shift;
-                int p = prow + pxl;
-                if (depth >= zFull[p]) {
-                    continue;
+            boolean changed = false;
+            for (int xs = xs0; xs <= xs1; xs++) {
+                if (depth < sd[srow + xs]) {
+                    sd[srow + xs] = depth;
+                    changed = true;
                 }
-                long m = mask[p] | bits;
-                float zw = Math.max(zWork[p], depth);
-                if (m == -1L) {
-                    zFull[p] = Math.min(zFull[p], zw);
-                    mask[p] = 0;
-                    zWork[p] = 0;
-                } else {
-                    mask[p] = m;
-                    zWork[p] = zw;
+            }
+            if (changed) {
+                for (int pxl = xs0 >> 3; pxl <= xs1 >> 3; pxl++) {
+                    int p = prow + pxl;
+                    if (!pDirty[p]) {
+                        pDirty[p] = true;
+                        if (dirtyCount == dirtyList.length) {
+                            dirtyList = java.util.Arrays.copyOf(dirtyList, dirtyCount * 2);
+                        }
+                        dirtyList[dirtyCount++] = p;
+                    }
                 }
             }
         }

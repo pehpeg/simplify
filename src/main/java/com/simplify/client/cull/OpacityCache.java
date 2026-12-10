@@ -25,6 +25,8 @@ public final class OpacityCache {
     /** One section. {@code bits == null} means nothing opaque in it. */
     static final class Section {
         final long[] bits;
+        /** Air blocks (nothing to draw there); null = no air at all. Only used by the occluder map. */
+        long[] air;
         final long built;
         volatile boolean dirty;
 
@@ -42,7 +44,14 @@ public final class OpacityCache {
         }
     }
 
+    static final long[] ALL_AIR = new long[64];
+    static {
+        java.util.Arrays.fill(ALL_AIR, -1L);
+    }
     static final Section EMPTY = new Section(null, Long.MAX_VALUE);
+    static {
+        EMPTY.air = ALL_AIR;
+    }
 
     private static final long MAX_AGE = 60_000_000_000L; // changes are reported by MixinWorldBlockChanges
     private static final ConcurrentHashMap<Long, Section> SECTIONS = new ConcurrentHashMap<>();
@@ -87,22 +96,31 @@ public final class OpacityCache {
             ExtendedBlockStorage st = chunk.getBlockStorageArray()[sy];
             long t = System.nanoTime();
             if (st == null || st.isEmpty()) {
-                return new Section(null, t);
+                Section e = new Section(null, t);
+                e.air = ALL_AIR;
+                return e;
             }
             long[] bits = new long[64];
-            boolean any = false;
+            long[] air = new long[64];
+            boolean any = false, anyAir = false;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
-                        if (occludes(st.get(x, y, z))) {
-                            int i = (y << 8) | (z << 4) | x;
+                        IBlockState bs = st.get(x, y, z);
+                        int i = (y << 8) | (z << 4) | x;
+                        if (occludes(bs)) {
                             bits[i >>> 6] |= 1L << (i & 63);
                             any = true;
+                        } else if (bs.getMaterial() == Material.AIR) {
+                            air[i >>> 6] |= 1L << (i & 63);
+                            anyAir = true;
                         }
                     }
                 }
             }
-            return new Section(any ? bits : null, t);
+            Section s = new Section(any ? bits : null, t);
+            s.air = anyAir ? air : null;
+            return s;
         } catch (Throwable e) {
             return null; // chunk being unloaded/replaced concurrently
         }
