@@ -869,6 +869,8 @@ public final class AutoTest {
             }
             report.add(String.format("occluder map drift: camera %.2f blocks from where the map was made (%.2f %.2f %.2f), %d of its hidden still apply (tolerance %.2f..%.2f), speed %.1f",
                     Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), ddx, ddy, ddz, ok, tmin, tmax, oc2.speed()));
+            report.add(String.format("occluder thread: %d failures, %d null maps, %d floods made, frozen %s",
+                    oc2.mapFailures, oc2.mapNulls, oc2.floodsMade, oc2.isFrozen()));
         }
         for (String l : com.simplify.server.ServerLag.INSTANCE.f3) {
             report.add(l);

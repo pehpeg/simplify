@@ -446,6 +446,7 @@ public final class OcclusionCuller implements Runnable {
             }
             flood = nf;
             floodMadeAt = st;
+            floodsMade++;
             mapVersion.incrementAndGet(); // the main thread re-checks its lists
         } else if (f.farFor != secs) {
             VisibilityFlood.computeFar(f, secs); // sections list changed: decide the new ones too
@@ -463,7 +464,7 @@ public final class OcclusionCuller implements Runnable {
     private final java.util.concurrent.atomic.AtomicInteger mapStamp = new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger mapVersion = new java.util.concurrent.atomic.AtomicInteger();
     private Thread mapThread;
-    public volatile int mapsPerSecond;
+    public volatile int mapsPerSecond, mapFailures, mapNulls, floodsMade;
 
     public OccluderMap.Result mapResult() {
         return map;
@@ -552,6 +553,9 @@ public final class OcclusionCuller implements Runnable {
                 lz = cz;
                 lastSecs = secs;
                 lastStamp = st;
+                if (r == null) {
+                    mapNulls++;
+                }
                 if (r != null) {
                     lastMs = r.ms;
                     prevMap = map;
@@ -562,7 +566,10 @@ public final class OcclusionCuller implements Runnable {
             } catch (InterruptedException ie) {
                 return;
             } catch (Throwable t) {
-                Simplify.LOG.debug("Occluder map failed", t);
+                mapFailures++;
+                if (mapFailures <= 3) {
+                    Simplify.LOG.warn("Occluder map failed", t);
+                }
             }
         }
     }
