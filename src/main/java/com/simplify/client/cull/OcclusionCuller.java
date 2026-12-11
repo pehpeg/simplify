@@ -930,7 +930,9 @@ public final class OcclusionCuller implements Runnable {
         double plen = Math.sqrt(px * px + py * py + pz * pz);
         final double ux = plen > 1e-6 ? px / plen : 0, uy = plen > 1e-6 ? py / plen : 0, uz = plen > 1e-6 ? pz / plen : 0;
         // The camera can't go through solid blocks: stop the path in front of the first one (landing, walls).
-        double pl = spd < 0.5 ? 0 : Math.min(plen, oc.predictBlocks());
+        // Strict: test from where the camera is, not from a whole predicted path (a section hidden from here is hidden now;
+        // hidden ones are re-tested as you move and stay hidden meanwhile).
+        double pl = spd < 0.5 || oc.strictCulling ? 0 : Math.min(plen, oc.predictBlocks());
         for (double a = 0.5; a <= pl; a += 0.5) {
             if (isOpaque(w, floor(cx + ux * a), floor(cy + uy * a), floor(cz + uz * a))) {
                 pl = Math.max(0, a - 0.75);
