@@ -673,7 +673,10 @@ public final class OcclusionCuller implements Runnable {
 
     private static double tolerance(SectionResult r, double dist) {
         if (!r.hidden) {
-            return baseTolerance(dist); // visible stays visible (safe): this only decides when to look again
+            // visible stays visible (safe): this only decides when to look again. Strict: look again after a few
+            // blocks at most, so things that went out of sight while you move get culled soon.
+            double t = baseTolerance(dist);
+            return SimplifyConfig.OCCLUSION.strictCulling ? Math.min(t, 4.0) : t;
         }
         // Hidden: as far as the measured parallax allows (a cave sealed near itself: far; something behind a wall
         // right in front of you: a fraction of a block).
