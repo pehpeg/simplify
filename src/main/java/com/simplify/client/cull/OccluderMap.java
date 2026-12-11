@@ -279,7 +279,9 @@ public final class OccluderMap {
                 fz = Math.max(fz, Math.max(Math.abs(kz - 1 - cz), Math.abs(kz + 17 - cz)));
                 double far = Math.sqrt(fx * fx + fy * fy + fz * fz);
                 double tol = r - far * SPACING - 0.05;
-                if (tol <= 0.05) {
+                if (r == 0) {
+                    tol = 1; // strict mode: exact blocks, no safety margin; kept until a newer map says otherwise
+                } else if (tol <= 0.05) {
                     continue;
                 }
                 tested++;

@@ -298,6 +298,12 @@ public final class SimplifyConfig {
         @Config.RangeInt(min = 1, max = 4)
         public int occluderShrink = 1;
 
+        @Config.Comment({"Strict culling (default): if it can't be seen from where you are, it isn't drawn - even behind a single",
+                "block - and moving never brings hidden things back 'just in case'. Hidden things are re-checked continuously and",
+                "come back the moment they can be seen (a frame or two late at worst while moving fast).",
+                "Off: the older cautious mode that briefly draws more while you move, so nothing can ever pop in late."})
+        public boolean strictCulling = true;
+
         @Config.Comment("How far (blocks) the flood fill reaches around you. Further sections use the ray test.")
         @Config.RangeInt(min = 16, max = 128)
         public int floodRadius = 64;

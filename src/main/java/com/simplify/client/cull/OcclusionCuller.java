@@ -476,6 +476,14 @@ public final class OcclusionCuller implements Runnable {
         }
         int st = mapStamp.get();
         OccluderMap.Result m = map;
+        if (SimplifyConfig.OCCLUSION.strictCulling) {
+            // strict: the newest map decides, wherever the camera has got to since (a new one comes every few frames)
+            if (m == null || m.stamp != st || !m.hidden.containsKey(key)) {
+                return false;
+            }
+            double dx = x - m.cx, dy = y - m.cy, dz = z - m.cz;
+            return dx * dx + dy * dy + dz * dz < 24 * 24; // (not after a teleport)
+        }
         if (m != null && m.stamp == st && m.hides(key, x, y, z)) {
             return true;
         }
@@ -576,7 +584,7 @@ public final class OcclusionCuller implements Runnable {
                     pz = cz;
                 }
                 double range = Math.min(oc.occluderRange, oc.terrainRangeBlocks());
-                OccluderMap.Result r = occMap.compute(w, px, py, pz, range, oc.occluderShrink, secs, st);
+                OccluderMap.Result r = occMap.compute(w, px, py, pz, range, oc.strictCulling ? 0 : oc.occluderShrink, secs, st);
                 lx = cx;
                 ly = cy;
                 lz = cz;
@@ -635,6 +643,9 @@ public final class OcclusionCuller implements Runnable {
         SectionResult r = hiddenSnapshot.get(key);
         if (r == null) {
             return false;
+        }
+        if (SimplifyConfig.OCCLUSION.strictCulling && r.hidden) {
+            return true; // strict: stays hidden until it is tested again, no showing it "just in case" while you move
         }
         return driftOk(r, mx, my, mz);
     }

@@ -188,7 +188,7 @@ public final class TerrainCuller {
         if (pendingHide) {
             if (lastRebuildMs > pendingHideSince) {
                 pendingHide = false;
-            } else if (now - lastRebuildMs >= 500 && now - pendingHideSince >= 100) {
+            } else if (now - lastRebuildMs >= (com.simplify.SimplifyConfig.OCCLUSION.strictCulling ? 60 : 500) && now - pendingHideSince >= 30) {
                 pendingHide = false;
                 requestRebuild();
             }
