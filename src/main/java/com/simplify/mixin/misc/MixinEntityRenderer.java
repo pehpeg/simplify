@@ -16,6 +16,14 @@ public abstract class MixinEntityRenderer {
         DebugRenderer.beginWireframe();
     }
 
+    @Inject(method = "setupFog", at = @At("RETURN"), require = 0)
+    private void simplify$fogSet(int startCoords, float partialTicks, CallbackInfo ci) {
+        if (startCoords == 0) { // the terrain's fog
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+            com.simplify.client.cull.FogTracker.terrainFogSet(mc.gameSettings.renderDistanceChunks * 16f);
+        }
+    }
+
     @Inject(method = "renderWorldPass", at = @At("RETURN"))
     private void simplify$wireframeOff(int pass, float partialTicks, long finishTimeNano, CallbackInfo ci) {
         DebugRenderer.endWireframe();

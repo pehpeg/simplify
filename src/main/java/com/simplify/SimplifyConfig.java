@@ -304,6 +304,10 @@ public final class SimplifyConfig {
                 "Off: the older cautious mode that briefly draws more while you move, so nothing can ever pop in late."})
         public boolean strictCulling = true;
 
+        @Config.Comment({"Fog culling: underwater, in lava, when blind (or under any mod's thick fog), terrain past the point where",
+                "the fog is completely opaque isn't drawn. It's pure fog colour there, so nothing on screen changes."})
+        public boolean fogCulling = true;
+
         @Config.Comment("How far (blocks) the flood fill reaches around you. Further sections use the ray test.")
         @Config.RangeInt(min = 16, max = 128)
         public int floodRadius = 64;

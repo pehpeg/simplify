@@ -177,6 +177,11 @@ public final class TerrainCuller {
             return;
         }
 
+        // Fog culling depends on the fog distance and where you look: redo the lists when either changes.
+        if (FogTracker.needsRebuild()) {
+            requestRebuild();
+        }
+
         // Every 250 ms, hand the culling thread every section with geometry around the camera, in all directions.
         if (source != null && now - lastGatherMs >= 250) {
             lastGatherMs = now;

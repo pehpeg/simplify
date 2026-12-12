@@ -287,6 +287,11 @@ public final class SimplifyClient {
             if (mc.getRenderViewEntity() != null && mc.world != null) {
                 CameraTracker.update(mc, event.renderTickTime);
                 OcclusionCuller.INSTANCE.setCamera(CameraTracker.x, CameraTracker.y, CameraTracker.z);
+                net.minecraft.util.math.Vec3d look = mc.getRenderViewEntity().getLook(event.renderTickTime);
+                double sgn = mc.gameSettings.thirdPersonView == 2 ? -1 : 1;
+                com.simplify.client.cull.FogTracker.lookX = look.x * sgn;
+                com.simplify.client.cull.FogTracker.lookY = look.y * sgn;
+                com.simplify.client.cull.FogTracker.lookZ = look.z * sgn;
             }
             TerrainCuller.beginFrame();
         } else {
@@ -512,6 +517,9 @@ public final class SimplifyClient {
                 if (fl != null) {
                     out.add(String.format("Flood fill: %d sections near you + %d further out can't be seen at all \u00a77(%d blocks filled in %.1f ms, box %dx%dx%d)\u00a7r",
                             fl.hiddenSections, fl.farHiddenCount, fl.visits, fl.ms, fl.bx1 - fl.bx0 + 1, fl.by1 - fl.by0 + 1, fl.bz1 - fl.bz0 + 1));
+                }
+                if (com.simplify.client.cull.FogTracker.active()) {
+                    out.add(String.format("Fog culling: nothing drawn beyond %.0f blocks (completely fogged)", com.simplify.client.cull.FogTracker.terrainCutoff));
                 }
                 com.simplify.client.cull.OccluderMap.Result om = occ.mapResult();
                 if (om != null) {

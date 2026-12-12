@@ -627,6 +627,9 @@ public final class OcclusionCuller implements Runnable {
         if (camInsideOpaqueNow || !camValid) {
             return false;
         }
+        if (FogTracker.fogged(key, camX, camY, camZ)) {
+            return true; // completely inside the fog (underwater, lava, blindness): not one pixel would differ
+        }
         int fs = floodState(key);
         if (fs == 0) {
             return true; // nothing in it can be seen from anywhere the camera can be right now

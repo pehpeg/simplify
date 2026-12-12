@@ -31,6 +31,7 @@
 		"particle.MixinParticleManager",
 		"misc.MixinMinecraft",
 		"misc.MixinTextureMap",
-		"misc.MixinEntityRenderer"
+		"misc.MixinEntityRenderer",
+    "misc.MixinGlStateManagerFog"
 	]
 }
