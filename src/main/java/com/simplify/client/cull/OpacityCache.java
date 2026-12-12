@@ -160,7 +160,7 @@ public final class OpacityCache {
     static boolean isPartialSolid(IBlockState bs) {
         net.minecraft.block.Block b = bs.getBlock();
         return (b instanceof net.minecraft.block.BlockSlab || b instanceof net.minecraft.block.BlockStairs) && bs.getMaterial().isOpaque()
-                && b.getBlockLayer() != BlockRenderLayer.TRANSLUCENT;
+                && b.getRenderLayer() != BlockRenderLayer.TRANSLUCENT;
     }
 
     /** The solid parts of a slab or stair (its collision boxes, which match its shape), block-local. */
