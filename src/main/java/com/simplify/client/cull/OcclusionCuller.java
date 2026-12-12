@@ -214,6 +214,9 @@ public final class OcclusionCuller implements Runnable {
     private final java.util.concurrent.ConcurrentHashMap<Long, SectionResult> sectionResults = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile int sectionResultVersion;
     private volatile boolean camInsideOpaqueNow;
+    /** Camera inside a solid block this pass (see walk). */
+    private volatile boolean camInSolid;
+    private boolean lastPassInSolid;
     private volatile float lastTerrainMs;
     private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown, sectionsBuriedKnown, lastOrigins = 1;
 
@@ -544,6 +547,9 @@ public final class OcclusionCuller implements Runnable {
                 double cx = camX, cy = camY, cz = camZ;
                 if (!isOpaque(w, floor(cx), floor(cy), floor(cz))) {
                     updateFlood(w, secs, cx, cy, cz, velX, velY, velZ);
+                } else if (flood != null) {
+                    flood = null; // inside a block: the fill (made from open air) doesn't apply
+                    mapVersion.incrementAndGet();
                 }
             } catch (InterruptedException ie) {
                 return;
@@ -628,6 +634,11 @@ public final class OcclusionCuller implements Runnable {
                 lastStamp = st;
                 if (r == null) {
                     mapNulls++;
+                    if (map != null) {
+                        map = null; // inside a block: a map made from open air doesn't apply
+                        prevMap = null;
+                        mapVersion.incrementAndGet();
+                    }
                 }
                 if (r != null) {
                     lastMs = r.ms;
@@ -660,7 +671,7 @@ public final class OcclusionCuller implements Runnable {
     }
 
     public boolean isSectionHidden(long key, double mx, double my, double mz) {
-        if (camInsideOpaqueNow || !camValid) {
+        if (!camValid) {
             return false;
         }
         if (FogTracker.fogged(key, camX, camY, camZ)) {
@@ -894,6 +905,7 @@ public final class OcclusionCuller implements Runnable {
         resetCacheIfNewPass();
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
         boolean camInsideOpaque = isOpaque(w, floor(cx), floor(cy), floor(cz));
+        camInSolid = camInsideOpaque;
         long now = System.nanoTime();
 
         // --- entities and block entities
@@ -911,7 +923,7 @@ public final class OcclusionCuller implements Runnable {
             hiddenObjects = 0;
             for (int i = 0; i < snap.size; i++) {
                 Cullable target = snap.targets[i];
-                boolean visible = camInsideOpaque || isObjectVisible(w, cx, cy, cz, snap.boxes, i * 6, cfg.range);
+                boolean visible = isObjectVisible(w, cx, cy, cz, snap.boxes, i * 6, cfg.range);
                 target.simplify$setOcclusionResult(!visible, now);
                 if (!visible) {
                     hiddenObjects++;
@@ -928,7 +940,7 @@ public final class OcclusionCuller implements Runnable {
         KeyedTargets cells = particleCells;
         if (cells != null && cfg.cullParticles) {
             LongOpenHashSet hidden = new LongOpenHashSet();
-            if (!camInsideOpaque) {
+            {
                 for (int i = 0; i < cells.size; i++) {
                     if (!isObjectVisible(w, cx, cy, cz, cells.boxes, i * 6, cfg.range)) {
                         hidden.add(cells.keys[i]);
@@ -943,7 +955,14 @@ public final class OcclusionCuller implements Runnable {
         // --- terrain sections (time-budgeted, multi-threaded, incremental)
         camInsideOpaqueNow = camInsideOpaque;
         KeyedTargets secs = sections;
-        if (secs != null && cfg.cullTerrain && !camInsideOpaque) {
+        if (camInsideOpaque != lastPassInSolid) {
+            lastPassInSolid = camInsideOpaque;
+            sectionResults.clear(); // results from inside a block and from open air mean different things
+            hiddenSnapshot = new Long2ObjectOpenHashMap<>();
+            skipSet = null;
+            sectionResultVersion++;
+        }
+        if (secs != null && cfg.cullTerrain) {
             terrainPass(w, secs, cx, cy, cz);
         }
     }
@@ -1476,6 +1495,10 @@ public final class OcclusionCuller implements Runnable {
 
         int steps = Math.abs(ex - x) + Math.abs(ey - y) + Math.abs(ez - z);
         int solid = 0, firstHit = -1;
+        // Camera inside a solid block (spectator / noclip): the blocks around it have no faces towards you, so you
+        // see straight through the solid stretch you're in. A ray only counts what it hits after leaving it.
+        final boolean inSolid = camInSolid;
+        int run = 0;
         int[] st = depthState.get();
         st[3] = 0;
         st[4] = steps;
@@ -1498,7 +1521,7 @@ public final class OcclusionCuller implements Runnable {
                 tMaxZ += tDeltaZ;
             }
             if (x == ex && y == ey && z == ez) {
-                return solid;
+                return inSolid ? solid - run : solid;
             }
             boolean opaque;
             if (y < 0 || y > 255) {
@@ -1513,6 +1536,19 @@ public final class OcclusionCuller implements Runnable {
                 }
                 opaque = sec.opaque(x, y, z);
             }
+            if (inSolid) {
+                if (opaque) {
+                    solid++;
+                    run++;
+                    if (firstHit < 0) {
+                        firstHit = i;
+                        st[3] = i;
+                    }
+                } else {
+                    run = 0;
+                }
+                continue;
+            }
             if (opaque) {
                 if (++solid >= need) {
                     return solid;
@@ -1526,7 +1562,7 @@ public final class OcclusionCuller implements Runnable {
                 return solid;
             }
         }
-        return solid;
+        return inSolid ? solid - run : solid;
     }
 
     private boolean isOpaque(WorldClient w, int x, int y, int z) {
