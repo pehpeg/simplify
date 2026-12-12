@@ -751,7 +751,9 @@ public final class OcclusionCuller implements Runnable {
         SectionResult r = sectionResults.get(key);
         if (r == null) {
             if (why != null) {
-                why.append(" | rays: never tested");
+                KeyedTargets secs = sections;
+                why.append(secs == null ? " | rays: never tested (culling has no section list!)" : " | rays: never tested ("
+                        + secs.size + " sections in the culling list)");
             }
             return ST_UNTESTED;
         }
@@ -834,6 +836,10 @@ public final class OcclusionCuller implements Runnable {
 
     public void publishParticleCells(KeyedTargets t) {
         particleCells = t;
+    }
+
+    public boolean hasSections() {
+        return sections != null;
     }
 
     public void publishSections(KeyedTargets t) {

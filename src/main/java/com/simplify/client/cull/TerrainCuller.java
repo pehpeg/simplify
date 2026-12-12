@@ -179,6 +179,11 @@ public final class TerrainCuller {
                 OcclusionCuller.INSTANCE.publishSections(null);
                 lastSkippedBoxes = EMPTY;
             }
+            // Hand over the section list again when switched back on (it used to be skipped as "unchanged", so after
+            // turning culling off and on nothing got tested until the list changed - e.g. standing still).
+            gatheredKeys = null;
+            gatheredBoxes = null;
+            lastGatherMs = 0;
             return;
         }
         if (!active) {
@@ -287,7 +292,7 @@ public final class TerrainCuller {
         int n = G_KEYS.size();
         long[] pk = gatheredKeys;
         double[] pb = gatheredBoxes;
-        boolean same = pk != null && pk.length == n && pb.length == G_BOXES.size();
+        boolean same = pk != null && pk.length == n && pb.length == G_BOXES.size() && occ.hasSections();
         for (int i = 0; same && i < n; i++) {
             same = G_KEYS.getLong(i) == pk[i];
         }
