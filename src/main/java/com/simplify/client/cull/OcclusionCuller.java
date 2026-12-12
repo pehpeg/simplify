@@ -1174,7 +1174,7 @@ public final class OcclusionCuller implements Runnable {
                 for (int p = 0; p < myOrigins && !visible; p++) {
                     double f = myOrigins == 1 ? 0 : p / (double) (myOrigins - 1);
                     double ox = cx + (ex - cx) * f, oy = cy + (ey - cy) * f, oz = cz + (ez - cz) * f;
-                    visible = isOpaque(w, floor(ox), floor(oy), floor(oz)) // a predicted point inside rock: be safe
+                    visible = (p > 0 && isOpaque(w, floor(ox), floor(oy), floor(oz))) // a predicted point inside rock: be safe
                             || isSectionVisible(w, ox, oy, oz, secs.boxes, i * 6);
                 }
                 boolean deep = !visible && buried > 0 && depth[1] == 0;
