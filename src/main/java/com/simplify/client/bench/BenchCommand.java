@@ -17,7 +17,7 @@ public class BenchCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/simplify bench  - FPS with Simplify on vs off (stand still, ~34 s); /simplify bench detailed - per feature (~90 s)";
+        return "/simplify dump - write what culling is doing (every section + why) and a screenshot to simplify-debug/; /simplify bench  - FPS with Simplify on vs off (stand still, ~34 s); /simplify bench detailed - per feature (~90 s)";
     }
 
     @Override
@@ -38,6 +38,9 @@ public class BenchCommand extends CommandBase {
             } else {
                 Benchmark.start();
             }
+        } else if (args.length >= 1 && args[0].equalsIgnoreCase("dump")) {
+            String path = com.simplify.client.debug.SectionInspector.dump(net.minecraft.client.Minecraft.getMinecraft());
+            sender.sendMessage(new TextComponentString("Simplify debug dump (text + screenshot): " + path));
         } else {
             sender.sendMessage(new TextComponentString(getUsage(sender)));
         }
@@ -45,6 +48,6 @@ public class BenchCommand extends CommandBase {
 
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, net.minecraft.util.math.BlockPos pos) {
-        return args.length == 1 ? getListOfStringsMatchingLastWord(args, "bench") : Collections.<String>emptyList();
+        return args.length == 1 ? getListOfStringsMatchingLastWord(args, "bench", "dump") : Collections.<String>emptyList();
     }
 }

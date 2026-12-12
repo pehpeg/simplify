@@ -101,8 +101,9 @@ public final class DebugRenderer {
     /** RenderWorldLastEvent: draw this frame's boxes, then release wireframe before the hand if configured. */
     public static void onRenderWorldLast() {
         boolean terrain = false;
+        boolean inspector = SectionInspector.active();
         if (SimplifyConfig.DEBUG.cullBoxes) {
-            terrain = TerrainCuller.skippedBoxes().length > 0;
+            terrain = !inspector && TerrainCuller.skippedBoxes().length > 0;
             recordAll(ParticleCuller.hiddenCellBoxes(), Reason.PARTICLE);
         }
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
@@ -110,8 +111,8 @@ public final class DebugRenderer {
             double x = occ.camX(), y = occ.camY(), z = occ.camZ();
             record(x - 0.25, y - 0.25, z - 0.25, x + 0.25, y + 0.25, z + 0.25, Reason.CAMERA);
         }
-        if (count > 0 || terrain) {
-            drawBoxes(terrain);
+        if (count > 0 || terrain || inspector) {
+            drawBoxes(terrain, inspector);
         }
         count = 0;
         if (wireframeActive && !SimplifyConfig.DEBUG.wireframeIncludeHand) {
@@ -152,7 +153,7 @@ public final class DebugRenderer {
         GlStateManager.popMatrix();
     }
 
-    private static void drawBoxes(boolean terrain) {
+    private static void drawBoxes(boolean terrain, boolean inspector) {
         double cx = TileEntityRendererDispatcher.staticPlayerX;
         double cy = TileEntityRendererDispatcher.staticPlayerY;
         double cz = TileEntityRendererDispatcher.staticPlayerZ;
@@ -170,6 +171,16 @@ public final class DebugRenderer {
 
         if (terrain) {
             drawTerrainBoxes(cx, cy, cz);
+        }
+        if (inspector) {
+            boolean wasLine = wireframeActive;
+            if (wasLine) {
+                GlStateManager.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
+            }
+            SectionInspector.drawBoxes(cx, cy, cz);
+            if (wasLine) {
+                GlStateManager.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_LINE);
+            }
         }
         if (count > 0) {
             Tessellator tess = Tessellator.getInstance();

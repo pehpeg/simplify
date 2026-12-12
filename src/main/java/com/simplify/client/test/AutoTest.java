@@ -861,6 +861,13 @@ public final class AutoTest {
         } catch (Throwable t) {
             report.add("AUDIT failed: " + t);
         }
+        try {
+            for (String l : com.simplify.client.debug.SectionInspector.lines(net.minecraft.client.Minecraft.getMinecraft(), true)) {
+                report.add("inspector: " + l.replaceAll("\u00a7.", ""));
+            }
+        } catch (Throwable t) {
+            report.add("inspector failed: " + t);
+        }
         com.simplify.client.cull.OccluderMap.Result om = OcclusionCuller.INSTANCE.mapResult();
         if (om != null) {
             report.add(String.format("occluder map: %d sections proven hidden of %d tested, %d surfaces from %d sections in %.1f ms, %d maps/s",

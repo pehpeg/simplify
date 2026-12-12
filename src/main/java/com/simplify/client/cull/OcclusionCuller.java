@@ -700,6 +700,96 @@ public final class OcclusionCuller implements Runnable {
         return driftOk(r, mx, my, mz);
     }
 
+    // ------------------------------------------------------------------ debug inspector
+
+    public static final int ST_VISIBLE = 0, ST_STALE = 1, ST_UNTESTED = 2, ST_HIDDEN_DRIFTED = 3, ST_NOCAM = 4,
+            ST_FOG = 10, ST_FLOOD = 11, ST_MAP = 12, ST_RAYS = 13;
+
+    public static boolean isCulledStatus(int st) {
+        return st >= 10;
+    }
+
+    /**
+     * Why a section is drawn or not, mirroring {@link #isSectionHidden}. Fills {@code why} (if not null) with the
+     * details: when/where it was last tested, how far the camera has moved since and how far it may.
+     */
+    public int explain(long key, StringBuilder why) {
+        double cx = camX, cy = camY, cz = camZ;
+        double mx = TerrainCuller.centerX(key), my = TerrainCuller.centerY(key), mz = TerrainCuller.centerZ(key);
+        double dx = mx - cx, dy = my - cy, dz = mz - cz;
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (why != null) {
+            why.append(String.format("section %d %d %d, %.0f blocks away", (int) mx >> 4, (int) my >> 4, (int) mz >> 4, dist));
+        }
+        if (!camValid) {
+            if (why != null) {
+                why.append(" | no culling camera yet");
+            }
+            return ST_NOCAM;
+        }
+        if (FogTracker.fogged(key, cx, cy, cz)) {
+            if (why != null) {
+                why.append(String.format(" | inside the fog (fog solid past %.0f)", FogTracker.terrainCutoff));
+            }
+            return ST_FOG;
+        }
+        int fs = floodState(key);
+        if (why != null) {
+            why.append(fs == 0 ? " | flood fill: unreachable" : fs == 1 ? " | flood fill: reachable" : " | flood fill: not covered");
+        }
+        if (fs == 0) {
+            return ST_FLOOD;
+        }
+        OccluderMap.Result m = map;
+        boolean mh = mapHides(key, cx, cy, cz);
+        if (why != null) {
+            why.append(m == null ? " | map: none" : mh ? " | map: hidden" : m.hidden.containsKey(key) ? " | map: hidden but camera moved too far" : " | map: not proven hidden");
+        }
+        if (mh) {
+            return ST_MAP;
+        }
+        SectionResult r = sectionResults.get(key);
+        if (r == null) {
+            if (why != null) {
+                why.append(" | rays: never tested");
+            }
+            return ST_UNTESTED;
+        }
+        double drift = r.distanceTo(cx, cy, cz);
+        double tol = tolerance(r, dist);
+        if (why != null) {
+            why.append(String.format(" | rays: %s %.1fs ago, camera moved %.1f since (allowed %.1f)%s",
+                    r.hidden ? "HIDDEN" : "visible", (System.nanoTime() - r.nanos) / 1e9, drift, tol, r.deep ? ", buried" : ""));
+            double near = SimplifyConfig.OCCLUSION.terrainNearDistance, range = SimplifyConfig.OCCLUSION.terrainRangeBlocks();
+            if (!r.hidden && dist - 14 < near) {
+                why.append(" [within the always-drawn distance]");
+            } else if (!r.hidden && dist > range) {
+                why.append(" [beyond the culling range]");
+            }
+        }
+        if (r.hidden) {
+            return isSectionHidden(key, mx, my, mz) ? ST_RAYS : ST_HIDDEN_DRIFTED;
+        }
+        return drift <= tol ? ST_VISIBLE : ST_STALE;
+    }
+
+    /** Exact test from the camera's current point (debug, any thread): true if provably hidden. */
+    public boolean exactHidden(WorldClient w, long key) {
+        double cx = camX, cy = camY, cz = camZ;
+        double mx = TerrainCuller.centerX(key), my = TerrainCuller.centerY(key), mz = TerrainCuller.centerZ(key);
+        double[] b = {mx - 8, my - 8, mz - 8, mx + 8, my + 8, mz + 8};
+        int[] depth = depthState.get();
+        depth[0] = 0;
+        depth[1] = 0;
+        depth[2] = 0;
+        tolState.get()[0] = Double.MAX_VALUE;
+        return !isSectionVisible(w, cx, cy, cz, b, 0);
+    }
+
+    public boolean cameraInSolid() {
+        return camInSolid;
+    }
+
     /** Last test said hidden (whether or not the camera has moved away since). */
     public boolean hasHiddenResult(long key) {
         return floodState(key) != 0 && !mapHides(key, camX, camY, camZ) && hiddenSnapshot.containsKey(key);

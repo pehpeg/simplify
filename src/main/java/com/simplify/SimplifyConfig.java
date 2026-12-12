@@ -448,6 +448,14 @@ public final class SimplifyConfig {
         @Config.Comment("Also draw the first-person hand in wireframe.")
         public boolean wireframeIncludeHand = false;
 
+        @Config.Comment({"Inspector (shown with cull boxes or wireframe on): also outline the sections that ARE drawn, coloured by why",
+                "(green = tested visible, yellow = re-check due, orange = not tested yet). Culled ones are always outlined, and",
+                "drawn sections an exact check proves can't be seen get a bright cyan box with a cross."})
+        public boolean inspectorShowDrawn = true;
+
+        @Config.Comment("Inspector panel in the top-right corner (colour key, counts, camera, the section under the crosshair) when cull boxes or wireframe are on.")
+        public boolean inspectorPanel = true;
+
         @Config.Comment("Cull-box mode state (toggled by its key): draws boxes through walls around everything Simplify culled this frame. "
                 + "Red = occluded, yellow = density, blue = distance.")
         public boolean cullBoxes = false;

@@ -418,6 +418,7 @@ public final class SimplifyClient {
     public void onOverlay(RenderGameOverlayEvent.Post event) {
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             com.simplify.client.hud.FpsOverlay.render();
+            com.simplify.client.debug.SectionInspector.renderPanel();
         }
     }
 
@@ -432,10 +433,22 @@ public final class SimplifyClient {
         }
         List<String> out = d.f3Side == SimplifyConfig.Side.LEFT ? event.getLeft() : event.getRight();
         out.add("");
+        out.addAll(simplifyF3Lines());
+        if (com.simplify.client.debug.SectionInspector.active()) {
+            out.add("");
+            out.addAll(com.simplify.client.debug.SectionInspector.lines(mc, false));
+        }
+    }
+
+    /** Simplify's F3 lines (also written into debug dumps). */
+    public static List<String> simplifyF3Lines() {
+        Minecraft mc = Minecraft.getMinecraft();
+        SimplifyConfig.Debug d = SimplifyConfig.DEBUG;
+        List<String> out = new java.util.ArrayList<>();
         out.add("§6[Simplify]§r " + onOff(SimplifyConfig.enabled)
                 + "  Relictium: " + (Simplify.relictiumPresent ? "§ayes§r" : "§7no§r"));
         if (!SimplifyConfig.enabled) {
-            return;
+            return out;
         }
 
         if (d.f3ShowFeatures) {
@@ -575,6 +588,7 @@ public final class SimplifyClient {
                         + (d.cullBoxesShowLod ? " §agreen§r=LOD1 §bcyan§r=LOD2 §5purple§r=LOD3" : ""));
             }
         }
+        return out;
     }
 
     /** Key name, plus a red warning if another binding uses the same key (only one of them would work). */

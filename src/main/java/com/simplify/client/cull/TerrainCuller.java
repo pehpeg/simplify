@@ -237,15 +237,15 @@ public final class TerrainCuller {
     public static int listsSinceActive;
     private static boolean pendingHide;
 
-    static double centerX(long key) {
+    public static double centerX(long key) {
         return ((((int) (key >>> 42)) << 10) >> 10) * 16 + 8;
     }
 
-    static double centerZ(long key) {
+    public static double centerZ(long key) {
         return ((((int) ((key >>> 20) & 0x3FFFFF)) << 10) >> 10) * 16 + 8;
     }
 
-    static double centerY(long key) {
+    public static double centerY(long key) {
         return ((((int) (key & 0xFFFFF)) << 12) >> 12) * 16 + 8;
     }
 
@@ -319,7 +319,7 @@ public final class TerrainCuller {
         return lastSkippedBoxes;
     }
 
-    static long pack(int x, int y, int z) {
+    public static long pack(int x, int y, int z) {
         return ((long) (x & 0x3FFFFF) << 42) | ((long) (z & 0x3FFFFF) << 20) | (long) (y & 0xFFFFF);
     }
 
