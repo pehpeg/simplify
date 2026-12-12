@@ -254,6 +254,12 @@ public final class SimplifyConfig {
         @Config.RangeDouble(min = 0, max = 128)
         public double terrainNearDistance = 2;
 
+        @Config.Comment({"Extra blocks around each section's geometry that the line-of-sight test also treats as part of it.",
+                "0 (default) = exact: a section counts as visible only if a line of sight reaches the air right next to its",
+                "geometry. 1 = the old, looser test (sections just under the ground surface counted as visible)."})
+        @Config.RangeInt(min = 0, max = 2)
+        public int sectionMargin = 0;
+
         @Config.Comment("Milliseconds per pass the culling thread may spend re-testing terrain sections. Sections that need it "
                 + "most (never tested, camera moved away from them, nearest first) go first; the rest continue next pass.")
         @Config.RangeInt(min = 2, max = 500)
@@ -455,6 +461,9 @@ public final class SimplifyConfig {
 
         @Config.Comment("Inspector panel in the top-right corner (colour key, counts, camera, the section under the crosshair) when cull boxes or wireframe are on.")
         public boolean inspectorPanel = true;
+
+        @Config.Comment("Frozen culling camera: draw a thin green line from it to the spot where it can see each drawn section (shows HOW it sees it).")
+        public boolean inspectorSightLines = true;
 
         @Config.Comment("Cull-box mode state (toggled by its key): draws boxes through walls around everything Simplify culled this frame. "
                 + "Red = occluded, yellow = density, blue = distance.")

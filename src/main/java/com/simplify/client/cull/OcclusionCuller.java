@@ -97,6 +97,9 @@ public final class OcclusionCuller implements Runnable {
         final double camX, camY, camZ;   // path start
         final double endX, endY, endZ;   // path end
         final long nanos;
+        /** Visible results: the point a clear line of sight reached (debug), and why: 0 ray, 1 close by, 2 too far to test. */
+        float wx, wy, wz;
+        byte witness = -1;
 
         SectionResult(boolean hidden, boolean deep, float parallax, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
             this.hidden = hidden;
@@ -339,6 +342,46 @@ public final class OcclusionCuller implements Runnable {
         frozenLookZ = lz;
         frozenFov = fovDeg;
         frozenAspect = aspect;
+    }
+
+    /**
+     * Frozen: sections outside the frozen camera's view (what it would have had on screen) aren't drawn either, so
+     * the frozen view shows exactly what that camera would draw. A little wider than the screen for safety.
+     */
+    public boolean outsideFrozenView(long key) {
+        if (!frozen) {
+            return false;
+        }
+        double fx = frozenLookX, fy = frozenLookY, fz = frozenLookZ;
+        double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+        if (fl < 1e-6) {
+            return false;
+        }
+        fx /= fl;
+        fy /= fl;
+        fz /= fl;
+        double rx = -fz, rz = fx, rl = Math.sqrt(rx * rx + rz * rz);
+        if (rl < 1e-4) {
+            rx = 1;
+            rz = 0;
+            rl = 1;
+        }
+        rx /= rl;
+        rz /= rl;
+        double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        double tanV = Math.tan(Math.toRadians(frozenFov) / 2) * 1.1 + 0.02, tanH = tanV * frozenAspect;
+        double x0 = TerrainCuller.centerX(key) - 8 - camX, y0 = TerrainCuller.centerY(key) - 8 - camY, z0 = TerrainCuller.centerZ(key) - 8 - camZ;
+        boolean o0 = true, o1 = true, o2 = true, o3 = true, o4 = true;
+        for (int c = 0; c < 8; c++) {
+            double px = x0 + ((c & 1) * 16), py = y0 + ((c >> 1 & 1) * 16), pz = z0 + ((c >> 2 & 1) * 16);
+            double f = px * fx + py * fy + pz * fz, r = px * rx + pz * rz, u = px * ux + py * uy + pz * uz;
+            o0 &= f <= 0;
+            o1 &= r > tanH * f;
+            o2 &= -r > tanH * f;
+            o3 &= u > tanV * f;
+            o4 &= -u > tanV * f;
+        }
+        return o0 || o1 || o2 || o3 || o4;
     }
 
     /** Section keys the culling thread works on (all directions around the culling camera), or null. */
@@ -698,6 +741,9 @@ public final class OcclusionCuller implements Runnable {
         if (FogTracker.fogged(key, camX, camY, camZ)) {
             return true; // completely inside the fog (underwater, lava, blindness): not one pixel would differ
         }
+        if (frozen && outsideFrozenView(key)) {
+            return true; // debug freeze: draw only what the frozen camera would have on screen
+        }
         int fs = floodState(key);
         if (fs == 0) {
             return true; // nothing in it can be seen from anywhere the camera can be right now
@@ -724,7 +770,7 @@ public final class OcclusionCuller implements Runnable {
     // ------------------------------------------------------------------ debug inspector
 
     public static final int ST_VISIBLE = 0, ST_STALE = 1, ST_UNTESTED = 2, ST_HIDDEN_DRIFTED = 3, ST_NOCAM = 4,
-            ST_FOG = 10, ST_FLOOD = 11, ST_MAP = 12, ST_RAYS = 13;
+            ST_FOG = 10, ST_FLOOD = 11, ST_MAP = 12, ST_RAYS = 13, ST_OUTSIDE = 14;
 
     public static boolean isCulledStatus(int st) {
         return st >= 10;
@@ -753,6 +799,12 @@ public final class OcclusionCuller implements Runnable {
                 why.append(String.format(" | inside the fog (fog solid past %.0f)", FogTracker.terrainCutoff));
             }
             return ST_FOG;
+        }
+        if (frozen && outsideFrozenView(key)) {
+            if (why != null) {
+                why.append(" | outside the frozen camera's view");
+            }
+            return ST_OUTSIDE;
         }
         int fs = floodState(key);
         if (why != null) {
@@ -783,11 +835,23 @@ public final class OcclusionCuller implements Runnable {
         if (why != null) {
             why.append(String.format(" | rays: %s %.1fs ago, camera moved %.1f since (allowed %.1f)%s",
                     r.hidden ? "HIDDEN" : "visible", (System.nanoTime() - r.nanos) / 1e9, drift, tol, r.deep ? ", buried" : ""));
-            double near = SimplifyConfig.OCCLUSION.terrainNearDistance, range = SimplifyConfig.OCCLUSION.terrainRangeBlocks();
-            if (!r.hidden && dist - 14 < near) {
-                why.append(" [within the always-drawn distance]");
-            } else if (!r.hidden && dist > range) {
-                why.append(" [beyond the culling range]");
+            if (!r.hidden) {
+                switch (r.witness) {
+                    case 0:
+                        why.append(String.format(" | seen via a clear line to %.1f %.1f %.1f", r.wx, r.wy, r.wz));
+                        break;
+                    case 1:
+                        why.append(" | always drawn: right next to the camera");
+                        break;
+                    case 2:
+                        why.append(" | beyond the culling range");
+                        break;
+                    case 3:
+                        why.append(" | counted visible: a predicted camera point was inside a block");
+                        break;
+                    default:
+                        break;
+                }
             }
         }
         if (r.hidden) {
@@ -807,6 +871,15 @@ public final class OcclusionCuller implements Runnable {
         depth[2] = 0;
         tolState.get()[0] = Double.MAX_VALUE;
         return !isSectionVisible(w, cx, cy, cz, b, 0);
+    }
+
+    /** Visible result's witness point {x,y,z,kind} (kind 0 = a clear line of sight reached it), or null. */
+    public float[] witness(long key) {
+        SectionResult r = sectionResults.get(key);
+        if (r == null || r.hidden || r.witness < 0) {
+            return null;
+        }
+        return new float[]{r.wx, r.wy, r.wz, r.witness};
     }
 
     public boolean cameraInSolid() {
@@ -1281,6 +1354,7 @@ public final class OcclusionCuller implements Runnable {
                 double[] tolS = tolState.get();
                 tolS[0] = Double.MAX_VALUE;
                 boolean visible = false;
+                witnessState.get()[3] = 3; // (stays 3 if it counted as visible because a predicted point was inside rock)
                 int o6 = i * 6;
                 double qx = (secs.boxes[o6] + secs.boxes[o6 + 3]) * 0.5 - cx, qy = (secs.boxes[o6 + 1] + secs.boxes[o6 + 4]) * 0.5 - cy,
                         qz = (secs.boxes[o6 + 2] + secs.boxes[o6 + 5]) * 0.5 - cz;
@@ -1324,9 +1398,16 @@ public final class OcclusionCuller implements Runnable {
                 }
                 depth[0] = 0;
                 depth[2] = 0;
-                SectionResult old = sectionResults.put(secs.keys[i],
-                        new SectionResult(!visible, deep, (float) Math.min(tolS[0], 1e6), cx, cy, cz, origins == 1 && rx == ex ? cx : rx, origins == 1 && rx == ex ? cy : ry,
-                                origins == 1 && rx == ex ? cz : rz, now));
+                SectionResult nr = new SectionResult(!visible, deep, (float) Math.min(tolS[0], 1e6), cx, cy, cz, origins == 1 && rx == ex ? cx : rx, origins == 1 && rx == ex ? cy : ry,
+                                origins == 1 && rx == ex ? cz : rz, now);
+                if (visible) {
+                    double[] wt = witnessState.get();
+                    nr.wx = (float) wt[0];
+                    nr.wy = (float) wt[1];
+                    nr.wz = (float) wt[2];
+                    nr.witness = (byte) wt[3];
+                }
+                SectionResult old = sectionResults.put(secs.keys[i], nr);
                 if (old == null ? !visible : old.hidden == visible) {
                     changed.set(true);
                 }
@@ -1448,9 +1529,10 @@ public final class OcclusionCuller implements Runnable {
      * The box is grown by one block on every side as a safety margin.
      */
     private boolean isSectionVisible(WorldClient w, double cx, double cy, double cz, double[] b, int o) {
-        int x0 = floor(b[o]) - 1, y0 = floor(b[o + 1]) - 1, z0 = floor(b[o + 2]) - 1;
-        int x1 = ceil(b[o + 3]) + 1, y1 = ceil(b[o + 4]) + 1, z1 = ceil(b[o + 5]) + 1; // exclusive
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
+        final int g = cfg.sectionMargin;
+        int x0 = floor(b[o]) - g, y0 = floor(b[o + 1]) - g, z0 = floor(b[o + 2]) - g;
+        int x1 = ceil(b[o + 3]) + g, y1 = ceil(b[o + 4]) + g, z1 = ceil(b[o + 5]) + g; // exclusive
 
         // Distance from camera to the box (0 if inside).
         double qx = Math.max(Math.max(x0 - cx, 0), cx - x1);
@@ -1459,6 +1541,11 @@ public final class OcclusionCuller implements Runnable {
         double d2 = qx * qx + qy * qy + qz * qz;
         double min = cfg.terrainNearDistance;
         if (d2 < min * min || d2 > cfg.terrainRangeBlocks() * cfg.terrainRangeBlocks()) {
+            double[] wt = witnessState.get();
+            wt[0] = (b[o] + b[o + 3]) * 0.5;
+            wt[1] = (b[o + 1] + b[o + 4]) * 0.5;
+            wt[2] = (b[o + 2] + b[o + 5]) * 0.5;
+            wt[3] = d2 < min * min ? 1 : 2;
             return true;
         }
 
@@ -1563,6 +1650,11 @@ public final class OcclusionCuller implements Runnable {
         int need = depth[0];
         int solid = walk(w, tx, ty, tz, ox, oy, oz, need > 0 ? need : 1);
         if (solid == 0) {
+            double[] wt = witnessState.get();
+            wt[0] = tx;
+            wt[1] = ty;
+            wt[2] = tz;
+            wt[3] = 0;
             return true;
         }
         if (need > 0 && solid < need) {
@@ -1585,6 +1677,8 @@ public final class OcclusionCuller implements Runnable {
      * 1 = record parallax tolerance, first blocking step (out), total steps (out)}.
      */
     private final ThreadLocal<int[]> depthState = ThreadLocal.withInitial(() -> new int[5]);
+    /** Last clear line of sight's end point and kind (0 ray, 1 close by, 2 out of range). Debug only. */
+    private final ThreadLocal<double[]> witnessState = ThreadLocal.withInitial(() -> new double[4]);
     /** Smallest parallax tolerance of the blocked rays in the current section test. */
     private final ThreadLocal<double[]> tolState = ThreadLocal.withInitial(() -> new double[1]);
     private static final double DENSE = 24;

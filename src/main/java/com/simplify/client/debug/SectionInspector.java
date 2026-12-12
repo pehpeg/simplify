@@ -55,6 +55,7 @@ public final class SectionInspector {
             case OcclusionCuller.ST_FLOOD: return new float[]{0.3f, 0.45f, 1f};
             case OcclusionCuller.ST_MAP: return new float[]{0.65f, 0.3f, 1f};
             case OcclusionCuller.ST_RAYS: return new float[]{1f, 0.25f, 0.85f};
+            case OcclusionCuller.ST_OUTSIDE: return new float[]{0.35f, 0.35f, 0.35f};
             default: return new float[]{1f, 1f, 1f};
         }
     }
@@ -70,6 +71,7 @@ public final class SectionInspector {
             case OcclusionCuller.ST_FLOOD: return "§9";
             case OcclusionCuller.ST_MAP: return "§5";
             case OcclusionCuller.ST_RAYS: return "§d";
+            case OcclusionCuller.ST_OUTSIDE: return "§8";
             default: return "§f";
         }
     }
@@ -82,17 +84,18 @@ public final class SectionInspector {
             case OcclusionCuller.ST_UNTESTED: return "drawn: not tested yet";
             case OcclusionCuller.ST_HIDDEN_DRIFTED: return "drawn: was hidden, you moved too far";
             case OcclusionCuller.ST_NOCAM: return "drawn: no culling camera";
-            case OcclusionCuller.ST_FOG: return "culled: in the fog";
-            case OcclusionCuller.ST_FLOOD: return "culled: flood fill (sealed off)";
-            case OcclusionCuller.ST_MAP: return "culled: depth map";
-            case OcclusionCuller.ST_RAYS: return "culled: line-of-sight rays";
+            case OcclusionCuller.ST_FOG: return "hidden: in the fog";
+            case OcclusionCuller.ST_FLOOD: return "hidden: sealed off (flood fill)";
+            case OcclusionCuller.ST_MAP: return "hidden: behind something (depth map)";
+            case OcclusionCuller.ST_RAYS: return "hidden: behind something (ray check)";
+            case OcclusionCuller.ST_OUTSIDE: return "not drawn: outside the frozen camera's view";
             default: return "?";
         }
     }
 
     private static final int[] ORDER = {MISSED, OcclusionCuller.ST_VISIBLE, OcclusionCuller.ST_STALE, OcclusionCuller.ST_UNTESTED,
             OcclusionCuller.ST_HIDDEN_DRIFTED, OcclusionCuller.ST_NOCAM, OcclusionCuller.ST_RAYS, OcclusionCuller.ST_MAP,
-            OcclusionCuller.ST_FLOOD, OcclusionCuller.ST_FOG};
+            OcclusionCuller.ST_FLOOD, OcclusionCuller.ST_FOG, OcclusionCuller.ST_OUTSIDE};
 
     public static boolean active() {
         return SimplifyConfig.enabled && (SimplifyConfig.DEBUG.cullBoxes || SimplifyConfig.DEBUG.wireframe
@@ -313,6 +316,21 @@ public final class SectionInspector {
         }
         if (frozen()) {
             drawFrozenCone(buf, cx, cy, cz);
+            // how the frozen camera sees each green section: a thin line to the point a clear line of sight reached
+            if (SimplifyConfig.DEBUG.inspectorSightLines) {
+                OcclusionCuller occ = OcclusionCuller.INSTANCE;
+                double ox = occ.camX() - cx, oy = occ.camY() - cy, oz = occ.camZ() - cz;
+                float[] g = {0.4f, 1f, 0.4f};
+                for (long k : keys) {
+                    if (skipped.contains(k)) {
+                        continue;
+                    }
+                    float[] wt = occ.witness(k);
+                    if (wt != null && wt[3] == 0) {
+                        line(buf, ox, oy, oz, wt[0] - cx, wt[1] - cy, wt[2] - cz, g, 0.55f);
+                    }
+                }
+            }
         }
         for (double[] b : crosses) {
             float[] c = rgb(MISSED);
