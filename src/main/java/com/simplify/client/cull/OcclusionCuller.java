@@ -100,6 +100,9 @@ public final class OcclusionCuller implements Runnable {
         /** Visible results: the point a clear line of sight reached (debug), and why: 0 ray, 1 close by, 2 too far to test. */
         float wx, wy, wz;
         byte witness = -1;
+        /** Visible, but only from directions outside the view (looking along vl at test time): not on screen. */
+        boolean viewHidden;
+        float vlx, vly, vlz;
 
         SectionResult(boolean hidden, boolean deep, float parallax, double camX, double camY, double camZ, double endX, double endY, double endZ, long nanos) {
             this.hidden = hidden;
@@ -207,7 +210,7 @@ public final class OcclusionCuller implements Runnable {
         snapshotVersion = sectionResultVersion;
         Long2ObjectOpenHashMap<SectionResult> m = new Long2ObjectOpenHashMap<>(Math.max(16, sectionsHiddenKnown + 64));
         for (java.util.Map.Entry<Long, SectionResult> e : sectionResults.entrySet()) {
-            if (e.getValue().hidden) {
+            if (e.getValue().hidden || e.getValue().viewHidden) {
                 m.put((long) e.getKey(), e.getValue());
             }
         }
@@ -755,11 +758,18 @@ public final class OcclusionCuller implements Runnable {
         SkipSet ss = skipSet;
         if (ss != null && ss.version == sectionResultVersion && Math.abs(camX - ss.x) < 0.02 && Math.abs(camY - ss.y) < 0.02
                 && Math.abs(camZ - ss.z) < 0.02) {
-            return ss.keys.contains(key);
+            if (ss.keys.contains(key)) {
+                return true;
+            }
+            SectionResult vr = hiddenSnapshot.get(key);
+            return vr != null && !vr.hidden && viewHiddenValid(vr, mx, my, mz);
         }
         SectionResult r = hiddenSnapshot.get(key);
         if (r == null) {
             return false;
+        }
+        if (!r.hidden) {
+            return viewHiddenValid(r, mx, my, mz); // seen only from outside the screen
         }
         if (SimplifyConfig.OCCLUSION.strictCulling && r.hidden) {
             return true; // strict: stays hidden until it is tested again, no showing it "just in case" while you move
@@ -767,10 +777,89 @@ public final class OcclusionCuller implements Runnable {
         return driftOk(r, mx, my, mz);
     }
 
+    // ------------------------------------------------------------------ view: what's on screen
+
+    public static final double VIEW_MARGIN_DEG = 12;
+    private volatile double viewX, viewY, viewZ = 1;
+    private volatile float viewFov = 70, viewAspect = 16f / 9f;
+    private volatile boolean viewSet;
+
+    /** This frame's view direction and field of view (main thread). */
+    public void setView(double lx, double ly, double lz, float fovDeg, float aspect) {
+        viewX = lx;
+        viewY = ly;
+        viewZ = lz;
+        viewFov = fovDeg;
+        viewAspect = aspect;
+        viewSet = true;
+    }
+
+    /** {lx,ly,lz, fovDeg, aspect} of the camera culling works for (the frozen one when frozen). */
+    double[] currentView() {
+        if (frozen) {
+            return new double[]{frozenLookX, frozenLookY, frozenLookZ, frozenFov, frozenAspect};
+        }
+        return new double[]{viewX, viewY, viewZ, viewFov, viewAspect};
+    }
+
+    /** Directions within the view, widened by a margin (so small turns don't matter). */
+    static final class ViewCone {
+        final double fx, fy, fz, rx, rz, ux, uy, uz, maxH, maxV;
+
+        ViewCone(double[] v, double marginDeg) {
+            double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            fx = v[0] / l;
+            fy = v[1] / l;
+            fz = v[2] / l;
+            double ax = -fz, az = fx, al = Math.sqrt(ax * ax + az * az);
+            if (al < 1e-4) {
+                ax = 1;
+                az = 0;
+                al = 1;
+            }
+            rx = ax / al;
+            rz = az / al;
+            ux = -rz * fy;
+            uy = rz * fx - rx * fz;
+            uz = rx * fy;
+            double tv = Math.tan(Math.toRadians(v[3]) / 2);
+            maxV = Math.atan(tv) + Math.toRadians(marginDeg);
+            maxH = Math.atan(tv * v[4]) + Math.toRadians(marginDeg);
+        }
+
+        /** Could any part of a ball of radius pad around (dx,dy,dz) (relative to the camera) be on screen? */
+        boolean contains(double dx, double dy, double dz, double pad) {
+            double f = dx * fx + dy * fy + dz * fz, r = dx * rx + dz * rz, u = dx * ux + dy * uy + dz * uz;
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d <= pad + 0.5) {
+                return true;
+            }
+            double extra = Math.asin(Math.min(1, pad / d));
+            return Math.abs(Math.atan2(r, f)) <= maxH + extra && Math.abs(Math.atan2(u, f)) <= maxV + extra;
+        }
+    }
+
+    private final ThreadLocal<ViewCone[]> viewFilter = ThreadLocal.withInitial(() -> new ViewCone[1]);
+
+    /** A view-hidden result still holds: camera hasn't moved/turned too far, and the view isn't wider. */
+    private boolean viewHiddenValid(SectionResult r, double mx, double my, double mz) {
+        if (!r.viewHidden || !SimplifyConfig.OCCLUSION.viewCulling) {
+            return false;
+        }
+        double[] v = currentView();
+        double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        double dot = (v[0] * r.vlx + v[1] * r.vly + v[2] * r.vlz) / l;
+        if (dot < Math.cos(Math.toRadians(VIEW_MARGIN_DEG * 0.5))) {
+            return false; // turned too far since: maybe on screen now
+        }
+        double dx = mx - camX, dy = my - camY, dz = mz - camZ;
+        return r.distanceTo(camX, camY, camZ) <= tolerance(r, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
     // ------------------------------------------------------------------ debug inspector
 
     public static final int ST_VISIBLE = 0, ST_STALE = 1, ST_UNTESTED = 2, ST_HIDDEN_DRIFTED = 3, ST_NOCAM = 4,
-            ST_FOG = 10, ST_FLOOD = 11, ST_MAP = 12, ST_RAYS = 13, ST_OUTSIDE = 14;
+            ST_FOG = 10, ST_FLOOD = 11, ST_MAP = 12, ST_RAYS = 13, ST_OUTSIDE = 14, ST_VIEW = 15;
 
     public static boolean isCulledStatus(int st) {
         return st >= 10;
@@ -856,6 +945,14 @@ public final class OcclusionCuller implements Runnable {
         }
         if (r.hidden) {
             return isSectionHidden(key, mx, my, mz) ? ST_RAYS : ST_HIDDEN_DRIFTED;
+        }
+        if (r.viewHidden) {
+            if (why != null) {
+                why.append(viewHiddenValid(r, mx, my, mz) ? " | only visible from outside the screen" : " | was off-screen-only, but you turned/moved");
+            }
+            if (viewHiddenValid(r, mx, my, mz)) {
+                return ST_VIEW;
+            }
         }
         return drift <= tol ? ST_VISIBLE : ST_STALE;
     }
@@ -1268,6 +1365,16 @@ public final class OcclusionCuller implements Runnable {
         int queued = 0;
         // at rest: also collect what is hidden right here, for the main thread's fast path
         final boolean atRest = pathLen < 0.5 && spd < 0.05;
+        // the view (for "only visible from off screen"), fixed for this pass
+        final double[] viewLook;
+        final ViewCone viewCone;
+        {
+            double[] v = currentView();
+            double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            viewLook = new double[]{v[0] / l, v[1] / l, v[2] / l};
+            viewCone = SimplifyConfig.OCCLUSION.viewCulling && (viewSet || frozen) && SimplifyConfig.OCCLUSION.strictCulling ? new ViewCone(v, VIEW_MARGIN_DEG) : null;
+        }
+        final double turnCos = Math.cos(Math.toRadians(VIEW_MARGIN_DEG * 0.5));
         LongOpenHashSet restSkip = atRest ? new LongOpenHashSet(Math.max(16, sectionsHiddenKnown)) : null;
         skipSet = null;
         skipSetFresh = false;
@@ -1303,6 +1410,11 @@ public final class OcclusionCuller implements Runnable {
                 // (it may have been visible only from further along, e.g. the top of a jump).
                 boolean pathGone = !r.hidden && pathLen < 0.5 && r.segmentLength() > 1.0;
                 boolean changed = dirty.contains(key);
+                // visible results checked against the view: turned more than half the margin since -> look again
+                if (!r.hidden && viewCone != null && r.witness >= 0
+                        && viewLook[0] * r.vlx + viewLook[1] * r.vly + viewLook[2] * r.vlz < turnCos) {
+                    changed = true;
+                }
                 if (r.hidden && (drift > tol * 0.5 || changed)) {
                     urgency = inView ? 1 : 4;
                 } else if (drift > tol * 0.5 || pathGone || changed) {
@@ -1406,9 +1518,35 @@ public final class OcclusionCuller implements Runnable {
                     nr.wy = (float) wt[1];
                     nr.wz = (float) wt[2];
                     nr.witness = (byte) wt[3];
+                    // Seen, but is the spot it's seen at on screen? If not, look again with only on-screen lines of
+                    // sight: a section only visible through a window behind you isn't drawn.
+                    if (viewCone != null && origins == 1 && wt[3] == 0 && !viewCone.contains(wt[0] - cx, wt[1] - cy, wt[2] - cz, 0.9)) {
+                        ViewCone[] vf = viewFilter.get();
+                        vf[0] = viewCone;
+                        depth[0] = 0;
+                        depth[2] = 0;
+                        boolean onScreen;
+                        try {
+                            onScreen = isSectionVisible(w, cx, cy, cz, secs.boxes, i * 6);
+                        } finally {
+                            vf[0] = null;
+                        }
+                        if (onScreen) {
+                            double[] w2 = witnessState.get();
+                            nr.wx = (float) w2[0];
+                            nr.wy = (float) w2[1];
+                            nr.wz = (float) w2[2];
+                            nr.witness = (byte) w2[3];
+                        } else {
+                            nr.viewHidden = true;
+                        }
+                    }
+                    nr.vlx = (float) viewLook[0];
+                    nr.vly = (float) viewLook[1];
+                    nr.vlz = (float) viewLook[2];
                 }
                 SectionResult old = sectionResults.put(secs.keys[i], nr);
-                if (old == null ? !visible : old.hidden == visible) {
+                if (old == null ? !visible || nr.viewHidden : old.hidden == visible || old.viewHidden != nr.viewHidden) {
                     changed.set(true);
                 }
                 tested.incrementAndGet();
@@ -1577,6 +1715,17 @@ public final class OcclusionCuller implements Runnable {
                 double fu = (a + 0.5) / 3.0, fv = (b + 0.5) / 3.0;
                 double py = y0 + (y1 - y0) * fu, pz = z0 + (z1 - z0) * fv, px = x0 + (x1 - x0) * fu;
                 double pz2 = z0 + (z1 - z0) * fv, py2 = y0 + (y1 - y0) * fv;
+                ViewCone vc = viewFilter.get()[0];
+                if (vc != null) {
+                    // only lines of sight that are on screen count
+                    if (cx < x0 && vc.contains(x0 - 0.5 - cx, py - cy, pz - cz, 0.9) && rayClear(w, cx, cy, cz, x0 - 0.5, py, pz)) return true;
+                    if (cx >= x1 && vc.contains(x1 + 0.5 - cx, py - cy, pz - cz, 0.9) && rayClear(w, cx, cy, cz, x1 + 0.5, py, pz)) return true;
+                    if (cy < y0 && vc.contains(px - cx, y0 - 0.5 - cy, pz2 - cz, 0.9) && rayClear(w, cx, cy, cz, px, y0 - 0.5, pz2)) return true;
+                    if (cy >= y1 && vc.contains(px - cx, y1 + 0.5 - cy, pz2 - cz, 0.9) && rayClear(w, cx, cy, cz, px, y1 + 0.5, pz2)) return true;
+                    if (cz < z0 && vc.contains(px - cx, py2 - cy, z0 - 0.5 - cz, 0.9) && rayClear(w, cx, cy, cz, px, py2, z0 - 0.5)) return true;
+                    if (cz >= z1 && vc.contains(px - cx, py2 - cy, z1 + 0.5 - cz, 0.9) && rayClear(w, cx, cy, cz, px, py2, z1 + 0.5)) return true;
+                    continue;
+                }
                 if (cx < x0 && rayClear(w, cx, cy, cz, x0 - 0.5, py, pz)) return true;
                 if (cx >= x1 && rayClear(w, cx, cy, cz, x1 + 0.5, py, pz)) return true;
                 if (cy < y0 && rayClear(w, cx, cy, cz, px, y0 - 0.5, pz2)) return true;
@@ -1627,6 +1776,10 @@ public final class OcclusionCuller implements Runnable {
      */
     private boolean shellVoxelVisible(WorldClient w, double cx, double cy, double cz, int x, int y, int z) {
         double mx = x + 0.5, my = y + 0.5, mz = z + 0.5;
+        ViewCone vc = viewFilter.get()[0];
+        if (vc != null && !vc.contains(mx - cx, my - cy, mz - cz, 0.9)) {
+            return false; // off screen: doesn't count
+        }
         if (rayClear(w, cx, cy, cz, mx, my, mz)) {
             return true;
         }

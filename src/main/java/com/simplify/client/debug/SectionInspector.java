@@ -56,6 +56,7 @@ public final class SectionInspector {
             case OcclusionCuller.ST_MAP: return new float[]{0.65f, 0.3f, 1f};
             case OcclusionCuller.ST_RAYS: return new float[]{1f, 0.25f, 0.85f};
             case OcclusionCuller.ST_OUTSIDE: return new float[]{0.35f, 0.35f, 0.35f};
+            case OcclusionCuller.ST_VIEW: return new float[]{0.2f, 0.75f, 0.7f};
             default: return new float[]{1f, 1f, 1f};
         }
     }
@@ -72,6 +73,7 @@ public final class SectionInspector {
             case OcclusionCuller.ST_MAP: return "§5";
             case OcclusionCuller.ST_RAYS: return "§d";
             case OcclusionCuller.ST_OUTSIDE: return "§8";
+            case OcclusionCuller.ST_VIEW: return "§3";
             default: return "§f";
         }
     }
@@ -89,13 +91,14 @@ public final class SectionInspector {
             case OcclusionCuller.ST_MAP: return "hidden: behind something (depth map)";
             case OcclusionCuller.ST_RAYS: return "hidden: behind something (ray check)";
             case OcclusionCuller.ST_OUTSIDE: return "not drawn: outside the frozen camera's view";
+            case OcclusionCuller.ST_VIEW: return "hidden: only visible from off screen";
             default: return "?";
         }
     }
 
     private static final int[] ORDER = {MISSED, OcclusionCuller.ST_VISIBLE, OcclusionCuller.ST_STALE, OcclusionCuller.ST_UNTESTED,
             OcclusionCuller.ST_HIDDEN_DRIFTED, OcclusionCuller.ST_NOCAM, OcclusionCuller.ST_RAYS, OcclusionCuller.ST_MAP,
-            OcclusionCuller.ST_FLOOD, OcclusionCuller.ST_FOG, OcclusionCuller.ST_OUTSIDE};
+            OcclusionCuller.ST_FLOOD, OcclusionCuller.ST_VIEW, OcclusionCuller.ST_FOG, OcclusionCuller.ST_OUTSIDE};
 
     public static boolean active() {
         return SimplifyConfig.enabled && (SimplifyConfig.DEBUG.cullBoxes || SimplifyConfig.DEBUG.wireframe

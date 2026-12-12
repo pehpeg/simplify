@@ -310,6 +310,10 @@ public final class SimplifyConfig {
                 "Off: the older cautious mode that briefly draws more while you move, so nothing can ever pop in late."})
         public boolean strictCulling = true;
 
+        @Config.Comment({"View culling (with strict culling): a section you could only see through a gap that isn't on your screen",
+                "(e.g. a window behind you while you face a wall) isn't drawn. Re-checked as you turn."})
+        public boolean viewCulling = true;
+
         @Config.Comment({"Fog culling: underwater, in lava, when blind (or under any mod's thick fog), terrain past the point where",
                 "the fog is completely opaque isn't drawn. It's pure fog colour there, so nothing on screen changes."})
         public boolean fogCulling = true;

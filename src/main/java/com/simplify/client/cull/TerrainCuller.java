@@ -42,6 +42,7 @@ public final class TerrainCuller {
 
     // decision of the last finished rebuild
     private static long[] lastKeys = new long[0];
+    private static double viewAtListX, viewAtListY, viewAtListZ = 1;
 
     public static long[] lastKeys() {
         return lastKeys;
@@ -193,6 +194,16 @@ public final class TerrainCuller {
         // Fog culling depends on the fog distance and where you look: redo the lists when either changes.
         if (FogTracker.needsRebuild()) {
             requestRebuild();
+        }
+        // View culling: sections hidden because they're only visible off screen depend on where you look
+        if (SimplifyConfig.OCCLUSION.viewCulling) {
+            double dot = FogTracker.lookX * viewAtListX + FogTracker.lookY * viewAtListY + FogTracker.lookZ * viewAtListZ;
+            if (dot < 0.9986) { // ~3 degrees
+                viewAtListX = FogTracker.lookX;
+                viewAtListY = FogTracker.lookY;
+                viewAtListZ = FogTracker.lookZ;
+                requestRebuild();
+            }
         }
 
         // Every 250 ms, hand the culling thread every section with geometry around the camera, in all directions.

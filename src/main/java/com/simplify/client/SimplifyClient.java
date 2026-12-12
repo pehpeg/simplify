@@ -301,6 +301,9 @@ public final class SimplifyClient {
                 com.simplify.client.cull.FogTracker.lookX = look.x * sgn;
                 com.simplify.client.cull.FogTracker.lookY = look.y * sgn;
                 com.simplify.client.cull.FogTracker.lookZ = look.z * sgn;
+                float vfov = mc.gameSettings.fovSetting * (mc.player != null ? mc.player.getFovModifier() : 1f);
+                OcclusionCuller.INSTANCE.setView(look.x * sgn, look.y * sgn, look.z * sgn, vfov,
+                        mc.displayWidth / (float) Math.max(1, mc.displayHeight));
             }
             TerrainCuller.beginFrame();
         } else {
