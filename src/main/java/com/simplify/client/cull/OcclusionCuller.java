@@ -329,6 +329,27 @@ public final class OcclusionCuller implements Runnable {
         frozen = f;
     }
 
+    // where the frozen camera was looking (debug view)
+    public volatile double frozenLookX, frozenLookY, frozenLookZ = 1;
+    public volatile float frozenFov = 70, frozenAspect = 16f / 9f;
+
+    public void setFrozenView(double lx, double ly, double lz, float fovDeg, float aspect) {
+        frozenLookX = lx;
+        frozenLookY = ly;
+        frozenLookZ = lz;
+        frozenFov = fovDeg;
+        frozenAspect = aspect;
+    }
+
+    /** Section keys the culling thread works on (all directions around the culling camera), or null. */
+    public long[] sectionKeys() {
+        KeyedTargets t = sections;
+        if (t == null) {
+            return null;
+        }
+        return t.size == t.keys.length ? t.keys : java.util.Arrays.copyOf(t.keys, t.size);
+    }
+
     public double camX() {
         return camX;
     }

@@ -137,6 +137,15 @@ public final class SimplifyClient {
         }
         while (freezeKey.isPressed()) {
             OcclusionCuller occ = OcclusionCuller.INSTANCE;
+            if (!occ.isFrozen()) {
+                // remember where it looks, for the frozen view cone
+                float fov = mc.gameSettings.fovSetting;
+                if (mc.player != null) {
+                    fov *= mc.player.getFovModifier();
+                }
+                occ.setFrozenView(com.simplify.client.cull.FogTracker.lookX, com.simplify.client.cull.FogTracker.lookY,
+                        com.simplify.client.cull.FogTracker.lookZ, fov, mc.displayWidth / (float) Math.max(1, mc.displayHeight));
+            }
             occ.setFrozen(!occ.isFrozen());
             TerrainCuller.requestRebuild();
             status(mc, "Culling camera frozen", occ.isFrozen());

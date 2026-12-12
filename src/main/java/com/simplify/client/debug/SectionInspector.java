@@ -95,7 +95,8 @@ public final class SectionInspector {
             OcclusionCuller.ST_FLOOD, OcclusionCuller.ST_FOG};
 
     public static boolean active() {
-        return SimplifyConfig.enabled && (SimplifyConfig.DEBUG.cullBoxes || SimplifyConfig.DEBUG.wireframe);
+        return SimplifyConfig.enabled && (SimplifyConfig.DEBUG.cullBoxes || SimplifyConfig.DEBUG.wireframe
+                || OcclusionCuller.INSTANCE.isFrozen());
     }
 
     // ------------------------------------------------------------------ live exact check (own thread)
@@ -121,8 +122,8 @@ public final class SectionInspector {
                         continue;
                     }
                     long t0 = System.nanoTime();
-                    long[] keys = TerrainCuller.lastKeys();
-                    LongSet skipped = TerrainCuller.lastSkipped();
+                    long[] keys = viewKeys();
+                    LongSet skipped = viewSkipped();
                     LongOpenHashSet m = new LongOpenHashSet();
                     OcclusionCuller occ = OcclusionCuller.INSTANCE;
                     for (long k : keys) {
@@ -146,6 +147,128 @@ public final class SectionInspector {
         auditThread.start();
     }
 
+    // ------------------------------------------------------------------ frozen camera: its own view cone
+
+    private static long[] frozenKeys = new long[0];
+    private static LongOpenHashSet frozenSkipped = new LongOpenHashSet();
+    private static long frozenBuiltAt;
+    private static long[] frozenSource;
+
+    private static boolean frozen() {
+        return OcclusionCuller.INSTANCE.isFrozen();
+    }
+
+    /** Sections to show: what the renderer has in view, or - frozen - the sections inside the frozen camera's view cone. */
+    static long[] viewKeys() {
+        if (!frozen()) {
+            return TerrainCuller.lastKeys();
+        }
+        rebuildFrozen();
+        return frozenKeys;
+    }
+
+    static LongSet viewSkipped() {
+        if (!frozen()) {
+            return TerrainCuller.lastSkipped();
+        }
+        rebuildFrozen();
+        return frozenSkipped;
+    }
+
+    private static synchronized void rebuildFrozen() {
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        long[] src = occ.sectionKeys();
+        long now = System.nanoTime();
+        if (src == frozenSource && now - frozenBuiltAt < 250_000_000L) {
+            return;
+        }
+        frozenSource = src;
+        frozenBuiltAt = now;
+        if (src == null) {
+            frozenKeys = new long[0];
+            frozenSkipped = new LongOpenHashSet();
+            return;
+        }
+        double[] f = frozenBasis();
+        it.unimi.dsi.fastutil.longs.LongArrayList in = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        LongOpenHashSet sk = new LongOpenHashSet();
+        for (long k : src) {
+            if (inFrozenCone(k, f)) {
+                in.add(k);
+                if (OcclusionCuller.isCulledStatus(occ.explain(k, null))) {
+                    sk.add(k);
+                }
+            }
+        }
+        frozenKeys = in.toLongArray();
+        frozenSkipped = sk;
+    }
+
+    /** {cx,cy,cz, fx,fy,fz, rx,ry,rz, ux,uy,uz, tanH, tanV} of the frozen camera. */
+    static double[] frozenBasis() {
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        double fx = occ.frozenLookX, fy = occ.frozenLookY, fz = occ.frozenLookZ;
+        double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+        fx /= fl;
+        fy /= fl;
+        fz /= fl;
+        double rx = -fz, ry = 0, rz = fx;
+        double rl = Math.sqrt(rx * rx + rz * rz);
+        if (rl < 1e-4) {
+            rx = 1;
+            rz = 0;
+            rl = 1;
+        }
+        rx /= rl;
+        rz /= rl;
+        double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+        double tanV = Math.tan(Math.toRadians(occ.frozenFov) / 2), tanH = tanV * occ.frozenAspect;
+        return new double[]{occ.camX(), occ.camY(), occ.camZ(), fx, fy, fz, rx, ry, rz, ux, uy, uz, tanH, tanV};
+    }
+
+    private static boolean inFrozenCone(long k, double[] b) {
+        double x0 = TerrainCuller.centerX(k) - 8 - b[0], y0 = TerrainCuller.centerY(k) - 8 - b[1], z0 = TerrainCuller.centerZ(k) - 8 - b[2];
+        double tanH = b[12] * 1.1 + 0.02, tanV = b[13] * 1.1 + 0.02; // a little wider (FOV changes when sprinting)
+        boolean o0 = true, o1 = true, o2 = true, o3 = true, o4 = true;
+        for (int c = 0; c < 8; c++) {
+            double px = x0 + ((c & 1) * 16), py = y0 + ((c >> 1 & 1) * 16), pz = z0 + ((c >> 2 & 1) * 16);
+            double f = px * b[3] + py * b[4] + pz * b[5], r = px * b[6] + py * b[7] + pz * b[8], u = px * b[9] + py * b[10] + pz * b[11];
+            o0 &= f <= 0;
+            o1 &= r > tanH * f;
+            o2 &= -r > tanH * f;
+            o3 &= u > tanV * f;
+            o4 &= -u > tanV * f;
+        }
+        return !(o0 || o1 || o2 || o3 || o4);
+    }
+
+    /** The frozen camera's view cone as lines (relative to the render camera). */
+    static void drawFrozenCone(BufferBuilder buf, double cx, double cy, double cz) {
+        double[] b = frozenBasis();
+        double[] o = {b[0] - cx, b[1] - cy, b[2] - cz};
+        float[] yel = {1f, 0.9f, 0.2f};
+        double[] dists = {4, 16, 48, 96};
+        double[][] q = null;
+        for (double d : dists) {
+            q = new double[4][3];
+            for (int i = 0; i < 4; i++) {
+                double sr = (i == 0 || i == 3) ? -1 : 1, su = i < 2 ? -1 : 1;
+                for (int a = 0; a < 3; a++) {
+                    q[i][a] = o[a] + d * (b[3 + a] + sr * b[12] * b[6 + a] + su * b[13] * b[9 + a]);
+                }
+            }
+            float al = d == 96 ? 1f : 0.6f;
+            for (int i = 0; i < 4; i++) {
+                double[] p = q[i], n = q[(i + 1) & 3];
+                line(buf, p[0], p[1], p[2], n[0], n[1], n[2], yel, al);
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            line(buf, o[0], o[1], o[2], q[i][0], q[i][1], q[i][2], yel, 0.9f);
+        }
+        line(buf, o[0], o[1], o[2], o[0] + b[3] * 96, o[1] + b[4] * 96, o[2] + b[5] * 96, new float[]{1f, 1f, 1f}, 1f);
+    }
+
     private static int statusOf(long key, LongSet skipped, StringBuilder why) {
         int st = OcclusionCuller.INSTANCE.explain(key, why);
         if (!OcclusionCuller.isCulledStatus(st) && skipped.contains(key)) {
@@ -165,8 +288,8 @@ public final class SectionInspector {
     /** Called from DebugRenderer with GL already set up for lines (no depth, blend on); positions relative to camera. */
     static void drawBoxes(double cx, double cy, double cz) {
         ensureAudit();
-        long[] keys = TerrainCuller.lastKeys();
-        LongSet skipped = TerrainCuller.lastSkipped();
+        long[] keys = viewKeys();
+        LongSet skipped = viewSkipped();
         boolean showDrawn = SimplifyConfig.DEBUG.inspectorShowDrawn;
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();
@@ -187,6 +310,9 @@ public final class SectionInspector {
             if (st == MISSED) {
                 crosses.add(new double[]{x0, y0, z0, x1, y1, z1});
             }
+        }
+        if (frozen()) {
+            drawFrozenCone(buf, cx, cy, cz);
         }
         for (double[] b : crosses) {
             float[] c = rgb(MISSED);
@@ -238,14 +364,20 @@ public final class SectionInspector {
         }
         ensureAudit();
         OcclusionCuller occ = OcclusionCuller.INSTANCE;
-        long[] keys = TerrainCuller.lastKeys();
-        LongSet skipped = TerrainCuller.lastSkipped();
+        long[] keys = viewKeys();
+        LongSet skipped = viewSkipped();
         int[] counts = new int[100];
         for (long k : keys) {
             counts[statusOf(k, skipped, null)]++;
         }
-        out.add(String.format("§6Simplify inspector§r  %d sections in view, %d drawn, %d culled", keys.length,
-                keys.length - skipped.size(), skipped.size()));
+        if (frozen()) {
+            out.add(String.format("§e§lFROZEN§r§e culling camera (yellow cone): %d sections in its view, %d it can see, %d hidden from it§r",
+                    keys.length, keys.length - skipped.size(), skipped.size()));
+            out.add("§7colours = from the frozen camera: green = it can see it, pink/purple/blue = hidden from it§r");
+        } else {
+            out.add(String.format("§6Simplify inspector§r  %d sections in view, %d drawn, %d culled", keys.length,
+                    keys.length - skipped.size(), skipped.size()));
+        }
         for (int st : ORDER) {
             if (counts[st] > 0 || st == MISSED) {
                 out.add(code(st) + "■ " + label(st) + ": " + counts[st] + "§r");
@@ -357,8 +489,8 @@ public final class SectionInspector {
                 }
                 pw.println();
                 pw.println("== every section in the renderer's list");
-                long[] keys = TerrainCuller.lastKeys();
-                LongSet skipped = TerrainCuller.lastSkipped();
+                long[] keys = viewKeys();
+                LongSet skipped = viewSkipped();
                 for (long k : keys) {
                     StringBuilder why = new StringBuilder();
                     int st = statusOf(k, skipped, why);
