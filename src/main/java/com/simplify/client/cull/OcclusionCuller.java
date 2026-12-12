@@ -237,6 +237,42 @@ public final class OcclusionCuller implements Runnable {
     private void resetCacheIfNewPass() {
     }
 
+    /**
+     * Test audit (slow, main thread): of the sections in view that are being drawn, how many does an exact ray test
+     * from the camera's current point prove hidden? Returns {drawn, provenHidden, provenHiddenWithin64}.
+     */
+    public int[] auditDrawn(WorldClient w, long[] keys, it.unimi.dsi.fastutil.longs.LongSet skipped) {
+        int drawn = 0, hid = 0, hidNear = 0;
+        double cx = camX, cy = camY, cz = camZ;
+        double[] b = new double[6];
+        for (long key : keys) {
+            if (skipped.contains(key)) {
+                continue;
+            }
+            drawn++;
+            double mx = TerrainCuller.centerX(key), my = TerrainCuller.centerY(key), mz = TerrainCuller.centerZ(key);
+            b[0] = mx - 8;
+            b[1] = my - 8;
+            b[2] = mz - 8;
+            b[3] = mx + 8;
+            b[4] = my + 8;
+            b[5] = mz + 8;
+            int[] depth = depthState.get();
+            depth[0] = 0;
+            depth[1] = 0;
+            depth[2] = 0;
+            tolState.get()[0] = Double.MAX_VALUE;
+            if (!isSectionVisible(w, cx, cy, cz, b, 0)) {
+                hid++;
+                double dx = mx - cx, dy = my - cy, dz = mz - cz;
+                if (dx * dx + dy * dy + dz * dz < 64 * 64) {
+                    hidNear++;
+                }
+            }
+        }
+        return new int[]{drawn, hid, hidNear};
+    }
+
     /** Player on foot (not flying, gliding or riding): it can't keep moving up or down for long. */
     private volatile boolean groundBound;
 

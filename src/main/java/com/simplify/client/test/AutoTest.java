@@ -852,6 +852,15 @@ public final class AutoTest {
             report.add(String.format("flood fill: %d sections near + %d further out can't be seen, %d blocks filled in %.1f ms",
                     fl.hiddenSections, fl.farHiddenCount, fl.visits, fl.ms));
         }
+        try {
+            net.minecraft.client.Minecraft amc = net.minecraft.client.Minecraft.getMinecraft();
+            int[] au = OcclusionCuller.INSTANCE.auditDrawn(amc.world, com.simplify.client.cull.TerrainCuller.lastKeys(),
+                    com.simplify.client.cull.TerrainCuller.lastSkipped());
+            report.add(String.format("AUDIT: %d sections in view drawn; an exact ray test from this exact spot proves %d of them can't be seen (%d within 64 blocks)",
+                    au[0], au[1], au[2]));
+        } catch (Throwable t) {
+            report.add("AUDIT failed: " + t);
+        }
         com.simplify.client.cull.OccluderMap.Result om = OcclusionCuller.INSTANCE.mapResult();
         if (om != null) {
             report.add(String.format("occluder map: %d sections proven hidden of %d tested, %d surfaces from %d sections in %.1f ms, %d maps/s",

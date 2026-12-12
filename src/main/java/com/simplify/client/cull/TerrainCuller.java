@@ -42,6 +42,14 @@ public final class TerrainCuller {
 
     // decision of the last finished rebuild
     private static long[] lastKeys = new long[0];
+
+    public static long[] lastKeys() {
+        return lastKeys;
+    }
+
+    public static LongOpenHashSet lastSkipped() {
+        return lastSkipped;
+    }
     private static LongOpenHashSet lastSkipped = new LongOpenHashSet();
     private static double[] lastSkippedBoxes = new double[0];
     private static boolean lastActive;
