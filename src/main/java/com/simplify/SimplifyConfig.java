@@ -337,6 +337,9 @@ public final class SimplifyConfig {
                 "flag them as opaque (some modded rocks, ores and building blocks)."})
         public boolean fullCubesOcclude = true;
 
+        @Config.Comment("Slabs and stairs block lines of sight where they are solid (exact shape), instead of counting as see-through.")
+        public boolean partialBlocksOcclude = true;
+
         @Config.Comment("Threads used for terrain culling. 0 = automatic (half your CPU threads, at most 6).")
         @Config.RangeInt(min = 0, max = 16)
         public int terrainThreads = 0;

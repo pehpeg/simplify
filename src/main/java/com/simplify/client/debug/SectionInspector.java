@@ -365,6 +365,44 @@ public final class SectionInspector {
         b.pos(x1, y1, z1).color(c[0], c[1], c[2], a).endVertex();
     }
 
+    /** What the line of sight to a visible section passes through (non-air blocks), so a wrong "visible" is easy to spot. */
+    static String lineBlocks(Minecraft mc, long key) {
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        float[] wt = occ.witness(key);
+        if (wt == null || wt[3] != 0 || mc.world == null) {
+            return null;
+        }
+        double ax = occ.camX(), ay = occ.camY(), az = occ.camZ(), dx = wt[0] - ax, dy = wt[1] - ay, dz = wt[2] - az;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        java.util.LinkedHashMap<String, Integer> seen = new java.util.LinkedHashMap<>();
+        long last = Long.MIN_VALUE;
+        for (double t = 0; t <= len; t += 0.1) {
+            int x = (int) Math.floor(ax + dx * t / len), y = (int) Math.floor(ay + dy * t / len), z = (int) Math.floor(az + dz * t / len);
+            long id = ((long) x << 40) ^ ((long) y << 20) ^ z;
+            if (id == last) {
+                continue;
+            }
+            last = id;
+            IBlockState s = mc.world.getBlockState(new BlockPos(x, y, z));
+            if (s.getMaterial() == net.minecraft.block.material.Material.AIR) {
+                continue;
+            }
+            String n = String.valueOf(s.getBlock().getRegistryName());
+            if (n.startsWith("minecraft:")) {
+                n = n.substring(10);
+            }
+            seen.merge(n, 1, Integer::sum);
+        }
+        if (seen.isEmpty()) {
+            return String.format("line of sight (%.0f blocks) passes only through air", len);
+        }
+        StringBuilder b = new StringBuilder(String.format("line of sight (%.0f blocks) passes through:", len));
+        for (java.util.Map.Entry<String, Integer> en : seen.entrySet()) {
+            b.append(' ').append(en.getKey()).append(" x").append(en.getValue());
+        }
+        return b.toString();
+    }
+
     // ------------------------------------------------------------------ panel
 
     private static String blockName(Minecraft mc, BlockPos p) {
@@ -427,6 +465,10 @@ public final class SectionInspector {
         if (mc.gameSettings.thirdPersonView == 2) {
             look = look.scale(-1);
         }
+        if (frozen()) {
+            // the frozen camera's own crosshair: where IT looks, from where IT is
+            look = new Vec3d(occ.frozenLookX, occ.frozenLookY, occ.frozenLookZ).normalize();
+        }
         RayTraceResult hit = mc.world.rayTraceBlocks(eye, eye.add(look.scale(256)), false, true, false);
         double hitDist = hit != null && hit.hitVec != null ? hit.hitVec.distanceTo(eye) : 256;
         out.add(hit != null && hit.getBlockPos() != null
@@ -458,6 +500,10 @@ public final class SectionInspector {
             out.add((shown == 0 ? "▶ looked at: " : "  behind it: ") + code(st) + (inList ? label(st) : "not in the renderer's list (renderer culled it / empty)") + "§r");
             if (full || shown == 0) {
                 out.add("   §7" + why + "§r");
+                String via = lineBlocks(mc, k);
+                if (via != null) {
+                    out.add("   §7" + via + "§r");
+                }
             }
             shown++;
         }
@@ -515,7 +561,8 @@ public final class SectionInspector {
                 for (long k : keys) {
                     StringBuilder why = new StringBuilder();
                     int st = statusOf(k, skipped, why);
-                    pw.println(label(st) + " :: " + why);
+                    String via = OcclusionCuller.isCulledStatus(st) ? null : lineBlocks(mc, k);
+                    pw.println(label(st) + " :: " + why + (via != null ? " | " + via : ""));
                 }
             }
             String shot = "dump-" + stamp + ".png";

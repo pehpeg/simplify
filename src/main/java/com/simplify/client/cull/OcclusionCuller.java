@@ -1899,6 +1899,11 @@ public final class OcclusionCuller implements Runnable {
                     sec = OpacityCache.get(w, sx, sy, sz);
                 }
                 opaque = sec.opaque(x, y, z);
+                if (!opaque && sec.partial != null) {
+                    // a slab or a stair: blocks the line only if the line really passes through its solid part
+                    float[] pb = sec.partialBoxes(x, y, z);
+                    opaque = pb != null && OpacityCache.segmentHits(pb, x, y, z, ox, oy, oz, tx, ty, tz);
+                }
             }
             if (inSolid) {
                 if (opaque) {
