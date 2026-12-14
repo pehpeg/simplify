@@ -519,11 +519,13 @@ public final class SimplifyConfig {
     public static final class Leaves {
         @Config.Comment("OFF = vanilla. SMART = hide a leaf face when the leaf it touches is covered by another leaf or solid block "
                 + "behind it (canopies look the same from outside, far fewer faces). HOLLOW = hide every face between two leaves "
-                + "(fastest, trees look hollow from inside). Works for modded leaves that extend vanilla's leaves class.")
+                + "(fastest, trees look hollow from inside). INTERIOR = leaf blocks completely surrounded by leaves (or solid blocks) "
+                + "get no geometry at all, and the outer layer stops drawing its faces into them; the outer layer is drawn as "
+                + "usual. Works for modded leaves that extend vanilla's leaves class.")
         public LeafMode mode = LeafMode.SMART;
     }
 
-    public enum LeafMode { OFF, SMART, HOLLOW }
+    public enum LeafMode { OFF, SMART, HOLLOW, INTERIOR }
 
     public static final class Server {
         @Config.Comment({"Keep the built-in server's ticks under targetTickMs: world generation only gets the time the rest of",

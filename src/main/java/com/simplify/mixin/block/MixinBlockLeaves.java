@@ -39,11 +39,29 @@ public abstract class MixinBlockLeaves {
             cir.setReturnValue(false);
             return;
         }
+        if (mode == SimplifyConfig.LeafMode.INTERIOR) {
+            // a block buried in leaves draws nothing; the outer layer doesn't draw the faces that point into it
+            if (simplify$interior(world, pos) || simplify$interior(world, n)) {
+                cir.setReturnValue(false);
+            }
+            return;
+        }
         // SMART: the neighbour leaf is itself covered from that side, so this face can only be glimpsed
         // through two layers of leaves. Hide it.
         IBlockState beyond = world.getBlockState(n.offset(side));
         if (beyond.getMaterial() == Material.LEAVES || beyond.isOpaqueCube()) {
             cir.setReturnValue(false);
         }
+    }
+
+    /** Leaf block with a leaf or solid block on all six sides: nothing of it can be seen. */
+    private static boolean simplify$interior(IBlockAccess world, BlockPos p) {
+        for (EnumFacing f : EnumFacing.values()) {
+            IBlockState s = world.getBlockState(p.offset(f));
+            if (s.getMaterial() != Material.LEAVES && !s.isOpaqueCube()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

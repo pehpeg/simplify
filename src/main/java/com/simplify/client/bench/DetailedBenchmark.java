@@ -96,6 +96,10 @@ public final class DetailedBenchmark {
             new Variant("all on (re-meshed)", ALL_ON, true),
             new Variant("leaves vanilla", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.OFF, true),
             new Variant("all on (re-meshed)", ALL_ON, true),
+            new Variant("leaves interior", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.INTERIOR, true),
+            new Variant("all on (re-meshed)", ALL_ON, true),
+            new Variant("leaves hollow", () -> SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.HOLLOW, true),
+            new Variant("all on (re-meshed)", ALL_ON, true),
             new Variant("all off", () -> SimplifyConfig.enabled = false),
             new Variant("all on", ALL_ON),
     };
