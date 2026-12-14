@@ -522,7 +522,7 @@ public final class SimplifyConfig {
                 + "(fastest, trees look hollow from inside). INTERIOR = leaf blocks completely surrounded by leaves (or solid blocks) "
                 + "get no geometry at all, and the outer layer stops drawing its faces into them; the outer layer is drawn as "
                 + "usual. Works for modded leaves that extend vanilla's leaves class.")
-        public LeafMode mode = LeafMode.SMART;
+        public LeafMode mode = LeafMode.INTERIOR;
     }
 
     public enum LeafMode { OFF, SMART, HOLLOW, INTERIOR }

@@ -251,7 +251,7 @@ public final class AutoTest {
         // Adaptive LOD: 200 mobs 6-18 blocks away plus a particle flood, adaptive on vs off.
         Step crowdView = mc -> tp("60.5 64 -52.5 0 15");
         captures.add(new Capture("19_crowd_adaptive", "200 close mobs + particle flood, adaptive LOD on, cull boxes", 120, mc -> {
-            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.SMART;
+            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.INTERIOR;
             SimplifyConfig.ENTITIES.adaptiveLod = true;
             SimplifyConfig.PARTICLES.adaptiveBudget = 500; // below the ~1100 the flood produces, so thinning is exercised
             setAll(true, false, true);
@@ -405,7 +405,7 @@ public final class AutoTest {
             leafView.apply(mc);
         }).clean());
         captures.add(new Capture("17_leaves_smart_wire", "Leaf block, leaf culling SMART, wireframe", 120, mc -> {
-            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.SMART;
+            SimplifyConfig.LEAVES.mode = SimplifyConfig.LeafMode.INTERIOR;
             setAll(true, true, false);
             leafView.apply(mc);
         }).clean());
