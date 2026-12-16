@@ -1259,8 +1259,8 @@ public final class OcclusionCuller implements Runnable {
             skipSet = null;
             sectionResultVersion++;
         }
-        if (secs != null && cfg.cullTerrain) {
-            terrainPass(w, secs, cx, cy, cz);
+        if (secs != null && cfg.cullTerrain && !(rawInside && !camInsideOpaque)) {
+            terrainPass(w, secs, cx, cy, cz); // (not while the camera just dipped into a block: lines from there are wrong)
         }
     }
 
