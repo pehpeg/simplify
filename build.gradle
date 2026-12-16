@@ -382,6 +382,15 @@ tasks.register('prioritizeCoremods') {
                 it.renameTo(new File(it.parentFile, "!${it.name}"))
             }
         }
+        // -Poptifine_jar=/path/to/OptiFine.jar: test with OptiFine (CI downloads it from optifine.net; never stored here)
+        def of = project.findProperty('optifine_jar')
+        if (of) {
+            def src = new File(of.toString())
+            def dst = new File(file('run/obfuscated/mods'), src.name)
+            dst.parentFile.mkdirs()
+            dst.bytes = src.bytes
+            println "OptiFine added to the test client: ${dst}"
+        }
     }
 }
 

@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flat, natural, heavy, vanilla]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
+        mode: [flat, natural, heavy, vanilla, optifine]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
     steps:
       - uses: actions/checkout@v4
 
@@ -51,6 +51,15 @@ jobs:
           TEST="${{ matrix.mode }}"; EXTRA=""
           if [ "$TEST" = flat ]; then TEST=true; fi
           if [ "$TEST" = vanilla ]; then TEST=natural; EXTRA="-Pno_relictium=true"; fi
+          if [ "$TEST" = optifine ]; then
+            # fetched from optifine.net each run (OptiFine may not be redistributed, so it is never stored in this repo)
+            PAGE=$(curl -sL "https://optifine.net/adloadx?f=OptiFine_1.12.2_HD_U_G5.jar")
+            LINK=$(echo "$PAGE" | grep -oE "downloadx\?f=OptiFine_1\.12\.2_HD_U_G5\.jar&x=[A-Za-z0-9]+" | head -1)
+            echo "download link: $LINK"
+            curl -sL -o /tmp/OptiFine_1.12.2_HD_U_G5.jar "https://optifine.net/$LINK"
+            echo "3b0006797771feb97f2d0d2908ae7c9a78cefb2e730af1c2e85d08a839ba271e  /tmp/OptiFine_1.12.2_HD_U_G5.jar" | sha256sum -c
+            TEST=natural; EXTRA="-Pno_relictium=true -Poptifine_jar=/tmp/OptiFine_1.12.2_HD_U_G5.jar"
+          fi
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient $EXTRA \
             "-Pextra_jvm_args=-Dsimplify.autotest=$TEST -Dfml.queryResult=confirm" || echo "client exited with $?"
 
