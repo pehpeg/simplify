@@ -458,7 +458,8 @@ public final class SimplifyClient {
         SimplifyConfig.Debug d = SimplifyConfig.DEBUG;
         List<String> out = new java.util.ArrayList<>();
         out.add("§6[Simplify]§r " + onOff(SimplifyConfig.enabled)
-                + "  Relictium: " + (Simplify.relictiumPresent ? "§ayes§r" : "§7no§r"));
+                + "  Renderer: " + (Simplify.relictiumPresent ? "§aRelictium§r"
+                : com.simplify.client.cull.VanillaTerrain.optifinePresent() ? "§aOptiFine§r" : "§avanilla§r"));
         if (!SimplifyConfig.enabled) {
             return out;
         }
@@ -532,8 +533,8 @@ public final class SimplifyClient {
                     SimplifyConfig.OCCLUSION.passIntervalMs));
             if (!SimplifyConfig.OCCLUSION.cullTerrain) {
                 out.add("Cave culling: \u00a7coff\u00a7r");
-            } else if (!Simplify.relictiumPresent || Stats.sHookTerrain == 0 && TerrainCuller.sectionsConsidered == 0) {
-                out.add("Cave culling: \u00a77waiting for Relictium chunk renderer\u00a7r");
+            } else if (TerrainCuller.sectionsConsidered == 0 && (!Simplify.relictiumPresent || Stats.sHookTerrain == 0)) {
+                out.add("Cave culling: \u00a77waiting for the chunk renderer\u00a7r");
             } else {
                 out.add(String.format("Cave culling: %d/%d sections in view hidden, %d waiting for a re-check \u00a77(%d of %d around you, %d buried)\u00a7r",
                         TerrainCuller.sectionsSkipped, TerrainCuller.sectionsConsidered, TerrainCuller.sectionsWaiting,

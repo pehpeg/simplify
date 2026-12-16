@@ -136,8 +136,16 @@ public final class TerrainCuller {
         return false;
     }
 
+    private static long frameCounter;
+
+    /** Frame number (counts beginFrame calls). */
+    public static long frame() {
+        return frameCounter;
+    }
+
     /** Start of every frame. */
     public static void beginFrame() {
+        frameCounter++;
         long st = com.simplify.client.bench.SelfTime.start(com.simplify.client.bench.SelfTime.TERRAIN_FRAME);
         try {
             beginFrameImpl();

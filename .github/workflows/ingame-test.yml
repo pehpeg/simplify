@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flat, natural, heavy]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines
+        mode: [flat, natural, heavy, vanilla]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
     steps:
       - uses: actions/checkout@v4
 
@@ -48,8 +48,11 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: '450'
         run: |
           chmod +x gradlew
-          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient \
-            "-Pextra_jvm_args=-Dsimplify.autotest=${{ matrix.mode == 'flat' && 'true' || matrix.mode }} -Dfml.queryResult=confirm" || echo "client exited with $?"
+          TEST="${{ matrix.mode }}"; EXTRA=""
+          if [ "$TEST" = flat ]; then TEST=true; fi
+          if [ "$TEST" = vanilla ]; then TEST=natural; EXTRA="-Pno_relictium=true"; fi
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient $EXTRA \
+            "-Pextra_jvm_args=-Dsimplify.autotest=$TEST -Dfml.queryResult=confirm" || echo "client exited with $?"
 
       - name: Collect results
         if: always()

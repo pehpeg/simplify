@@ -243,7 +243,7 @@ public final class SimplifyConfig {
         public boolean cullParticles = true;
 
         @Config.Comment("Cave/terrain culling: skip drawing Relictium chunk sections (16x16x16) that are fully hidden behind solid "
-                + "blocks, e.g. caves under the surface. Needs Relictium. Turn off if you ever see holes in the world.")
+                + "blocks, e.g. caves under the surface. Works with Relictium, OptiFine or the vanilla renderer. Turn off if you ever see holes in the world.")
         public boolean cullTerrain = true;
 
         @Config.Comment("Terrain sections further than this (blocks) are never culled by Simplify. 0 = your render distance.")

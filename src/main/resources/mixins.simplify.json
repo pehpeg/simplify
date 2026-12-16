@@ -32,6 +32,8 @@
 		"misc.MixinMinecraft",
 		"misc.MixinTextureMap",
 		"misc.MixinEntityRenderer",
-    "misc.MixinGlStateManagerFog"
+    "misc.MixinGlStateManagerFog",
+    "misc.MixinChunkRenderContainer",
+    "misc.RenderGlobalFrustumAccessor"
 	]
 }

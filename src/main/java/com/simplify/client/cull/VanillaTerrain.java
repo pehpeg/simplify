@@ -1,0 +1,127 @@
+package com.simplify.client.cull;
+
+import com.simplify.Simplify;
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
+import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * Cave/terrain culling for the game's own chunk renderer - vanilla, or OptiFine, which keeps vanilla's renderer -
+ * when Relictium isn't installed. Each frame the renderer adds every visible chunk section to its draw list once per
+ * block layer; we skip the ones the culling found hidden (decided once per section per frame).
+ *
+ * <p>With OptiFine shaders, the shadow pass draws terrain from the sun's point of view: nothing is skipped there,
+ * so shadows stay right.
+ */
+public final class VanillaTerrain {
+    private VanillaTerrain() {
+    }
+
+    private static final Long2BooleanOpenHashMap decided = new Long2BooleanOpenHashMap();
+    private static long decidedFrame = -1;
+    private static boolean hooked;
+
+    // OptiFine shaders: Shaders.isShadowPass (looked up once; absent without OptiFine)
+    private static java.lang.reflect.Field shadowPass;
+    private static boolean shadowLookedUp;
+
+    private static Boolean optifine;
+
+    public static boolean optifinePresent() {
+        if (optifine == null) {
+            optifine = detectOptifine();
+        }
+        return optifine;
+    }
+
+    private static boolean detectOptifine() {
+        try {
+            Class.forName("optifine.OptiFineClassTransformer", false, VanillaTerrain.class.getClassLoader());
+            return true;
+        } catch (Throwable t) {
+            try {
+                Class.forName("net.optifine.Config", false, VanillaTerrain.class.getClassLoader());
+                return true;
+            } catch (Throwable t2) {
+                return false;
+            }
+        }
+    }
+
+    private static boolean inShadowPass() {
+        if (!shadowLookedUp) {
+            shadowLookedUp = true;
+            for (String c : new String[]{"net.optifine.shaders.Shaders", "shadersmod.client.Shaders"}) {
+                try {
+                    shadowPass = Class.forName(c).getField("isShadowPass");
+                    break;
+                } catch (Throwable ignored) {
+                    // not there
+                }
+            }
+        }
+        if (shadowPass == null) {
+            return false;
+        }
+        try {
+            return shadowPass.getBoolean(null);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** From the ChunkRenderContainer mixin: should this section be left out of the draw list? */
+    public static boolean skip(RenderChunk rc) {
+        if (Simplify.relictiumPresent || rc == null || !TerrainCuller.isActive()) {
+            return false;
+        }
+        if (!hooked) {
+            hooked = true;
+            TerrainCuller.setHooks(() -> {
+            }, VanillaTerrain::forEachSection);
+        }
+        if (inShadowPass()) {
+            return false;
+        }
+        long frame = TerrainCuller.frame();
+        if (frame != decidedFrame) {
+            decidedFrame = frame;
+            decided.clear();
+        }
+        BlockPos p = rc.getPosition();
+        long key = TerrainCuller.pack(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
+        if (decided.containsKey(key)) {
+            return decided.get(key);
+        }
+        boolean s = TerrainCuller.shouldSkip(p.getX(), p.getY(), p.getZ(), p.getX() - 0.5f, p.getY() - 0.5f, p.getZ() - 0.5f,
+                p.getX() + 15.5f, p.getY() + 15.5f, p.getZ() + 15.5f);
+        decided.put(key, s);
+        return s;
+    }
+
+    /** Every loaded section with something in it, for the culling thread. */
+    private static void forEachSection(TerrainCuller.SectionVisitor v) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.renderGlobal == null) {
+            return;
+        }
+        net.minecraft.client.renderer.ViewFrustum vf = ((com.simplify.mixin.misc.RenderGlobalFrustumAccessor) mc.renderGlobal).simplify$viewFrustum();
+        if (vf == null || vf.renderChunks == null) {
+            return;
+        }
+        for (RenderChunk rc : vf.renderChunks) {
+            if (rc == null) {
+                continue;
+            }
+            CompiledChunk cc = rc.getCompiledChunk();
+            if (cc == null || cc == CompiledChunk.DUMMY || cc.isEmpty()) {
+                continue;
+            }
+            BlockPos p = rc.getPosition();
+            v.visit(p.getX(), p.getY(), p.getZ(), p.getX() - 0.5f, p.getY() - 0.5f, p.getZ() - 0.5f,
+                    p.getX() + 15.5f, p.getY() + 15.5f, p.getZ() + 15.5f);
+        }
+    }
+}
