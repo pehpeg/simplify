@@ -992,7 +992,35 @@ public final class AutoTest {
     private int minSkipped;
 
     private int ground(Minecraft mc, double x, double z) {
-        return mc.world.getHeight((int) Math.floor(x), (int) Math.floor(z));
+        // Highest ground under the player's whole footprint, then up until feet, body and eye are all in the open:
+        // a real player can't stand with their head inside a block (the walk used to put the camera in the ground).
+        int y = 0;
+        for (double dx = -0.3; dx <= 0.3; dx += 0.6) {
+            for (double dz = -0.3; dz <= 0.3; dz += 0.6) {
+                y = Math.max(y, mc.world.getHeight((int) Math.floor(x + dx), (int) Math.floor(z + dz)));
+            }
+        }
+        for (int guard = 0; guard < 32; guard++) {
+            boolean clear = true;
+            for (int up = 0; up <= 2 && clear; up++) {
+                for (double dx = -0.3; dx <= 0.3 && clear; dx += 0.6) {
+                    for (double dz = -0.3; dz <= 0.3 && clear; dz += 0.6) {
+                        net.minecraft.util.math.BlockPos p = new net.minecraft.util.math.BlockPos(Math.floor(x + dx), y + up, Math.floor(z + dz));
+                        if (up == 2 && !(1.62 + 0.3 > 2)) {
+                            continue;
+                        }
+                        if (mc.world.getBlockState(p).getMaterial().blocksMovement()) {
+                            clear = false;
+                        }
+                    }
+                }
+            }
+            if (clear) {
+                break;
+            }
+            y++;
+        }
+        return y;
     }
 
     private String surfaceView() {
