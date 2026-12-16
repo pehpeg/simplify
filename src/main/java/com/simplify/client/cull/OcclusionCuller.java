@@ -223,6 +223,7 @@ public final class OcclusionCuller implements Runnable {
     /** Camera inside a solid block this pass (see walk). */
     private volatile boolean camInSolid;
     private boolean lastPassInSolid;
+    private long solidSince;
     private volatile float lastTerrainMs;
     private volatile int lastTerrainTested, lastTerrainQueued, lastTerrainWorkers, sectionsKnown, sectionsHiddenKnown, sectionsBuriedKnown, lastOrigins = 1;
 
@@ -614,7 +615,7 @@ public final class OcclusionCuller implements Runnable {
                 double cx = camX, cy = camY, cz = camZ;
                 if (!isOpaque(w, floor(cx), floor(cy), floor(cz))) {
                     updateFlood(w, secs, cx, cy, cz, velX, velY, velZ);
-                } else if (flood != null) {
+                } else if (flood != null && camInSolid) {
                     flood = null; // inside a block: the fill (made from open air) doesn't apply
                     mapVersion.incrementAndGet();
                 }
@@ -701,7 +702,7 @@ public final class OcclusionCuller implements Runnable {
                 lastStamp = st;
                 if (r == null) {
                     mapNulls++;
-                    if (map != null) {
+                    if (map != null && camInSolid) {
                         map = null; // inside a block: a map made from open air doesn't apply
                         prevMap = null;
                         mapVersion.incrementAndGet();
@@ -1191,9 +1192,18 @@ public final class OcclusionCuller implements Runnable {
         passId++;
         resetCacheIfNewPass();
         SimplifyConfig.Occlusion cfg = SimplifyConfig.OCCLUSION;
-        boolean camInsideOpaque = isOpaque(w, floor(cx), floor(cy), floor(cz));
-        camInSolid = camInsideOpaque;
         long now = System.nanoTime();
+        // Inside a block only counts once the camera has stayed there a moment (spectator, noclip). A camera that
+        // dips into a block for a frame or two (stepping up, jumping under an overhang) keeps everything as it was:
+        // it used to throw away every result, the map and the fill, and draw everything until re-tested.
+        boolean rawInside = isOpaque(w, floor(cx), floor(cy), floor(cz));
+        if (!rawInside) {
+            solidSince = 0;
+        } else if (solidSince == 0) {
+            solidSince = now;
+        }
+        boolean camInsideOpaque = rawInside && now - solidSince > 500_000_000L;
+        camInSolid = camInsideOpaque;
 
         // --- entities and block entities
         Snapshot snap = snapshot;
