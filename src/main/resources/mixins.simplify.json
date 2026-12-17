@@ -24,6 +24,7 @@
 		"server.MixinPlayerChunkMap",
 		"server.MixinWorldTicking",
 		"server.MixinMinecraftServerSave",
+		"server.MixinServerShutdownTrace",
 		"server.ChunkProviderServerInvoker",
 		"server.WorldServerInvoker",
 		"server.EntityItemAccessor",
