@@ -184,6 +184,7 @@ public final class AutoTest {
         if (ENABLED) {
             Simplify.LOG.info("[AutoTest] enabled");
             MinecraftForge.EVENT_BUS.register(new AutoTest());
+            MinecraftForge.EVENT_BUS.register(new MemoryWatch());
         }
     }
 
