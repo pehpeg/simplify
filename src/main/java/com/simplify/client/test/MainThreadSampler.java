@@ -21,6 +21,9 @@ final class MainThreadSampler implements Runnable {
     private final Map<String, int[]> self = new HashMap<>();
     private final Map<String, int[]> mods = new HashMap<>();
     private final int[] total = new int[2];
+    /** For the hottest self methods: who called them (first frame outside GL/LWJGL/JNI and outside vanilla state helpers). */
+    private final Map<String, Map<String, int[]>> callers = new HashMap<>();
+    private final Map<String, int[]> chains = new HashMap<>();
     private boolean wrote;
 
     MainThreadSampler(Thread target) {
@@ -75,7 +78,30 @@ final class MainThreadSampler implements Runnable {
                 mods.computeIfAbsent(mod, k -> new int[2])[b]++;
             }
         }
-        self.computeIfAbsent(shortName(st[0]), k -> new int[2])[b]++;
+        String top = shortName(st[0]);
+        self.computeIfAbsent(top, k -> new int[2])[b]++;
+        // caller: the first frame that is not LWJGL/JNI/GlStateManager-style plumbing, plus a short chain above it
+        int i = 1;
+        while (i < st.length && isPlumbing(st[i])) {
+            i++;
+        }
+        if (i < st.length) {
+            StringBuilder chain = new StringBuilder(shortName(st[i]));
+            for (int j = i + 1, n = 0; j < st.length && n < 3; j++) {
+                if (!isPlumbing(st[j])) {
+                    chain.append(" <- ").append(shortName(st[j]));
+                    n++;
+                }
+            }
+            callers.computeIfAbsent(top, k -> new HashMap<>()).computeIfAbsent(chain.toString(), k -> new int[2])[b]++;
+        }
+    }
+
+    private static boolean isPlumbing(StackTraceElement e) {
+        String c = e.getClassName();
+        return c.startsWith("org.lwjgl") || c.startsWith("sun.") || c.startsWith("java.")
+                || c.endsWith("GlStateManager") || c.endsWith("OpenGlHelper") || c.endsWith(".JNI")
+                || e.getMethodName().startsWith("mixinextras$bridge") || c.contains("$$Lambda");
     }
 
     private static String shortName(StackTraceElement e) {
@@ -122,6 +148,27 @@ final class MainThreadSampler implements Runnable {
         for (int i = 0; i < Math.min(30, top.size()); i++) {
             Map.Entry<String, int[]> en = top.get(i);
             out.add(String.format("  %6.2f%%  %s", pct(en.getValue()[0], 0), en.getKey()));
+        }
+        out.add("");
+        out.add("== Who calls the hottest methods (Simplify ON | OFF, % of all samples) ==");
+        for (int i = 0; i < Math.min(12, top.size()); i++) {
+            String m = top.get(i).getKey();
+            out.add(String.format("  %s  (%.2f%% | %.2f%%)", m, pct(top.get(i).getValue()[0], 0), pct(top.get(i).getValue()[1], 1)));
+            Map<String, int[]> cs = callers.getOrDefault(m, Collections.emptyMap());
+            List<Map.Entry<String, int[]>> cl = new ArrayList<>(cs.entrySet());
+            cl.sort((a, b2) -> Integer.compare(b2.getValue()[0] + b2.getValue()[1], a.getValue()[0] + a.getValue()[1]));
+            for (int j = 0; j < Math.min(6, cl.size()); j++) {
+                int[] v = cl.get(j).getValue();
+                out.add(String.format("      %5.2f%% | %5.2f%%  %s", pct(v[0], 0), pct(v[1], 1), cl.get(j).getKey()));
+            }
+        }
+        out.add("");
+        out.add("== Top methods (inclusive) with Simplify ON ==");
+        List<Map.Entry<String, int[]>> inc = new ArrayList<>(inclusive.entrySet());
+        inc.sort((a, b2) -> Integer.compare(b2.getValue()[0], a.getValue()[0]));
+        for (int i = 0; i < Math.min(60, inc.size()); i++) {
+            int[] v = inc.get(i).getValue();
+            out.add(String.format("  %6.2f%% | %6.2f%%  %s", pct(v[0], 0), pct(v[1], 1), inc.get(i).getKey()));
         }
         Files.write(new File(Minecraft.getMinecraft().gameDir, "simplify-profile.txt").toPath(), out, StandardCharsets.UTF_8);
         Simplify.LOG.info("[Sampler] wrote simplify-profile.txt ({} + {} samples)", total[0], total[1]);
