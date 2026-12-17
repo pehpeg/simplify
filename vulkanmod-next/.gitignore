@@ -1,0 +1,35 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# kate
+*.kate-swp
+
+# other
+eclipse
+run
+
+# scratch space, never tracked
+хлам
+
+# internal working docs, not for the repo
+docs
+
+# Python leaves these behind next to tools/*.py
+__pycache__/
+*.pyc

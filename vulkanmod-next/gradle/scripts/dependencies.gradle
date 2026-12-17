@@ -1,0 +1,136 @@
+apply from: 'gradle/scripts/helpers.gradle'
+
+repositories {
+    // Other repositories described by default:
+    // CleanroomMC: https://maven.cleanroommc.com
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name 'CleanroomMC CurseMaven'
+                url 'https://curse.cleanroommc.com'
+            }
+        }
+        filter {
+            includeGroup 'curse.maven'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name 'Modrinth'
+                url 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+    mavenLocal() // Must be last for caching to work
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+// LWJGL 2 (which MC 1.12.2 runs on) has no Vulkan bindings, so LWJGL 3 is
+// bundled alongside it strictly for the org.lwjgl.vulkan.* / org.lwjgl.system.*
+// packages. Both ship org.lwjgl.PointerBuffer and org.lwjgl.BufferUtils, so
+// LWJGL 3 must come before LWJGL 2 on the classpath for those two classes.
+def lwjgl3Version = '3.3.6'
+
+dependencies {
+    // Include StripLatestForgeRequirements by default for the dev env, saves everyone a hassle
+    runtimeOnly 'com.cleanroommc:strip-latest-forge-requirements:1.0'
+    // Include OSXNarratorBlocker by default for the dev env, for M1+ Macs
+    runtimeOnly 'com.cleanroommc:osxnarratorblocker:1.0'
+
+    shade "org.lwjgl:lwjgl:${lwjgl3Version}"
+    shade "org.lwjgl:lwjgl-vulkan:${lwjgl3Version}"
+    shade "org.lwjgl:lwjgl-opengl:${lwjgl3Version}"
+    shade "org.lwjgl:lwjgl:${lwjgl3Version}:natives-linux"
+    shade "org.lwjgl:lwjgl:${lwjgl3Version}:natives-windows"
+    shade "org.lwjgl:lwjgl-opengl:${lwjgl3Version}:natives-linux"
+    shade "org.lwjgl:lwjgl-opengl:${lwjgl3Version}:natives-windows"
+
+    // Example - Dependency descriptor:
+    // 'com.google.code.gson:gson:2.8.6' << group: com.google.code.gson, name:gson, version:2.8.6
+    // 'group:name:version:classifier' where classifier is optional
+
+    // Example - Deobfuscating dependencies:
+    // rfg.deobf('curse.maven:had-enough-items-557549:4543375')
+    // By wrapping a dependency descriptor in rfg.deobf() method call, the dependency is queued for deobfuscation
+    // When deobfuscating, RFG respects the mapping_channel + mapping_version stated in gradle.properties
+
+    // Example - Shading dependencies:
+    // Using the shadow plugin, by using the "shade" configuration, the dependency will be shaded into your output jar
+    // shade 'mezz:jei:4.31.2' << will shade HadEnoughItems 4.31.2 directly into your jar
+    // For more configuration options: see the bottom of this file and: https://gradleup.com/shadow/configuration/
+
+    // Example - CurseMaven dependencies:
+    // 'curse.maven:had-enough-items-557549:4543375' << had-enough-items = project slug, 557549 = project id, 4543375 = file id
+    // Full documentation: https://cursemaven.com/
+
+    // Example - Modrinth dependencies:
+    // 'maven.modrinth:jei:4.16.1.1000' << jei = project name, 4.16.1.1000 = file version
+    // Full documentation: https://docs.modrinth.com/docs/tutorials/maven/
+
+    // Common dependency types (configuration):
+    // implementation = dependency available at both compile time and runtime
+    // runtimeOnly = runtime dependency
+    // compileOnly = compile time dependency
+    // annotationProcessor = annotation processing dependencies
+    // shade = includes dependency in output
+
+    // Transitive dependencies:
+    // (Dependencies that your dependency depends on)
+    // If you wish to exclude transitive dependencies in the described dependencies
+    // Use a closure as such:
+    // implementation ('com.google.code.gson:gson:2.8.6') {
+    //     transitive = false
+    // }
+}
+
+// Need reobfJar to use uber jars, so dependencies that are shaded in are present
+// Only redirect reobfJar through shadowJar when there's actually something to shade
+if (!configurations.shade.dependencies.empty) {
+    tasks.named('reobfJar').configure {
+        inputJar.set(tasks.named('shadowJar').flatMap({ it.archiveFile }))
+    }
+}
+
+// By default, it will use a "uberdev" suffix, and only pack shade configuration dependencies
+// Uberdev: dev jar w/ dependencies, NOT a reobfuscated artifact!
+// The end result (reobfJar) will have a non-suffixed name, as unlike normal shading envs, reobfJar is the end task
+tasks.shadowJar {
+    // Shadow wires shadowJar into the assemble task, so it runs even when nothing is shaded
+    enabled = !project.configurations.shade.dependencies.empty
+    archiveClassifier = 'uberdev'
+    configurations = [ project.configurations.shade ]
+
+    // Move the bundled LWJGL natives off the paths LWJGL itself searches.
+    //
+    // LWJGL looks its shared libraries up on the classpath at exactly
+    // "<os>/<arch>/org/lwjgl/...", with a checksum beside them under META-INF.
+    // Shading them in at those paths puts a second, older LWJGL's natives in
+    // front of any host that has its own — and Cleanroom does: it runs on
+    // LWJGL 3.4.1, found this mod's 3.3.6 checksums first, and printed
+    // "Incompatible Java and native library versions detected" twice a session
+    // in a game this mod was not even rendering. Someone else's error message,
+    // caused by us, in a file people are asked to send when something breaks.
+    //
+    // Nothing needs them there. They are extracted by hand into a temporary
+    // directory at startup (see Lwjgl3Natives), so a private prefix serves
+    // exactly as well and is invisible to anybody else's loader.
+    eachFile { file ->
+        if (file.path ==~ /^(linux|windows|macos|freebsd)\/.+\.(so|dll|dylib)$/) {
+            file.path = NATIVES_PREFIX + file.path
+        } else if (file.path ==~ /^META-INF\/(linux|windows|macos|freebsd)\/.+\.sha1$/) {
+            file.path = 'META-INF/' + NATIVES_PREFIX + file.path.substring('META-INF/'.length())
+        }
+    }
+}
+
+/** Kept in step with Lwjgl3Natives.PRIVATE_PREFIX on the Java side. */
+ext.NATIVES_PREFIX = 'vulkanmodnext-lwjgl/'

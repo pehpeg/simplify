@@ -1,0 +1,777 @@
+/**
+ * It is advised that you do not edit anything in the build.gradle; unless you are sure of what you are doing
+ */
+import com.gtnewhorizons.retrofuturagradle.mcp.InjectTagsTask
+import org.jetbrains.changelog.Changelog
+import org.jetbrains.gradle.ext.Gradle
+
+plugins {
+    id 'java'
+    id 'java-library'
+    id 'maven-publish'
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
+    id 'com.matthewprenger.cursegradle' version '1.4.0' apply false
+    id 'com.modrinth.minotaur' version '2.+' apply false
+    id 'org.jetbrains.changelog' version '2.5.0'
+    id 'com.gradleup.shadow' version '9.4.+'
+}
+
+apply from: 'gradle/scripts/helpers.gradle'
+
+// Early Assertions
+assertProperty 'mod_version'
+assertProperty 'root_package'
+assertProperty 'mod_id'
+assertProperty 'mod_name'
+
+assertSubProperties 'use_tags', 'tag_class_name'
+assertSubProperties 'use_access_transformer', 'access_transformer_locations'
+assertSubProperties 'use_mixins', 'mixin_booter_version', 'mixin_refmap'
+assertSubProperties 'is_coremod', 'coremod_includes_mod', 'coremod_plugin_class_name'
+assertSubProperties 'use_asset_mover', 'asset_mover_version'
+
+setDefaultProperty 'use_modern_java_syntax', false, false
+setDefaultProperty 'use_jetbrains_annotations', false, false
+setDefaultProperty 'generate_sources_jar', true, false
+setDefaultProperty 'generate_javadocs_jar', true, false
+setDefaultProperty 'mapping_channel', true, 'stable'
+setDefaultProperty 'mapping_version', true, '39'
+setDefaultProperty 'use_dependency_at_files', true, true
+setDefaultProperty 'minecraft_username', true, 'Developer'
+setDefaultProperty 'extra_jvm_args', false, ''
+setDefaultProperty 'extra_tweak_classes', false, ''
+setDefaultProperty 'change_minecraft_sources', false, false
+
+version = propertyString('mod_version')
+group = propertyString('root_package')
+
+base {
+    // modid-gameversion-modversion, which is what the rest of the ecosystem
+    // uses and what makes a downloads folder readable.
+    archivesName.set(propertyString('mod_id') + '-' + propertyString('minecraft_target'))
+}
+
+// Removes jars of earlier versions from build/libs before writing this one.
+//
+// Gradle never cleans that folder, so every version ever built stays in it —
+// seventy-two files, by the time anybody noticed. The one you want is in there
+// and so is every one you do not, which is the same as not having it.
+tasks.register('clearStaleJars') {
+    description 'Moves jars in build/libs that are not this version into libs/previous.'
+    doLast {
+        // Moved, never deleted, and that distinction was bought the hard way:
+        // the first version of this task deleted them, and the first thing it
+        // ate was the released 0.10.0-alpha.3 jar. build/libs is a build
+        // directory, but it is also where a release is picked up from, and a
+        // task that quietly destroys the previous release to keep a folder tidy
+        // is a bad trade at any price.
+        //
+        // What it is actually for stays solved: after this runs, build/libs
+        // holds this version and nothing else, so nobody uploads a stale jar
+        // believing it is the current one.
+        def keep = propertyString('mod_version')
+        def libs = layout.buildDirectory.dir('libs').get().asFile
+        if (!libs.isDirectory()) {
+            return
+        }
+        def previous = new File(libs, 'previous')
+        libs.listFiles()?.each { file ->
+            if (file.isFile() && file.name.endsWith('.jar') && !file.name.contains(keep)) {
+                previous.mkdirs()
+                def target = new File(previous, file.name)
+                target.delete()
+                if (!file.renameTo(target)) {
+                    logger.warn("Could not move the stale jar ${file.name} aside; leaving it.")
+                }
+            }
+        }
+    }
+}
+tasks.named('jar').configure { dependsOn 'clearStaleJars' }
+
+tasks.decompressDecompiledSources.enabled !propertyBool('change_minecraft_sources') || !layout.buildDirectory.dir('rfg/minecraft-src').get().asFile.exists()
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(propertyBool('use_modern_java_syntax') ? 16 : 8))
+        // Vendor pin removed: use the system OpenJDK 8 (foojay download times out here)
+    }
+    if (propertyBool('generate_sources_jar')) {
+        withSourcesJar()
+    }
+    if (propertyBool('generate_javadocs_jar')) {
+        withJavadocJar()
+    }
+}
+
+minecraft {
+    mcVersion.set('1.12.2')
+
+    mcpMappingChannel.set(propertyString('mapping_channel'))
+    mcpMappingVersion.set(propertyString('mapping_version'))
+
+    useDependencyAccessTransformers.set(propertyBool('use_dependency_at_files'))
+
+    username.set(propertyString('minecraft_username'))
+    
+    // Add any additional tweaker classes here
+    extraTweakClasses.addAll(propertyStringList('extra_tweak_classes'))
+
+    // Add various JVM arguments here for runtime
+    def args = ['-ea:' + group]
+    if (propertyBool('use_mixins')) {
+        args << '-Dmixin.hotSwap=true'
+        args << '-Dmixin.checks.interfaces=true'
+        args << '-Dmixin.debug.export=true'
+    }
+    extraRunJvmArguments.addAll(args)
+    extraRunJvmArguments.addAll(propertyStringList('extra_jvm_args'))
+
+    if (propertyBool('use_tags')) {
+        if (file('tags.properties').exists()) {
+            Properties props = new Properties().tap { it.load(file('tags.properties').newInputStream()); it }
+            if (!props.isEmpty()) {
+                injectedTags.set(props.collectEntries { k, v ->
+                        def interpolated = interpolate(v)
+                        if (interpolated == null || interpolated.isEmpty()) throw new GradleException("Empty tag value found for key: $k")
+                        [(k): interpolated]
+                    })
+            }
+        }
+    }
+}
+
+repositories {
+    maven {
+        name 'CleanroomMC Maven'
+        url 'https://maven.cleanroommc.com'
+    }
+}
+
+dependencies {
+    if (propertyBool('use_modern_java_syntax')) {
+        annotationProcessor 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
+        // Workaround for https://github.com/bsideup/jabel/issues/174
+        annotationProcessor 'net.java.dev.jna:jna-platform:5.13.0'
+        compileOnly ('com.github.bsideup.jabel:jabel-javac-plugin:1.0.0') {
+            transitive = false
+        }
+        // Allow jdk.unsupported classes like sun.misc.Unsafe, workaround for JDK-8206937 and fixes crashes in tests
+        patchedMinecraft 'me.eigenraven.java8unsupported:java-8-unsupported-shim:1.0.0'
+        // Include for tests
+        testAnnotationProcessor 'com.github.bsideup.jabel:jabel-javac-plugin:1.0.0'
+        testCompileOnly('com.github.bsideup.jabel:jabel-javac-plugin:1.0.0') {
+            transitive = false // We only care about the 1 annotation class
+        }
+    }
+    if (propertyBool('use_jetbrains_annotations')) {
+        compileOnly 'org.jetbrains:annotations:26.1.0'
+    }
+    if (propertyBool('use_asset_mover')) {
+        implementation "com.cleanroommc:assetmover:${propertyString('asset_mover_version')}"
+    }
+    if (propertyBool('use_mixins')) {
+        String mixin = modUtils.enableMixins("zone.rong:mixinbooter:${propertyString('mixin_booter_version')}", propertyString('mixin_refmap'))
+        api (mixin) {
+            transitive = false
+        }
+        annotationProcessor 'org.ow2.asm:asm-debug-all:5.2'
+        annotationProcessor 'com.google.guava:guava:32.1.2-jre'
+        annotationProcessor 'com.google.code.gson:gson:2.8.9'
+        annotationProcessor (mixin) {
+            transitive = false
+        }
+    }
+    if (propertyBool('enable_junit_testing')) {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.7.1'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}
+
+apply from: 'gradle/scripts/dependencies.gradle'
+
+// Adds Access Transformer files to tasks
+if (propertyBool('use_access_transformer')) {
+    for (def location : propertyStringList('access_transformer_locations')) {
+        def fileLocation = file("${projectDir}/src/main/resources/${location}")
+        if (fileLocation.exists()) {
+            tasks.deobfuscateMergedJarToSrg.accessTransformerFiles.from(fileLocation)
+            tasks.srgifyBinpatchedJar.accessTransformerFiles.from(fileLocation)
+        } else {
+            throw new GradleException("Access Transformer file [$fileLocation] does not exist!")
+        }
+    }
+}
+
+// Compile the GLSL shaders to SPIR-V as part of the build.
+//
+// They used to be compiled by hand and the .spv committed beside the source,
+// which means editing a shader and not remembering the extra step produces a
+// build that runs the old one and says nothing. The compiled files stay in the
+// tree so that a machine without the Vulkan SDK can still build this, and are
+// only rewritten when the source is newer.
+tasks.register('compileShaders') {
+    def shaderDir = file('src/main/resources/vulkanmodnext/shaders')
+    inputs.dir shaderDir
+    // Deliberately no declared outputs. They would land inside
+    // src/main/resources, and Gradle then treats every task that reads the
+    // resource tree — sourcesJar among them — as implicitly depending on this
+    // one and fails the build for not saying so. Whether a file needs
+    // recompiling is decided below by timestamp instead.
+    doLast {
+        def compiler = ['glslc', 'glslangValidator'].find { name ->
+            try {
+                def probe = new ProcessBuilder(name, '--version').redirectErrorStream(true).start()
+                probe.inputStream.text
+                probe.waitFor() == 0
+            } catch (IOException ignored) {
+                false
+            }
+        }
+        def sources = shaderDir.listFiles().findAll { it.name =~ /\.(vert|frag|comp)$/ }
+        if (compiler == null) {
+            def stale = sources.findAll {
+                def spv = new File(it.parentFile, "${it.name}.spv")
+                !spv.exists() || spv.lastModified() < it.lastModified()
+            }
+            if (stale.isEmpty()) {
+                logger.lifecycle 'No shader compiler found; the committed SPIR-V is up to date.'
+                return
+            }
+            throw new GradleException(
+                    'No shader compiler on PATH (install glslc or glslangValidator from the ' +
+                            'Vulkan SDK) and these shaders changed since their SPIR-V was built: ' +
+                            stale.collect { it.name }.join(', '))
+        }
+        // A second build of the same source, with ray query switched on.
+        //
+        // It has to be a second module and cannot be a switch inside one: a
+        // SPIR-V module that names an acceleration structure asks for a
+        // capability the driver either has or refuses the pipeline for, so a
+        // card without ray query must never be handed this variant at all. The
+        // source is one file either way — the define is inserted after the
+        // version line into a copy, so there is no second shader to keep in
+        // step with the first.
+        def rayQueryVariants = ['terrain.frag']
+        // The same trick for a second axis: a build of the vertex shader that
+        // reads the packed sixteen-byte vertex instead of vanilla's
+        // twenty-eight. One source, two modules, because the two disagree about
+        // what the vertex inputs *are* and a pipeline must be handed the build
+        // that matches the buffer it will read.
+        def compactVariants = ['terrain.vert']
+        def creatureVariants = ['sprite.frag']
+        def build = { File source, File spv, String define, boolean rayQuery ->
+            def input = source
+            if (define != null) {
+                // Edits to a copy rather than a second file: the define that
+                // switches the code on, and for ray query the language version
+                // too. Ray query is specified against GLSL 4.60 and the
+                // compiler will not take it below that; every other variant
+                // keeps the version its source declares, so nothing about the
+                // shader every card runs changes here.
+                def text = source.text
+                def marker = text.indexOf('\n', text.indexOf('#version'))
+                def head = rayQuery ? '#version 460\n' : text.substring(0, marker + 1)
+                input = new File(temporaryDir, (rayQuery ? 'rt_' : 'cv_') + source.name)
+                input.parentFile.mkdirs()
+                input.text = head + '#define ' + define + ' 1\n' + text.substring(marker + 1)
+            }
+            // Ray query needs SPIR-V 1.4, and that needs a 1.2 target. The
+            // ordinary variants stay on 1.1 so nothing about them changes for
+            // a driver that has only that.
+            def env = rayQuery ? 'vulkan1.2' : 'vulkan1.1'
+            // Assembled by hand into a list of strings: a Groovy list built
+            // by concatenation carries GString elements, and ProcessBuilder
+            // takes only String.
+            def cmd = new ArrayList<String>()
+            cmd.add(compiler)
+            if (compiler == 'glslc') {
+                cmd.add('-O')
+                cmd.add('--target-env=' + env)
+                if (rayQuery) {
+                    cmd.add('--target-spv=spv1.4')
+                }
+            } else {
+                cmd.add('-V')
+                cmd.add('--target-env')
+                cmd.add(env)
+                if (rayQuery) {
+                    // glslangValidator has no --target-spv; the SPIR-V
+                    // version is a second --target-env.
+                    cmd.add('--target-env')
+                    cmd.add('spirv1.4')
+                }
+            }
+            cmd.add(input.absolutePath)
+            cmd.add('-o')
+            cmd.add(spv.absolutePath)
+            def process = new ProcessBuilder(cmd).redirectErrorStream(true).start()
+            def output = process.inputStream.text
+            if (process.waitFor() != 0) {
+                throw new GradleException("Compiling ${spv.name} failed:\n${output}")
+            }
+            logger.lifecycle "Compiled shader ${spv.name}"
+        }
+        def variant = { File source, String suffix, String define, boolean rayQuery ->
+            def name = suffix == null ? source.name
+                    : source.name.replaceFirst(/\.(vert|frag|comp)$/, suffix + '.$1')
+            def spv = new File(source.parentFile, "${name}.spv")
+            if (!spv.exists() || spv.lastModified() < source.lastModified()) {
+                build(source, spv, define, rayQuery)
+            }
+        }
+        sources.each { source ->
+            variant(source, null, null, false)
+            if (rayQueryVariants.contains(source.name)) {
+                variant(source, '_rt', 'RAY_QUERY', true)
+            }
+            if (compactVariants.contains(source.name)) {
+                variant(source, '_compact', 'COMPACT_VERTEX', false)
+            }
+            if (creatureVariants.contains(source.name)) {
+                variant(source, '_creature', 'CREATURE_PASS', false)
+            }
+        }
+    }
+}
+
+tasks.matching { it.name in ['processResources', 'sourcesJar'] }.configureEach {
+    dependsOn 'compileShaders'
+}
+
+processResources {
+
+    inputs.property 'mod_id', propertyString('mod_id')
+    inputs.property 'mod_name', propertyString('mod_name')
+    inputs.property 'mod_version', propertyString('mod_version')
+    inputs.property 'mod_description', propertyString('mod_description')
+    inputs.property 'mod_authors', "${propertyStringList('mod_authors', ',').join(', ')}"
+    inputs.property 'mod_credits', propertyString('mod_credits')
+    inputs.property 'mod_url', propertyString('mod_url')
+    inputs.property 'mod_update_json', propertyString('mod_update_json')
+    inputs.property 'mod_logo_path', propertyString('mod_logo_path')
+    inputs.property 'mod_issues', propertyString('mod_issues')
+    inputs.property 'mod_license', propertyString('mod_license')
+    inputs.property 'mixin_refmap', propertyString('mixin_refmap')
+    inputs.property 'mixin_package', propertyString('mixin_package')
+    inputs.property 'mixin_configs', propertyStringList('mixin_configs').join(' ')
+
+    def filterList = ['mcmod.info', 'pack.mcmeta']
+    filterList.addAll(propertyStringList('mixin_configs').collect(config -> "mixins.${config}.json" as String))
+
+    filesMatching(filterList) { fcd ->
+        fcd.expand(
+                'mod_id': propertyString('mod_id'),
+                'mod_name': propertyString('mod_name'),
+                'mod_version': propertyString('mod_version'),
+                'mod_description': propertyString('mod_description'),
+                'mod_authors': "${propertyStringList('mod_authors', ',').join(', ')}",
+                'mod_credits': propertyString('mod_credits'),
+                'mod_url': propertyString('mod_url'),
+                'mod_update_json': propertyString('mod_update_json'),
+                'mod_logo_path': propertyString('mod_logo_path'),
+                'mod_issues': propertyString('mod_issues'),
+                'mod_license': propertyString('mod_license'),
+                'mixin_refmap': propertyString('mixin_refmap'),
+                'mixin_package': propertyString('mixin_package')
+        )
+    }
+    
+    if (propertyBool('use_access_transformer')) {
+        rename '(.+_at.cfg)', 'META-INF/$1'
+    }
+
+}
+
+jar {
+    manifest {
+        def attribute_map = [:]
+        if (propertyBool('is_coremod')) {
+            attribute_map['FMLCorePlugin'] = propertyString('coremod_plugin_class_name')
+            if (propertyBool('coremod_includes_mod')) {
+                attribute_map['FMLCorePluginContainsFMLMod'] = true
+                def currentTasks = gradle.startParameter.taskNames
+                if (currentTasks[0] == 'build' || currentTasks[0] == 'prepareObfModsFolder' || currentTasks[0] == 'runObfClient') {
+                    attribute_map['ForceLoadAsMod'] = true
+                }
+            }
+        }
+        if (propertyBool('use_access_transformer')) {
+            attribute_map['FMLAT'] = propertyString('access_transformer_locations')
+        }
+        attributes(attribute_map)
+    }
+}
+
+idea {
+    module {
+        inheritOutputDirs = true
+    }
+    project {
+        settings {
+            runConfigurations {
+                "0. Setup Decomp Workspace"(Gradle) {
+                    taskNames = ["setupDecompWorkspace"]
+                }
+                "1. Run Client"(Gradle) {
+                    taskNames = ["runClient"]
+                }
+                "2. Run Server"(Gradle) {
+                    taskNames = ["runServer"]
+                }
+                "3. Run Obfuscated Client"(Gradle) {
+                    taskNames = ["runObfClient"]
+                }
+                "4. Run Obfuscated Server"(Gradle) {
+                    taskNames = ["runObfServer"]
+                }
+            }
+            compiler.javac {
+                afterEvaluate {
+                    javacAdditionalOptions = "-encoding utf8"
+                    moduleJavacAdditionalOptions = [
+                            (project.name + ".main"): tasks.compileJava.options.compilerArgs.collect { '"' + it + '"' }.join(' ')
+                    ]
+                }
+            }
+        }
+    }
+}
+
+compileTestJava {
+    sourceCompatibility = targetCompatibility = 8
+}
+
+test {
+    useJUnitPlatform()
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(8)
+    })
+    if (propertyBool('show_testing_output')) {
+        testLogging {
+            showStandardStreams = true
+        }
+    }
+}
+
+String parserChangelog() {
+    if (!file('CHANGELOG.md').exists()) {
+        throw new GradleException('publish_with_changelog is true, but CHANGELOG.md does not exist in the workspace!')
+    }
+    String parsedChangelog = changelog.renderItem(
+            changelog.get(propertyString('mod_version')).withHeader(false).withEmptySections(false),
+            Changelog.OutputType.MARKDOWN)
+    if (parsedChangelog.isEmpty()) {
+        throw new GradleException('publish_with_changelog is true, but the changelog for the latest version is empty!')
+    }
+    return parsedChangelog
+}
+
+tasks.register('generateMixinJson') {
+    group 'cleanroom helpers'
+    def missingConfig = propertyStringList('mixin_configs').findAll(config -> !file("src/main/resources/mixins.${config}.json").exists())
+    onlyIf {
+        if (propertyBool('use_mixins') && propertyBool('generate_mixins_json')) {
+            return !missingConfig.empty
+        }
+        return false
+    }
+    doLast {
+        for (String mixinConfig : missingConfig) {
+            def file = file("src/main/resources/mixins.${mixinConfig}.json")
+            file << """{\n\t"package": "",\n\t"required": true,\n\t"refmap": "${propertyString('mixin_refmap')}",\n\t"target": "@env(DEFAULT)",\n\t"minVersion": "0.8.5",\n\t"compatibilityLevel": "JAVA_8",\n\t"mixins": [],\n\t"server": [],\n\t"client": []\n}"""
+        }
+    }
+}
+
+/**
+ * Every mixin listed in a config has to be filed under a patch group.
+ *
+ * A group is what the settings screen can switch off, and VulkanPatchGroups
+ * files anything it does not recognise under "core", which is never switched
+ * off. That is the safe way to be wrong, but it is silently wrong: a new mixin
+ * added and not filed would simply never be switchable, and nobody would find
+ * out until somebody needed to turn its feature off and could not. So the two
+ * lists are compared here rather than trusted to stay in step.
+ */
+tasks.register('verifyPatchGroups') {
+    group 'verification'
+    description 'Checks that every mixin in a config is filed under a patch group.'
+    def configs = fileTree('src/main/resources').matching { include 'mixins.vulkanmodnext*.json' }
+    def table = file('src/main/java/net/vulkanmodnext/core/VulkanPatchGroups.java')
+    inputs.files configs
+    inputs.file table
+    doLast {
+        def filed = (table.text =~ /"([A-Za-z0-9_]+(?:Mixin|Accessor))"/).collect { it[1] } as Set
+        def listed = [] as Set
+        configs.each { config ->
+            listed.addAll((config.text =~ /"([A-Za-z0-9_$.]+(?:Mixin|Accessor))"/).collect { it[1] })
+        }
+        def unfiled = (listed - filed).toSorted()
+        def stale = (filed - listed).toSorted()
+        if (!unfiled.isEmpty()) {
+            throw new GradleException("Not filed under a patch group in VulkanPatchGroups: ${unfiled.join(', ')}")
+        }
+        if (!stale.isEmpty()) {
+            throw new GradleException("Filed under a patch group but in no mixin config: ${stale.join(', ')}")
+        }
+    }
+}
+
+tasks.named('check').configure { dependsOn 'verifyPatchGroups' }
+
+// Writes docs/FILE-MAP.md out of the sources. Generated rather than kept by
+// hand on purpose: a list of what each file does, maintained beside the files,
+// is wrong within a week and nothing says so.
+tasks.register('fileMap', Exec) {
+    group 'documentation'
+    description 'Regenerates docs/FILE-MAP.md from the class comments in src/main/java.'
+    inputs.dir 'src/main/java'
+    commandLine 'python3', file('tools/file-map.py').absolutePath
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    if (propertyBool('use_modern_java_syntax')) {
+        if (it.name in ['compileMcLauncherJava', 'compilePatchedMcJava']) {
+            return
+        }
+        sourceCompatibility = 17
+        options.release.set(8)
+        javaCompiler.set(javaToolchains.compilerFor {
+            languageVersion.set(JavaLanguageVersion.of(16))
+            vendor.set(JvmVendorSpec.AZUL)
+        })
+    }
+}
+
+tasks.register('cleanroomAfterSync') {
+    group 'cleanroom helpers'
+    dependsOn 'injectTags', 'generateMixinJson'
+}
+
+if (propertyBool('use_modern_java_syntax')) {
+    tasks.withType(Javadoc).configureEach {
+        sourceCompatibility = 17
+    }
+}
+
+tasks.named('injectTags', InjectTagsTask).configure {
+    onlyIf {
+        return propertyBool('use_tags') && !it.getTags().get().isEmpty()
+    }
+    it.outputClassName.set(propertyString('tag_class_name'))
+}
+
+tasks.named('prepareObfModsFolder').configure {
+    finalizedBy 'prioritizeCoremods'
+}
+
+tasks.register('prioritizeCoremods') {
+    dependsOn 'prepareObfModsFolder'
+    doLast {
+        fileTree('run/obfuscated').forEach {
+            if (it.isFile() && it.name =~ '(mixinbooter|configanytime)(-)([0-9])+\\.+([0-9])+(.jar)') {
+                it.renameTo(new File(it.parentFile, "!${it.name}"))
+            }
+        }
+    }
+}
+
+idea.project.settings {
+    taskTriggers {
+        afterSync 'cleanroomAfterSync'
+    }
+}
+
+// On hybrid-graphics Linux the default OpenGL device can be the integrated
+// GPU; route the dev client to the discrete NVIDIA card via PRIME offload
+tasks.matching { it.name in ['runClient', 'runObfClient'] }.configureEach {
+    environment '__NV_PRIME_RENDER_OFFLOAD', '1'
+    environment '__GLX_VENDOR_LIBRARY_NAME', 'nvidia'
+    // -PverifyWalk makes the replacement visibility search check every position
+    // it derives against the chunk that slot actually holds. It costs the very
+    // lookup the search exists to avoid, so it is for confirming correctness,
+    // never for timing.
+    if (project.hasProperty('verifyWalk')) {
+        jvmArgs '-Dvulkanmodnext.verifyWalk=true'
+    }
+    // -PverifyEntitySections makes the shortened entity and block-entity lists
+    // be checked against the full scan they replace, and reports what the short
+    // one is missing. It costs that full scan, so it answers correctness only.
+    if (project.hasProperty('verifyEntitySections')) {
+        jvmArgs '-Dvulkanmodnext.verifyEntitySections=true'
+    }
+    // -PshortEntitySections=true|false pins the shortened entity lists over
+    // whatever the config says, which is how the two arms of the comparison are
+    // told apart without editing a file between runs.
+    if (project.hasProperty('shortEntitySections')) {
+        jvmArgs '-Dvulkanmodnext.shortEntitySections=' + project.property('shortEntitySections')
+    }
+    if (project.hasProperty('shortLayerSections')) {
+        jvmArgs '-Dvulkanmodnext.shortLayerSections=' + project.property('shortLayerSections')
+    }
+    // -PverifyLayerSections checks the shortened layer filter list against the
+    // full scan it replaces. Same shape as the one above, reported apart from
+    // it, because losing a chunk and losing a creature are different faults.
+    if (project.hasProperty('verifyLayerSections')) {
+        jvmArgs '-Dvulkanmodnext.verifyLayerSections=true'
+    }
+    if (project.hasProperty('skipGlErrorCheck')) {
+        jvmArgs '-Dvulkanmodnext.skipGlErrorCheck=true'
+    }
+    // -PcompactVertices packs a chunk vertex into sixteen bytes instead of
+    // vanilla's twenty-eight. The terrain pass was measured at 0.048 ms per
+    // million vertices and flat in pixels, so this is the one thing left that
+    // it is actually waiting for. Off unless asked, and it changes the vertex
+    // shader that is loaded as well as the buffer that is written.
+    if (project.hasProperty('compactVertices')) {
+        jvmArgs '-Dvulkanmodnext.compactVertices=true'
+    }
+    // -PsharedDepth hands the renderer's depth image to the game as its own
+    // depth attachment, so the two full-screen depth copies a frame — out for
+    // the creatures, back for the water — stop existing. Measured together with
+    // the colour composite at 0.13 ms of a 1.88 ms frame. Off unless asked:
+    // two APIs then write one image inside one frame, and the ordering that
+    // used to be implicit in the copy is stated instead.
+    if (project.hasProperty('sharedDepth')) {
+        jvmArgs '-Dvulkanmodnext.sharedDepth=true'
+    }
+    // -PdumpLang writes logs/vulkanmodnext-en_us.lang from the settings screen
+    // as it is actually built, which is where the English language file comes
+    // from. Open the screen once, then copy the file into resources.
+    if (project.hasProperty('dumpLang')) {
+        jvmArgs '-Dvulkanmodnext.dumpLang=true'
+    }
+    // -Pflight=<route> flies the client by itself: it makes a world from a
+    // fixed seed, waits for the chunks around the spawn, flies the named route
+    // taking screenshots, marks the diagnostics file at each one and quits.
+    // Everything else about the run is a property of its own, and all of them
+    // are passed straight through so that a route can be pinned without
+    // touching this file: -PflightTag, -PflightSeed, -PflightDistance,
+    // -PflightSeconds, -PflightSettle, -PflightShots, -PflightPatience,
+    // -PflightPos, -PflightProfiler, -PflightPreset, -PflightHour and
+    // -PflightWeather.
+    // -PcountFacings tallies which way each chunk quad faces while it is
+    // copied. It prices grouping a chunk's geometry by facing so the groups
+    // pointing away from the camera are never drawn: the card already throws
+    // those triangles away, but only after fetching every vertex, and the
+    // terrain pass is bound by that fetch.
+    // -PgroupFacings=true sorts each chunk's quads into down-facing, the rest,
+    // and up-facing, so a camera above or below a section never fetches the
+    // half of it that points the other way. Read once at start, like the packed
+    // layout: one geometry buffer cannot hold two orders at once.
+    if (project.hasProperty('groupFacings')) {
+        jvmArgs '-Dvulkanmodnext.groupFacings=' + project.property('groupFacings')
+    }
+    ['renderScale', 'smartLeaves', 'particleFrustumCull', 'maxParticles', 'signTextDistance'].each { name ->
+        if (project.hasProperty(name)) {
+            jvmArgs '-Dvulkanmodnext.' + name + '=' + project.property(name)
+        }
+    }
+    // -PfailGrowth pretends the card is out of memory the next time the chunk
+    // geometry buffer tries to grow. A failure path that has never run is a
+    // guess; this is how it gets run on a machine with memory to spare.
+    if (project.hasProperty('failGrowth')) {
+        jvmArgs '-Dvulkanmodnext.failGrowth=true'
+    }
+    if (project.hasProperty('countFacings')) {
+        jvmArgs '-Dvulkanmodnext.countFacings=true'
+    }
+    if (project.hasProperty('flight')) {
+        jvmArgs '-Dvulkanmodnext.flight=' + project.property('flight')
+        ['flightTag', 'flightSeed', 'flightDistance', 'flightSeconds',
+         'flightSettle', 'flightShots', 'flightPatience', 'flightPos',
+         'flightProfiler', 'flightPreset', 'flightHour', 'flightWeather',
+         'flightPairs', 'flightClouds', 'flightPitch', 'flightWindow',
+         'flightYaw', 'flightThreads'].each { name ->
+            if (project.hasProperty(name)) {
+                jvmArgs '-Dvulkanmodnext.' + name + '=' + project.property(name)
+            }
+        }
+    }
+    // -PfrozenSeconds=N holds the animation clock every effect here reads, so
+    // that two frames taken at different moments differ only in what they were
+    // taken to compare. Without it a blade of grass has moved between them and
+    // every pixel of foliage and water is a difference.
+    if (project.hasProperty('frozenSeconds')) {
+        jvmArgs '-Dvulkanmodnext.frozenSeconds=' + project.property('frozenSeconds')
+    }
+    // -PcheckOrder counts how far the visibility list departs from a
+    // front-to-back order. It answers whether sorting that list is worth any
+    // code at all, and costs a comparison per chunk while it runs.
+    if (project.hasProperty('checkOrder')) {
+        jvmArgs '-Dvulkanmodnext.checkOrder=true'
+    }
+    // -PforceFallback makes the Vulkan side refuse to start, which is what a
+    // player on an unsupported driver gets. It is the only way to see that
+    // state on a machine where the renderer works.
+    if (project.hasProperty('forceFallback')) {
+        jvmArgs '-Dvulkanmodnext.forceFallback=true'
+    }
+    // -PstackSizeKb=N sets the scratch space LWJGL gets per thread. A small
+    // value reproduces the startup failure of a machine whose drivers list more
+    // extensions than the budget allows; a large one is what a player on such a
+    // machine is asked to try.
+    if (project.hasProperty('stackSizeKb')) {
+        jvmArgs "-Dvulkanmodnext.stackSizeKb=${project.property('stackSizeKb')}"
+    }
+    // -PnoDepthBlit forces the depth path a driver without sampleable D24 gets:
+    // D32F targets, depth handed back to GL by the gl_FragDepth composite, and
+    // the translucent pass declining every frame. That is what every AMD card
+    // runs, so it is not an edge case — it is the other half of the users.
+    if (project.hasProperty('noDepthBlit')) {
+        jvmArgs '-Dvulkanmodnext.depthBlit=false'
+    }
+    // -PnoInteropSemaphores hands the shared images between the two APIs by
+    // making both sides go idle instead of by semaphore. Slow on purpose: it is
+    // for drivers that accept an imported semaphore and never signal it, where
+    // the alternative is a card the operating system has to reset.
+    if (project.hasProperty('noInteropSemaphores')) {
+        jvmArgs '-Dvulkanmodnext.interopSemaphores=false'
+    }
+    // -PqueueTransfer=true|false forces the ownership handover of the shared
+    // images on or off. It defaults to on for Windows only, so this is how the
+    // barriers get exercised on a driver that can report what it thinks of them.
+    if (project.hasProperty('queueTransfer')) {
+        jvmArgs "-Dvulkanmodnext.externalQueueTransfer=${project.property('queueTransfer')}"
+    }
+    // -PnoReadProbe skips the three reads of the shared memory done at startup
+    // before anything depends on them. They are there to name the step that
+    // kills a driver that cannot really use the import, so turning them off is
+    // for when the probe itself is the thing under suspicion.
+    if (project.hasProperty('noReadProbe')) {
+        jvmArgs '-Dvulkanmodnext.probeImportedRead=false'
+    }
+    // -PcloseHandlesEarly restores closing each exported Win32 handle the moment
+    // the import returns, instead of holding it until the device goes. The pair
+    // is how the difference gets measured on a driver that might be storing the
+    // handle rather than duplicating what it keeps.
+    if (project.hasProperty('closeHandlesEarly')) {
+        jvmArgs '-Dvulkanmodnext.closeHandlesEarly=true'
+    }
+    // -Pvalidation turns on the Vulkan validation layer and routes what it
+    // finds into the mod's own log. It is how a lost device gets a cause: the
+    // call that reports one is never the call that caused it, and the layer is
+    // the only thing that sees the illegal command as it is recorded.
+    if (project.hasProperty('validation')) {
+        jvmArgs '-Dvulkanmodnext.validation=true'
+    }
+    // -PultraLog forces the diagnostics file on whatever the config says. Every
+    // measurement run wants it, it is off by default, and a run that produces no
+    // file looks the same as a run that failed.
+    // -PrayTracing turns on the acceleration structures over the terrain. The
+    // setting exists in the screen too; this is here so a measurement run needs
+    // no clicking, and because a property given on the command line is pinned
+    // and the settings file cannot move it.
+    if (project.hasProperty('rayTracing')) {
+        jvmArgs '-Dvulkanmodnext.rayTracing=true'
+    }
+    if (project.hasProperty('ultraLog')) {
+        jvmArgs '-Dvulkanmodnext.ultraLog=true'
+    }
+}
+
+apply from: 'gradle/scripts/publishing.gradle'
+apply from: 'gradle/scripts/extra.gradle'
