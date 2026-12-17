@@ -19,7 +19,12 @@ public final class VanillaTerrain {
     private VanillaTerrain() {
     }
 
-    private static final Long2BooleanOpenHashMap decided = new Long2BooleanOpenHashMap();
+    private static Long2BooleanOpenHashMap decided = new Long2BooleanOpenHashMap();
+    /** Last frame's decisions: a section whose answer flips means VulkanMod-Next's kept list is out of date. */
+    private static Long2BooleanOpenHashMap previous = new Long2BooleanOpenHashMap();
+    private static boolean listBumped;
+    private static java.lang.reflect.Method vulkanListChanged;
+    private static boolean listChangedLookedUp;
     private static long decidedFrame = -1;
     private static boolean hooked;
 
@@ -128,7 +133,11 @@ public final class VanillaTerrain {
         long frame = TerrainCuller.frame();
         if (frame != decidedFrame) {
             decidedFrame = frame;
+            Long2BooleanOpenHashMap t = previous;
+            previous = decided;
+            decided = t;
             decided.clear();
+            listBumped = false;
         }
         BlockPos p = rc.getPosition();
         long key = TerrainCuller.pack(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
@@ -138,7 +147,34 @@ public final class VanillaTerrain {
         boolean s = TerrainCuller.shouldSkip(p.getX(), p.getY(), p.getZ(), p.getX() - 0.5f, p.getY() - 0.5f, p.getZ() - 0.5f,
                 p.getX() + 15.5f, p.getY() + 15.5f, p.getZ() + 15.5f);
         decided.put(key, s);
+        if (!listBumped && Simplify.vulkanModNextPresent && previous.containsKey(key) && previous.get(key) != s) {
+            listBumped = true;
+            noteVulkanListChanged();
+        }
         return s;
+    }
+
+    /**
+     * VulkanMod-Next keeps its packed draw list between frames and rebuilds it only when its own walk, its chunk slots
+     * or the list's length change. Simplify hiding one section while revealing another keeps the length the same, so
+     * without this it would draw the old list for up to 20 frames - a newly visible section missing for that long.
+     */
+    private static void noteVulkanListChanged() {
+        if (!listChangedLookedUp) {
+            listChangedLookedUp = true;
+            try {
+                vulkanListChanged = Class.forName("net.vulkanmodnext.client.TerrainHooks", false, VanillaTerrain.class.getClassLoader())
+                        .getMethod("noteChunkListChanged");
+            } catch (Throwable t) {
+                Simplify.LOG.warn("VulkanMod-Next is installed but its list-changed hook wasn't found; Vulkan may draw a stale list briefly", t);
+            }
+        }
+        if (vulkanListChanged != null) {
+            try {
+                vulkanListChanged.invoke(null);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /** Every loaded section with something in it, for the culling thread. */

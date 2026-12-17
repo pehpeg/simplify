@@ -18,10 +18,19 @@ import java.util.Map;
 @IFMLLoadingPlugin.SortingIndex(1500)
 public class SimplifyLoadingPlugin implements IFMLLoadingPlugin, IEarlyMixinLoader {
 
+    public SimplifyLoadingPlugin() {
+        // VulkanMod-Next's "Smart Leaves" hooks the same leaf-face check as Simplify's leaf culling, and whichever runs
+        // first wins. Simplify's leaf modes cover it (and INTERIOR keeps tree outlines), so pin theirs off; VulkanMod-Next
+        // reads this property when it loads its config and shows the setting as held by another mod.
+        if (System.getProperty("vulkanmodnext.smartLeaves") == null) {
+            System.setProperty("vulkanmodnext.smartLeaves", "false");
+        }
+    }
+
     @Override
     public List<String> getMixinConfigs() {
         // The Relictium config is "required": false, so it is simply skipped when Relictium is not installed.
-        return ImmutableList.of("mixins.simplify.json", "mixins.simplify.relictium.json");
+        return ImmutableList.of("mixins.simplify.json", "mixins.simplify.relictium.json", "mixins.simplify.vulkanmodnext.json");
     }
 
     @Override
