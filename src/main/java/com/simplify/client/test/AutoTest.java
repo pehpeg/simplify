@@ -980,7 +980,8 @@ public final class AutoTest {
     // ------------------------------------------------------------------ normal-world run
 
     private static final long NATURAL_SEED = 8091867987493326313L;
-    private static final int NATURAL_RD = 12;
+    /** -Dsimplify.autotest.rd=N: render distance for the normal-world run (default 12). */
+    private static final int NATURAL_RD = Integer.getInteger("simplify.autotest.rd", 12);
     private int nx, nz;            // spawn column
     private double flyY = 120;     // above everything along the flight line
     private int[] cave;            // a spot inside a cave, or null
