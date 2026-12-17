@@ -133,6 +133,8 @@ public abstract class LayerSectionsMixin {
         }
         walk.applyArrivals();
         List out = walk.geometrySections();
+        int gen = net.vulkanmodnext.client.TerrainHooks.chunkListGeneration();
+        out = net.vulkanmodnext.client.ExternalCulling.filter(out, gen);
         vulkanmodnext$layerSections = out;
         VanillaFrame.countLayerSections(out.size(), full.size());
         if (VULKANMOD112$VERIFY) {

@@ -561,6 +561,23 @@ public final class OcclusionCuller implements Runnable {
         }
     }
 
+    /**
+     * Changes whenever {@link #isSectionHidden} could give a different answer for some section: new test results, a new
+     * occluder map or flood fill, the camera moving a quarter block, fog, freeze or the master switch. A renderer can
+     * keep its filtered list for as long as this stays the same.
+     */
+    public long decisionVersion() {
+        long h = sectionResultVersion;
+        h = h * 31 + mapVersion.get();
+        h = h * 31 + floodsMade;
+        h = h * 31 + (long) Math.floor(camX * 4);
+        h = h * 31 + (long) Math.floor(camY * 4);
+        h = h * 31 + (long) Math.floor(camZ * 4);
+        h = h * 31 + (frozen ? 1 : 0) + (camValid ? 2 : 0) + (SimplifyConfig.enabled ? 4 : 0) + (TerrainCuller.isActive() ? 8 : 0);
+        h = h * 31 + Double.doubleToLongBits(FogTracker.terrainCutoff);
+        return h;
+    }
+
     /** Section (in section coordinates) unreachable through air from the camera, per the current flood fill. */
     public boolean sealedOff(int sx, int sy, int sz) {
         return camValid && SimplifyConfig.enabled && TerrainCuller.isActive() && floodState(TerrainCuller.pack(sx, sy, sz)) == 0;

@@ -194,6 +194,10 @@ public final class TerrainHooks {
         chunkListGeneration++;
     }
 
+    public static int chunkListGeneration() {
+        return chunkListGeneration;
+    }
+
     private static long framesDrawn;
     /**
      * Chunks drawn in the opaque layer, and chunk-layers drawn across all four.

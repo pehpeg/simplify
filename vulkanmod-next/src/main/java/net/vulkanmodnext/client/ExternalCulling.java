@@ -16,6 +16,14 @@ import java.util.function.LongPredicate;
 public final class ExternalCulling {
 
     private static volatile LongPredicate sealed;
+    private static volatile LongPredicate hidden;
+    private static volatile java.util.function.LongSupplier hiddenVersion;
+    private static java.util.List<?> filterIn;
+    private static int filterInSize = -1;
+    private static int filterInGeneration;
+    private static long filterVersion;
+    private static final java.util.ArrayList<Object> filterOut = new java.util.ArrayList<>();
+    private static long filteredAway;
     private static volatile boolean rewalk;
     private static long pruned;
 
@@ -30,6 +38,78 @@ public final class ExternalCulling {
     public static void setSealed(LongPredicate predicate) {
         sealed = predicate;
         rewalk = true;
+    }
+
+    /**
+     * Set by the culling mod: which sections it has proven hidden right now, and a number that changes whenever that
+     * answer may have changed. The layer lists then leave hidden sections out, worked out once per change instead of
+     * once per section per layer per frame.
+     */
+    public static void setHidden(LongPredicate predicate, java.util.function.LongSupplier version) {
+        hidden = predicate;
+        hiddenVersion = version;
+        filterIn = null;
+    }
+
+    /**
+     * The geometry sections without the ones the culling mod has hidden. Cached: rebuilt only when the input list,
+     * the chunk-list generation or the culler's version changes. When the result differs from last time the kept
+     * draw lists are told to rebuild.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.List filter(java.util.List in, int generation) {
+        LongPredicate p = hidden;
+        java.util.function.LongSupplier vs = hiddenVersion;
+        if (p == null || vs == null) {
+            return in;
+        }
+        long v;
+        try {
+            v = vs.getAsLong();
+        } catch (Throwable t) {
+            hidden = null;
+            return in;
+        }
+        if (in == filterIn && in.size() == filterInSize && generation == filterInGeneration && v == filterVersion) {
+            return filterOut;
+        }
+        int before = filterOut.size();
+        long beforeHash = 1;
+        for (Object o : filterOut) {
+            beforeHash = beforeHash * 31 + System.identityHashCode(o);
+        }
+        filterOut.clear();
+        long afterHash = 1;
+        try {
+            for (Object o : in) {
+                net.minecraft.util.math.BlockPos pos = ((RenderInfo) o).vulkanmodnext$chunk().getPosition();
+                if (p.test(key(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4))) {
+                    filteredAway++;
+                    continue;
+                }
+                filterOut.add(o);
+                afterHash = afterHash * 31 + System.identityHashCode(o);
+            }
+        } catch (Throwable t) {
+            hidden = null; // a broken hook costs the saving, never the world
+            filterIn = null;
+            return in;
+        }
+        filterIn = in;
+        filterInSize = in.size();
+        filterVersion = v;
+        if (before != filterOut.size() || beforeHash != afterHash) {
+            TerrainHooks.noteChunkListChanged();
+        }
+        // after our own bump, so the next layer this frame reuses the result instead of working it out again
+        filterInGeneration = TerrainHooks.chunkListGeneration();
+        return filterOut;
+    }
+
+    public static long takeFilteredAway() {
+        long f = filteredAway;
+        filteredAway = 0;
+        return f;
     }
 
     /** The culling mod's answer changed (a cave was opened, the camera moved into another room): walk again now. */

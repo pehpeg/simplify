@@ -201,6 +201,20 @@ public final class VanillaTerrain {
                     return OcclusionCuller.INSTANCE.sealedOff(sx, sy, sz);
                 };
                 c.getMethod("setSealed", java.util.function.LongPredicate.class).invoke(null, p);
+                java.util.function.LongPredicate hidden = key -> {
+                    int sx = (int) (key >> 42) << 10 >> 10;
+                    int sz = (int) ((key >> 20) & 0x3FFFFF) << 10 >> 10;
+                    int sy = (int) (key & 0xFFFFF) << 12 >> 12;
+                    return TerrainCuller.isActive() && OcclusionCuller.INSTANCE.isSectionHidden(TerrainCuller.pack(sx, sy, sz),
+                            (sx << 4) + 8, (sy << 4) + 8, (sz << 4) + 8);
+                };
+                java.util.function.LongSupplier version = OcclusionCuller.INSTANCE::decisionVersion;
+                try {
+                    c.getMethod("setHidden", java.util.function.LongPredicate.class, java.util.function.LongSupplier.class)
+                            .invoke(null, hidden, version);
+                    Simplify.LOG.info("VulkanMod-Next: it now leaves Simplify's hidden sections out of its layer lists itself");
+                } catch (NoSuchMethodException ignored) {
+                }
                 vulkanRewalk = c.getMethod("requestRewalk");
                 Simplify.LOG.info("VulkanMod-Next: its visibility walk now stops at sections Simplify finds sealed off");
             } catch (Throwable t) {
