@@ -47,4 +47,14 @@ public abstract class MixinVisceralGlGuard {
     private static void simplify$cap(int cap, boolean on, CallbackInfo ci) {
         if (GlStateCache.capAlreadySet(cap, on)) ci.cancel();
     }
+
+    @Redirect(method = "push", at = @At(value = "INVOKE", target = "Lcom/visceral/client/GlGuard;unit(I)V"), require = 0)
+    private static void simplify$unit(int unit) {
+        GlStateCache.saveUnit(unit);
+    }
+
+    @Redirect(method = "pop", at = @At(value = "INVOKE", target = "Lcom/visceral/client/GlGuard;unit(I)V"), require = 0)
+    private static void simplify$restoreUnit(int unit) {
+        GlStateCache.restoreUnit(unit);
+    }
 }

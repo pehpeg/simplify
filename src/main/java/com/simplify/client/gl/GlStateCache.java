@@ -37,6 +37,9 @@ public final class GlStateCache {
     private static final java.util.Map<Integer, int[]> checks = new java.util.HashMap<>();
     private static final java.util.Set<Integer> untrusted = new java.util.HashSet<>();
 
+    /** While a save looks at another texture unit's capabilities without switching to it: that unit's index, else -1. */
+    private static int virtualUnit = -1;
+
     /** The shader program in use, as set through OpenGlHelper.glUseProgram (see MixinOpenGlHelperProgram). */
     public static int program;
 
@@ -49,6 +52,7 @@ public final class GlStateCache {
 
     /** At the start of a save: decides whether this one is checked against the driver. */
     public static void beginPush() {
+        virtualUnit = -1;
         if (verifying) endCheck();
         if (!use()) return;
         pushes++;
@@ -164,7 +168,7 @@ public final class GlStateCache {
             case GL11.GL_FOG: return b(GlStateManager.fogState.fog);
             case GL11.GL_COLOR_MATERIAL: return b(GlStateManager.colorMaterialState.colorMaterial);
             case GL11.GL_TEXTURE_2D: {
-                int u = GlStateManager.activeTextureUnit;
+                int u = virtualUnit >= 0 ? virtualUnit : GlStateManager.activeTextureUnit;
                 GlStateManager.TextureState[] t = GlStateManager.textureState;
                 return u >= 0 && u < t.length ? b(t[u].texture2DState) : -1;
             }
@@ -180,6 +184,39 @@ public final class GlStateCache {
         if (!use() || verifying || !trusted(cap)) return false;
         int v = cachedCap(cap);
         return v >= 0 && (v == 1) == on;
+    }
+
+    /**
+     * GlGuard's unit(u) switches to the other unit and back, so the driver is told twice even when the game's
+     * record already has it right (two driver calls). With a trusted record (ACTIVE_TEXTURE checked against
+     * the driver) one ordinary GlStateManager switch does, and it skips the call when nothing changes.
+     * In a save, looking at the lightmap unit's TEXTURE_2D needs no switch at all: it only notes the unit.
+     */
+    public static void saveUnit(int unit) {
+        if (unit != OpenGlHelper.defaultTexUnit && unitTrusted() && trusted(GL11.GL_TEXTURE_2D)) {
+            int u = unit - OpenGlHelper.defaultTexUnit;
+            if (u >= 0 && u < GlStateManager.textureState.length) {
+                virtualUnit = u;
+                answered++;
+                return;
+            }
+        }
+        virtualUnit = -1;
+        restoreUnit(unit);
+    }
+
+    public static void restoreUnit(int unit) {
+        if (unitTrusted()) {
+            GlStateManager.setActiveTexture(unit);
+            return;
+        }
+        // GlGuard's own way: through the other unit, so the driver is told whatever the record thought
+        GlStateManager.setActiveTexture(unit == OpenGlHelper.defaultTexUnit ? OpenGlHelper.lightmapTexUnit : OpenGlHelper.defaultTexUnit);
+        GlStateManager.setActiveTexture(unit);
+    }
+
+    private static boolean unitTrusted() {
+        return use() && !verifying && trusted(0x84E0);
     }
 
     // ------------------------------------------------------------------ the rest
