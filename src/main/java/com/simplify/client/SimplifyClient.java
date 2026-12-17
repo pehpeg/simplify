@@ -306,6 +306,7 @@ public final class SimplifyClient {
                         mc.displayWidth / (float) Math.max(1, mc.displayHeight));
             }
             TerrainCuller.beginFrame();
+            com.simplify.client.cull.VanillaTerrain.vulkanFrame();
         } else {
             Stats.endFrame();
         }

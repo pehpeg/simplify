@@ -194,6 +194,9 @@ public abstract class OwnVisibilityWalkMixin implements SectionIndex {
                 || cameraZ != vulkanmodnext$lastWalkZ
                 || viewEntity.rotationPitch != vulkanmodnext$lastWalkPitch
                 || viewEntity.rotationYaw != vulkanmodnext$lastWalkYaw;
+        if (net.vulkanmodnext.client.ExternalCulling.takeRewalkRequest()) {
+            cameraMoved = true; // the culler's sealed set changed: what the walk pruned may be open now
+        }
         if (!cameraMoved && started - vulkanmodnext$lastWalkNanos < VULKANMOD112$CHURN_INTERVAL) {
             VanillaFrame.countOwnWalkHeld();
             return false;

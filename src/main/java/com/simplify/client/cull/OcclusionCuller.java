@@ -561,6 +561,11 @@ public final class OcclusionCuller implements Runnable {
         }
     }
 
+    /** Section (in section coordinates) unreachable through air from the camera, per the current flood fill. */
+    public boolean sealedOff(int sx, int sy, int sz) {
+        return camValid && SimplifyConfig.enabled && TerrainCuller.isActive() && floodState(TerrainCuller.pack(sx, sy, sz)) == 0;
+    }
+
     public VisibilityFlood.Result floodResult() {
         return flood;
     }

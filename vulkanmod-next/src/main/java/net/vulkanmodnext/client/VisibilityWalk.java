@@ -337,6 +337,12 @@ public final class VisibilityWalk {
             if (!compiled.isEmpty()) {
                 geometrySections.add(info);
             }
+            // Sealed off from the camera by an external culler (see ExternalCulling): listed, so the game keeps it
+            // built, but its block entities are not drawn and the walk does not go on through it. Never the
+            // section the walk started from - the camera is in it.
+            if (counter > 0 && ExternalCulling.isSealed(x >> 4, y >> 4, z >> 4)) {
+                continue;
+            }
             if (!compiled.getTileEntities().isEmpty()) {
                 tileSections.add(info);
             }

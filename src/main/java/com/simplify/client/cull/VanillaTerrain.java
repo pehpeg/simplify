@@ -177,6 +177,53 @@ public final class VanillaTerrain {
         }
     }
 
+    private static boolean vulkanHooked;
+    private static Object lastFlood;
+    private static java.lang.reflect.Method vulkanRewalk;
+
+    /**
+     * Once per frame: give VulkanMod-Next's visibility walk Simplify's "sealed off" answer (so it stops at solid rock
+     * instead of walking every cave), and when the flood fill changes ask it to walk again, so a cave that just opened
+     * is walked into at once.
+     */
+    public static void vulkanFrame() {
+        if (!Simplify.vulkanModNextPresent || Simplify.relictiumPresent) {
+            return;
+        }
+        if (!vulkanHooked) {
+            vulkanHooked = true;
+            try {
+                Class<?> c = Class.forName("net.vulkanmodnext.client.ExternalCulling", false, VanillaTerrain.class.getClassLoader());
+                java.util.function.LongPredicate p = key -> {
+                    int sx = (int) (key >> 42) << 10 >> 10;
+                    int sz = (int) ((key >> 20) & 0x3FFFFF) << 10 >> 10;
+                    int sy = (int) (key & 0xFFFFF) << 12 >> 12;
+                    return OcclusionCuller.INSTANCE.sealedOff(sx, sy, sz);
+                };
+                c.getMethod("setSealed", java.util.function.LongPredicate.class).invoke(null, p);
+                vulkanRewalk = c.getMethod("requestRewalk");
+                Simplify.LOG.info("VulkanMod-Next: its visibility walk now stops at sections Simplify finds sealed off");
+            } catch (Throwable t) {
+                Simplify.LOG.info("VulkanMod-Next has no ExternalCulling hook (not Simplify's copy?); walk pruning off");
+            }
+        }
+        if (vulkanRewalk == null) {
+            return;
+        }
+        Object f = OcclusionCuller.INSTANCE.floodResult();
+        if (f != lastFlood) {
+            lastFlood = f;
+            try {
+                vulkanRewalk.invoke(null);
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc.renderGlobal != null) {
+                    mc.renderGlobal.setDisplayListEntitiesDirty();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     /** Every loaded section with something in it, for the culling thread. */
     private static void forEachSection(TerrainCuller.SectionVisitor v) {
         Minecraft mc = Minecraft.getMinecraft();
