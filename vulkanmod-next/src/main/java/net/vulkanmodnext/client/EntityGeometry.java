@@ -323,7 +323,9 @@ public final class EntityGeometry {
             return;
         }
         int vertices = shape.length / 8;
-        ensure(batch, vertices * VERTEX_BYTES);
+        if (!ensure(batch, vertices * VERTEX_BYTES)) {
+            return;
+        }
         int colour = GlTextureMirror.packedColor();
         short lightU = GlTextureMirror.lightU();
         short lightV = GlTextureMirror.lightV();
@@ -400,10 +402,28 @@ public final class EntityGeometry {
         return batch;
     }
 
-    private static void ensure(Batch batch, int extra) {
-        int needed = batch.count * VERTEX_BYTES + extra;
+    /**
+     * Most one skin's batch may hold in a frame. Far past any real creature (a dragon is a few thousand quads); a
+     * batch that wants more is geometry piling up without a pass to hand it over, and growing for it is how the game
+     * ran out of memory mid-frame in a large pack. Past this the surplus is left to OpenGL, as when slots run out.
+     */
+    private static final long MAX_BATCH_BYTES = 64L << 20;
+    private static boolean capLogged;
+
+    private static boolean ensure(Batch batch, int extra) {
+        long needed = (long) batch.count * VERTEX_BYTES + extra;
         if (batch.vertices.capacity() >= needed) {
-            return;
+            return true;
+        }
+        if (needed > MAX_BATCH_BYTES) {
+            if (!capLogged) {
+                capLogged = true;
+                org.apache.logging.log4j.LogManager.getLogger("VulkanModNext/Entities").warn(
+                        "A creature batch wanted {} MB in one frame (cap {} MB); the surplus is left to OpenGL. "
+                                + "Geometry is being captured without a creature pass handing it over.",
+                        needed >> 20, MAX_BATCH_BYTES >> 20);
+            }
+            return false;
         }
         int size = batch.vertices.capacity();
         while (size < needed) {
@@ -415,6 +435,7 @@ public final class EntityGeometry {
         batch.vertices.clear();
         grown.clear();
         batch.vertices = grown;
+        return true;
     }
 
     /**
