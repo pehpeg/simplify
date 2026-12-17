@@ -933,6 +933,7 @@ public final class AutoTest {
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
+        { net.minecraft.client.Minecraft m = net.minecraft.client.Minecraft.getMinecraft(); out.add("Window: " + m.displayWidth + "x" + m.displayHeight + (m.isFullScreen() ? " fullscreen" : " windowed")); }
         out.add("GL state cache: " + com.simplify.client.gl.GlStateCache.answered + " answered, " + com.simplify.client.gl.GlStateCache.passedThrough + " passed to the driver" + (com.simplify.client.gl.GlStateCache.isOff() ? ", SWITCHED OFF (see log)" : ""));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
@@ -1374,6 +1375,7 @@ public final class AutoTest {
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
+        { net.minecraft.client.Minecraft m = net.minecraft.client.Minecraft.getMinecraft(); out.add("Window: " + m.displayWidth + "x" + m.displayHeight + (m.isFullScreen() ? " fullscreen" : " windowed")); }
         out.add("GL state cache: " + com.simplify.client.gl.GlStateCache.answered + " answered, " + com.simplify.client.gl.GlStateCache.passedThrough + " passed to the driver" + (com.simplify.client.gl.GlStateCache.isOff() ? ", SWITCHED OFF (see log)" : ""));
         out.addAll(report);
         write(mc, out);
