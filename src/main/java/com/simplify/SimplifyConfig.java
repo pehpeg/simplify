@@ -13,6 +13,12 @@ public final class SimplifyConfig {
     @Config.Comment("Master switch. Also bound to the 'Toggle Simplify' key for A/B testing.")
     public static boolean enabled = true;
 
+    @Config.Name("glStateCache")
+    @Config.Comment({"Mods that save and restore the GL state around their drawing (Firm Grip and Visceral's HUD effects) get",
+            "the answers from the game's own record instead of asking the graphics driver, which stalls the frame.",
+            "Checks itself against the driver and switches itself off if the record turns out to be wrong."})
+    public static boolean glStateCache = true;
+
     @Config.Name("entities")
     @Config.Comment("Entity culling, distance LOD and high-density LOD.")
     public static final Entities ENTITIES = new Entities();

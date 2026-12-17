@@ -30,7 +30,7 @@ public class SimplifyLoadingPlugin implements IFMLLoadingPlugin, IEarlyMixinLoad
     @Override
     public List<String> getMixinConfigs() {
         // The Relictium config is "required": false, so it is simply skipped when Relictium is not installed.
-        return ImmutableList.of("mixins.simplify.json", "mixins.simplify.relictium.json", "mixins.simplify.vulkanmodnext.json");
+        return ImmutableList.of("mixins.simplify.json", "mixins.simplify.relictium.json", "mixins.simplify.vulkanmodnext.json", "mixins.simplify.hudmods.json");
     }
 
     @Override

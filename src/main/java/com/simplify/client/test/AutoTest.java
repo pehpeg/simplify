@@ -933,6 +933,7 @@ public final class AutoTest {
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
+        out.add("GL state cache: " + com.simplify.client.gl.GlStateCache.answered + " answered, " + com.simplify.client.gl.GlStateCache.passedThrough + " passed to the driver" + (com.simplify.client.gl.GlStateCache.isOff() ? ", SWITCHED OFF (see log)" : ""));
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
         write(mc, out);
@@ -1373,6 +1374,7 @@ public final class AutoTest {
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
         out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
+        out.add("GL state cache: " + com.simplify.client.gl.GlStateCache.answered + " answered, " + com.simplify.client.gl.GlStateCache.passedThrough + " passed to the driver" + (com.simplify.client.gl.GlStateCache.isOff() ? ", SWITCHED OFF (see log)" : ""));
         out.addAll(report);
         write(mc, out);
         log("Done, shutting down");
