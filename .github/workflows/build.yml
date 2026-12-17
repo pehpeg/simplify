@@ -48,6 +48,7 @@ jobs:
             !build/libs/*-sources.jar
             vulkanmod-next/build/libs/vulkanmodnext-*.jar
             !vulkanmod-next/build/libs/*-dev.jar
+            !vulkanmod-next/build/libs/*-uberdev.jar
             !vulkanmod-next/build/libs/*-sources.jar
 
       # Every push to dev (or main) replaces the "Latest build" pre-release with the new jar,
@@ -58,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Only the player jar: skip the deobfuscated -dev jar and any sources jar.
-          JAR=$(ls build/libs/*.jar vulkanmod-next/build/libs/vulkanmodnext-*.jar | grep -vE -- '-(dev|sources)\.jar$')
+          JAR=$(ls build/libs/*.jar vulkanmod-next/build/libs/vulkanmodnext-*.jar | grep -vE -- '-(dev|uberdev|sources)\.jar$')
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest $JAR \
             --target "$GITHUB_SHA" \
