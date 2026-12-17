@@ -29,6 +29,46 @@ public final class VanillaTerrain {
 
     private static Boolean optifine;
 
+    private static java.lang.reflect.Method vulkanActive;
+    private static boolean vulkanLookedUp;
+
+    /**
+     * Is VulkanMod-Next actually drawing terrain with Vulkan right now? It falls back to OpenGL on its own
+     * (no Vulkan driver, Relictium/OptiFine installed, an error) - Simplify's culling works the same either way,
+     * since both read the game's chunk list that Simplify filters.
+     */
+    public static Boolean vulkanTerrainActive() {
+        if (!Simplify.vulkanModNextPresent) {
+            return null;
+        }
+        if (!vulkanLookedUp) {
+            vulkanLookedUp = true;
+            try {
+                vulkanActive = Class.forName("net.vulkanmodnext.client.TerrainHooks", false, VanillaTerrain.class.getClassLoader())
+                        .getMethod("isTerrainActive");
+            } catch (Throwable t) {
+                vulkanActive = null;
+            }
+        }
+        try {
+            return vulkanActive != null && (Boolean) vulkanActive.invoke(null);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Which renderer Simplify is culling for, for F3 and the test report. */
+    public static String rendererName() {
+        if (Simplify.relictiumPresent) {
+            return Simplify.vulkanModNextPresent ? "Relictium (VulkanMod-Next also installed: it switches its Vulkan renderer off)" : "Relictium";
+        }
+        Boolean vk = vulkanTerrainActive();
+        if (vk != null) {
+            return vk ? "VulkanMod-Next (Vulkan)" : "VulkanMod-Next (OpenGL fallback - Vulkan not running)";
+        }
+        return optifinePresent() ? "OptiFine" : "vanilla";
+    }
+
     public static boolean optifinePresent() {
         if (optifine == null) {
             optifine = detectOptifine();

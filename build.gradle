@@ -383,13 +383,15 @@ tasks.register('prioritizeCoremods') {
             }
         }
         // -Poptifine_jar=/path/to/OptiFine.jar: test with OptiFine (CI downloads it from optifine.net; never stored here)
-        def of = project.findProperty('optifine_jar')
-        if (of) {
-            def src = new File(of.toString())
+        // -Pextra_mod_jars=/a.jar,/b.jar: any other mods for the test client (CI: VulkanMod-Next)
+        def extra = [project.findProperty('optifine_jar'), project.findProperty('extra_mod_jars')]
+                .findAll { it }.collectMany { it.toString().split(',').toList() }.findAll { it.trim() }
+        extra.each { of ->
+            def src = new File(of.trim())
             def dst = new File(file('run/obfuscated/mods'), src.name)
             dst.parentFile.mkdirs()
             dst.bytes = src.bytes
-            println "OptiFine added to the test client: ${dst}"
+            println "Added to the test client: ${dst}"
         }
     }
 }

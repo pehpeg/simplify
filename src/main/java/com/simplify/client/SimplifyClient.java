@@ -458,8 +458,7 @@ public final class SimplifyClient {
         SimplifyConfig.Debug d = SimplifyConfig.DEBUG;
         List<String> out = new java.util.ArrayList<>();
         out.add("§6[Simplify]§r " + onOff(SimplifyConfig.enabled)
-                + "  Renderer: " + (Simplify.relictiumPresent ? "§aRelictium§r"
-                : com.simplify.client.cull.VanillaTerrain.optifinePresent() ? "§aOptiFine§r" : "§avanilla§r"));
+                + "  Renderer: §a" + com.simplify.client.cull.VanillaTerrain.rendererName() + "§r");
         if (!SimplifyConfig.enabled) {
             return out;
         }

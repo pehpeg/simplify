@@ -26,10 +26,14 @@ public class Simplify {
     /** Relictium registers itself under the mod id "vintagium". */
     public static boolean relictiumPresent;
 
+    /** VulkanMod-Next (mod id "vulkanmodnext"): draws the game's own chunk list with Vulkan, so the vanilla culling path feeds it. */
+    public static boolean vulkanModNextPresent;
+
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         relictiumPresent = Loader.isModLoaded("vintagium");
-        LOG.info("Simplify starting. Relictium detected: {}", relictiumPresent);
+        vulkanModNextPresent = Loader.isModLoaded("vulkanmodnext");
+        LOG.info("Simplify starting. Relictium detected: {}, VulkanMod-Next detected: {}", relictiumPresent, vulkanModNextPresent);
         if (FMLCommonHandler.instance().getSide() == Side.CLIENT) {
             SimplifyClient.init();
         }

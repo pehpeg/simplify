@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flat, natural, heavy, vanilla]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
+        mode: [flat, natural, heavy, vanilla, vulkannext]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
     steps:
       - uses: actions/checkout@v4
 
@@ -51,6 +51,16 @@ jobs:
           TEST="${{ matrix.mode }}"; EXTRA=""
           if [ "$TEST" = flat ]; then TEST=true; fi
           if [ "$TEST" = vanilla ]; then TEST=natural; EXTRA="-Pno_relictium=true"; fi
+          if [ "$TEST" = vulkannext ]; then
+            # VulkanMod-Next 1.12.2 (LGPL-3.0), from its GitHub release. Lavapipe (software Vulkan) is installed so it can try
+            # to start Vulkan; if it can't, it falls back to OpenGL by itself and the report says which one ran.
+            sudo apt-get install -yq mesa-vulkan-drivers vulkan-tools || true
+            vulkaninfo --summary 2>&1 | head -30 || true
+            curl -sfL -o /tmp/vulkanmodnext-1.12.2-0.10.0.jar \
+              "https://github.com/VLOD-ZDOV/vulkanmod-next/releases/download/0.10.0/vulkanmodnext-1.12.2-0.10.0.jar"
+            sha256sum /tmp/vulkanmodnext-1.12.2-0.10.0.jar
+            TEST=natural; EXTRA="-Pno_relictium=true -Pmixin_booter_version=10.7 -Pextra_mod_jars=/tmp/vulkanmodnext-1.12.2-0.10.0.jar"
+          fi
           if [ "$TEST" = optifine ]; then
             # fetched from optifine.net each run (OptiFine may not be redistributed, so it is never stored in this repo)
             PAGE=$(curl -sL "https://optifine.net/adloadx?f=OptiFine_1.12.2_HD_U_G5.jar")

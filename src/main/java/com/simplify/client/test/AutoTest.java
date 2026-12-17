@@ -930,6 +930,7 @@ public final class AutoTest {
                     jumped >= still * 0.8 ? "OK" : "FAIL"));
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
+        out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
         out.add("Relictium detected: " + Simplify.relictiumPresent);
         out.addAll(report);
         write(mc, out);
@@ -1368,6 +1369,7 @@ public final class AutoTest {
             out.add("SERVER " + l);
         }
         out.add("GL: " + GL11.glGetString(GL11.GL_RENDERER) + " | " + GL11.glGetString(GL11.GL_VERSION));
+        out.add("Renderer: " + com.simplify.client.cull.VanillaTerrain.rendererName());
         out.addAll(report);
         write(mc, out);
         log("Done, shutting down");
