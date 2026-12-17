@@ -48,7 +48,7 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: '450'
         run: |
           chmod +x gradlew
-          TEST="${{ matrix.mode }}"; EXTRA=""; JVMX=""
+          TEST="${{ matrix.mode }}"; EXTRA=""
           if [ "$TEST" = flat ]; then TEST=true; fi
           if [ "$TEST" = vanilla ]; then TEST=natural; EXTRA="-Pno_relictium=true"; fi
           if [ "$TEST" = vulkannext ]; then
@@ -59,10 +59,7 @@ jobs:
             curl -sfL -o /tmp/vulkanmodnext-1.12.2-0.10.0.jar \
               "https://github.com/VLOD-ZDOV/vulkanmod-next/releases/download/0.10.0/vulkanmodnext-1.12.2-0.10.0.jar"
             sha256sum /tmp/vulkanmodnext-1.12.2-0.10.0.jar
-            # its LWJGL 3 natives don't get found inside the dev launcher, so point LWJGL at them directly
-            mkdir -p /tmp/lwjgl3 && unzip -j -o /tmp/vulkanmodnext-1.12.2-0.10.0.jar 'linux/x64/org/lwjgl/*.so' 'linux/x64/org/lwjgl/*/*.so' -d /tmp/lwjgl3 && ls /tmp/lwjgl3
             TEST=natural; EXTRA="-Pno_relictium=true -Pmixin_booter_version=10.7 -Pextra_mod_jars=/tmp/vulkanmodnext-1.12.2-0.10.0.jar"
-            JVMX="-Dorg.lwjgl.librarypath=/tmp/lwjgl3"
           fi
           if [ "$TEST" = optifine ]; then
             # fetched from optifine.net each run (OptiFine may not be redistributed, so it is never stored in this repo)
@@ -74,7 +71,7 @@ jobs:
             TEST=natural; EXTRA="-Pno_relictium=true -Poptifine_jar=/tmp/OptiFine_1.12.2_HD_U_G5.jar"
           fi
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 1800 ./gradlew --no-daemon runObfClient $EXTRA \
-            "-Pextra_jvm_args=-Dsimplify.autotest=$TEST -Dfml.queryResult=confirm $JVMX" || echo "client exited with $?"
+            "-Pextra_jvm_args=-Dsimplify.autotest=$TEST -Dfml.queryResult=confirm" || echo "client exited with $?"
 
       - name: Collect results
         if: always()
