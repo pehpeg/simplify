@@ -205,8 +205,15 @@ public final class VanillaTerrain {
                     int sx = (int) (key >> 42) << 10 >> 10;
                     int sz = (int) ((key >> 20) & 0x3FFFFF) << 10 >> 10;
                     int sy = (int) (key & 0xFFFFF) << 12 >> 12;
-                    return TerrainCuller.isActive() && OcclusionCuller.INSTANCE.isSectionHidden(TerrainCuller.pack(sx, sy, sz),
-                            (sx << 4) + 8, (sy << 4) + 8, (sz << 4) + 8);
+                    long v = OcclusionCuller.INSTANCE.decisionVersion();
+                    long k = TerrainCuller.pack(sx, sy, sz);
+                    boolean h = TerrainCuller.isActive() && OcclusionCuller.INSTANCE.isSectionHidden(k, (sx << 4) + 8, (sy << 4) + 8, (sz << 4) + 8);
+                    if (h) {
+                        TerrainCuller.noteExternalHidden(k, v);
+                    } else {
+                        TerrainCuller.noteExternalVersion(v);
+                    }
+                    return h;
                 };
                 java.util.function.LongSupplier version = OcclusionCuller.INSTANCE::decisionVersion;
                 try {

@@ -37,6 +37,30 @@ public final class TerrainCuller {
     // collected during the current Relictium list rebuild
     private static boolean collecting;
     private static final LongArrayList curKeys = new LongArrayList();
+    /**
+     * Sections a renderer left out of its lists itself because Simplify said they're hidden (VulkanMod-Next filters
+     * upstream, so they never reach {@link #shouldSkip}). Still in view, still hidden: added to each frame's lists so
+     * the culling thread keeps testing them and the stats count them.
+     */
+    private static final LongOpenHashSet externalHidden = new LongOpenHashSet();
+    private static long externalVersion = Long.MIN_VALUE;
+
+    /** Called by the upstream filter for every section it hides, with Simplify's decision version at the time. */
+    public static void noteExternalHidden(long key, long version) {
+        if (version != externalVersion) {
+            externalVersion = version;
+            externalHidden.clear();
+        }
+        externalHidden.add(key);
+    }
+
+    /** The upstream filter recomputed with this version and hid nothing (or Simplify is off). */
+    public static void noteExternalVersion(long version) {
+        if (version != externalVersion) {
+            externalVersion = version;
+            externalHidden.clear();
+        }
+    }
     private static LongOpenHashSet curSkipped = new LongOpenHashSet();
     private static final DoubleArrayList curSkippedBoxes = new DoubleArrayList();
 
@@ -156,6 +180,20 @@ public final class TerrainCuller {
 
     private static void beginFrameImpl() {
         long now = System.currentTimeMillis();
+        if (!externalHidden.isEmpty() && isActive()) {
+            if (!collecting) {
+                collecting = true;
+                curKeys.clear();
+                curSkipped.clear();
+                curSkippedBoxes.clear();
+                curWaiting = 0;
+            }
+            for (long k : externalHidden) {
+                if (curSkipped.add(k)) {
+                    curKeys.add(k);
+                }
+            }
+        }
         if (collecting) {
             collecting = false;
             lastRebuildMs = now;
