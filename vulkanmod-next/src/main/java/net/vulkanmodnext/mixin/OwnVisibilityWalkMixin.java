@@ -171,6 +171,20 @@ public abstract class OwnVisibilityWalkMixin implements SectionIndex {
     @Unique
     private static final long VULKANMOD112$CHURN_INTERVAL = 50L * 1_000_000L;
 
+    /**
+     * The renderers were rebuilt: every RenderChunk the last walk listed has been deleted (its world set to null).
+     * The next walk must run even if the camera has not moved, or the held-back list keeps those dead chunks and
+     * the game tries to rebuild one - a NullPointerException in ChunkCache. Found when another mod (Simplify)
+     * reloaded the renderers with the camera standing still.
+     */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "loadRenderers", at = @At("TAIL"))
+    private void vulkanmodnext$forgetWalkOnReload(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        vulkanmodnext$lastWalkNanos = 0L;
+        vulkanmodnext$lastWalkX = Integer.MIN_VALUE;
+        vulkanmodnext$lastWalkPitch = Float.NaN;
+        displayListEntitiesDirty = true;
+    }
+
     @Redirect(method = "setupTerrain",
             at = @At(value = "FIELD",
                     target = "Lnet/minecraft/client/renderer/RenderGlobal;displayListEntitiesDirty:Z",
