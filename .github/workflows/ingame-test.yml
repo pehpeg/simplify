@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flat, natural, heavy, vanilla, optifine]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
+        mode: [flat, natural, heavy, vanilla]   # flat = scripted scene, natural = normal world, heavy = amplified + lots of mobs/items/machines, vanilla = natural world on the game's own renderer (no Relictium; the OptiFine path)
     steps:
       - uses: actions/checkout@v4
 

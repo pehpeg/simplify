@@ -253,7 +253,7 @@ public final class SectionInspector {
         double[] b = frozenBasis();
         double[] o = {b[0] - cx, b[1] - cy, b[2] - cz};
         float[] yel = {1f, 0.9f, 0.2f};
-        double[] dists = {4, 16, 48, 96};
+        double[] dists = SimplifyConfig.DEBUG.inspectorDetailed ? new double[]{4, 16, 48, 96} : new double[]{96};
         double[][] q = null;
         for (double d : dists) {
             q = new double[4][3];
@@ -301,17 +301,29 @@ public final class SectionInspector {
         BufferBuilder buf = tess.getBuffer();
         buf.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
         List<double[]> crosses = new ArrayList<>();
+        boolean detailed = SimplifyConfig.DEBUG.inspectorDetailed;
+        long looked = lookedAt(Minecraft.getMinecraft());
         for (long k : keys) {
             int st = statusOf(k, skipped, null);
             boolean culled = OcclusionCuller.isCulledStatus(st);
             if (!culled && st != MISSED && !showDrawn) {
                 continue;
             }
+            if (!detailed && culled && k != looked) {
+                continue; // simple view: hidden sections aren't drawn, so they get no box either
+            }
             float[] c = rgb(st);
+            if (!detailed && !culled && st != MISSED) {
+                c = new float[]{0.3f, 1f, 0.3f}; // simple view: every drawn section the same green
+            }
             float a = st == MISSED ? 1f : culled ? 0.8f : 0.35f;
             double in = st == MISSED ? 0.3 : culled ? 0.15 : 0.6;
             double x0 = TerrainCuller.centerX(k) - 8 + in - cx, y0 = TerrainCuller.centerY(k) - 8 + in - cy, z0 = TerrainCuller.centerZ(k) - 8 + in - cz;
             double x1 = x0 + 16 - 2 * in, y1 = y0 + 16 - 2 * in, z1 = z0 + 16 - 2 * in;
+            if (k == looked) {
+                // the section under the crosshair: bright white, slightly larger
+                box(buf, x0 - 0.2, y0 - 0.2, z0 - 0.2, x1 + 0.2, y1 + 0.2, z1 + 0.2, new float[]{1f, 1f, 1f}, 1f);
+            }
             box(buf, x0, y0, z0, x1, y1, z1, c, a);
             if (st == MISSED) {
                 crosses.add(new double[]{x0, y0, z0, x1, y1, z1});
@@ -325,8 +337,8 @@ public final class SectionInspector {
                 double ox = occ.camX() - cx, oy = occ.camY() - cy, oz = occ.camZ() - cz;
                 float[] g = {0.4f, 1f, 0.4f};
                 for (long k : keys) {
-                    if (skipped.contains(k)) {
-                        continue;
+                    if (skipped.contains(k) || !detailed && k != looked) {
+                        continue; // simple view: only the sight line of the section under the crosshair
                     }
                     float[] wt = occ.witness(k);
                     if (wt != null && wt[3] == 0) {
@@ -429,6 +441,9 @@ public final class SectionInspector {
         for (long k : keys) {
             counts[statusOf(k, skipped, null)]++;
         }
+        if (!full && !SimplifyConfig.DEBUG.inspectorDetailed) {
+            return compactLines(mc, keys, skipped, counts);
+        }
         if (frozen()) {
             out.add(String.format("§e§lFROZEN§r§e culling camera (yellow cone): %d sections in its view, %d it can see, %d hidden from it§r",
                     keys.length, keys.length - skipped.size(), skipped.size()));
@@ -506,6 +521,67 @@ public final class SectionInspector {
                 }
             }
             shown++;
+        }
+        return out;
+    }
+
+    /** Section under the crosshair (from the frozen camera when frozen), or Long.MIN_VALUE. */
+    static long lookedAt(Minecraft mc) {
+        if (mc.world == null || mc.getRenderViewEntity() == null) {
+            return Long.MIN_VALUE;
+        }
+        OcclusionCuller occ = OcclusionCuller.INSTANCE;
+        Vec3d eye = new Vec3d(occ.camX(), occ.camY(), occ.camZ());
+        Vec3d look = mc.getRenderViewEntity().getLook(1f);
+        if (mc.gameSettings.thirdPersonView == 2) {
+            look = look.scale(-1);
+        }
+        if (frozen()) {
+            look = new Vec3d(occ.frozenLookX, occ.frozenLookY, occ.frozenLookZ).normalize();
+        }
+        RayTraceResult hit = mc.world.rayTraceBlocks(eye, eye.add(look.scale(256)), false, true, false);
+        if (hit == null || hit.getBlockPos() == null) {
+            return Long.MIN_VALUE;
+        }
+        BlockPos p = hit.getBlockPos();
+        return TerrainCuller.pack(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
+    }
+
+    /** Simple panel: what's drawn, what's hidden, bugs, and one line about the section you're looking at. */
+    private static List<String> compactLines(Minecraft mc, long[] keys, LongSet skipped, int[] counts) {
+        List<String> out = new ArrayList<>();
+        int drawn = keys.length - skipped.size();
+        String head = String.format("§aDrawn %d§r  §7·§r  §dHidden %d§r", drawn, skipped.size());
+        if (counts[MISSED] > 0) {
+            head += String.format("  §7·§r  §b§lBUGS %d§r", counts[MISSED]);
+        }
+        if (frozen()) {
+            head = "§e§lFROZEN§r  " + head;
+        }
+        out.add(head);
+        long k = lookedAt(mc);
+        if (k != Long.MIN_VALUE) {
+            int st = statusOf(k, skipped, null);
+            String what;
+            switch (st) {
+                case MISSED: what = "§b§ldrawn, but it can't be seen (a bug)"; break;
+                case OcclusionCuller.ST_VISIBLE: what = "§adrawn: can be seen"; break;
+                case OcclusionCuller.ST_STALE: case OcclusionCuller.ST_UNTESTED: case OcclusionCuller.ST_HIDDEN_DRIFTED:
+                    what = "§edrawn: being re-checked"; break;
+                case OcclusionCuller.ST_RAYS: case OcclusionCuller.ST_MAP: what = "§dhidden: behind something"; break;
+                case OcclusionCuller.ST_FLOOD: what = "§dhidden: sealed off"; break;
+                case OcclusionCuller.ST_VIEW: what = "§dhidden: only visible from off screen"; break;
+                case OcclusionCuller.ST_FOG: what = "§dhidden: in the fog"; break;
+                default: what = "§7" + label(st); break;
+            }
+            out.add("§fLooking at§r (white box): " + what + "§r");
+            String via = lineBlocks(mc, k);
+            if (via != null) {
+                out.add("§7  " + via + "§r");
+            }
+        }
+        if (OcclusionCuller.INSTANCE.cameraInSolid()) {
+            out.add("§ccamera is inside a block: culling sees through it§r");
         }
         return out;
     }

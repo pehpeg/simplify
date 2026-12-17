@@ -469,6 +469,11 @@ public final class SimplifyConfig {
         @Config.Comment("Inspector panel in the top-right corner (colour key, counts, camera, the section under the crosshair) when cull boxes or wireframe are on.")
         public boolean inspectorPanel = true;
 
+        @Config.Comment({"Inspector detail. Off (default): a clean view - green boxes around what's drawn, a cyan box with a cross",
+                "for anything drawn that can't be seen (a bug), a white box on what you're looking at, and a 2-3 line panel.",
+                "On: every section coloured by its reason, all sight lines, and the full panel (F3 always shows the full panel)."})
+        public boolean inspectorDetailed = false;
+
         @Config.Comment("Frozen culling camera: draw a thin green line from it to the spot where it can see each drawn section (shows HOW it sees it).")
         public boolean inspectorSightLines = true;
 

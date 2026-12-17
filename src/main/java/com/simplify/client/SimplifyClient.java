@@ -448,7 +448,7 @@ public final class SimplifyClient {
         out.addAll(simplifyF3Lines());
         if (com.simplify.client.debug.SectionInspector.active()) {
             out.add("");
-            out.addAll(com.simplify.client.debug.SectionInspector.lines(mc, false));
+            out.addAll(com.simplify.client.debug.SectionInspector.lines(mc, true));
         }
     }
 
