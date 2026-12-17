@@ -64,6 +64,9 @@ public final class Benchmark {
     private static final long[] selfPerPhase = new long[PHASES.length];
     private static final int[] framesPerPhase = new int[PHASES.length];
 
+    /** F3 was open when the benchmark started (restored at the end). */
+    private static boolean hadDebugScreen;
+
     public static boolean isRunning() {
         return running;
     }
@@ -74,6 +77,10 @@ public final class Benchmark {
             return;
         }
         running = true;
+        // F3 draws its text one character at a time, and with Simplify on it has Simplify's extra lines: measured
+        // at +8% of the frame. Measure the game, not the debug screen.
+        hadDebugScreen = mc.gameSettings.showDebugInfo;
+        mc.gameSettings.showDebugInfo = false;
         originalEnabled = SimplifyConfig.enabled;
         SimplifyConfig.enabled = true;
         TerrainCuller.requestRebuild();
@@ -100,6 +107,7 @@ public final class Benchmark {
             return;
         }
         long now = System.nanoTime();
+        Minecraft.getMinecraft().gameSettings.showDebugInfo = false; // something may have reopened it
         if (phase >= 0 && TerrainCuller.isActive() && TerrainCuller.listsSinceActive > 0 && TerrainCuller.sectionsConsidered == 0) {
             blankFrames++; // nothing in Relictium's list: the world is reloading (shouldn't happen during a benchmark)
         }
@@ -317,6 +325,7 @@ public final class Benchmark {
 
     private static void finish(Minecraft mc, String cancelledBecause) {
         running = false;
+        mc.gameSettings.showDebugInfo = hadDebugScreen;
         SelfTime.on = false;
         SelfTime.reset();
         SimplifyConfig.enabled = originalEnabled;

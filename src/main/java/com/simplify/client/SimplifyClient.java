@@ -445,13 +445,25 @@ public final class SimplifyClient {
             return;
         }
         List<String> out = d.f3Side == SimplifyConfig.Side.LEFT ? event.getLeft() : event.getRight();
-        out.add("");
-        out.addAll(simplifyF3Lines());
-        if (com.simplify.client.debug.SectionInspector.active()) {
-            out.add("");
-            out.addAll(com.simplify.client.debug.SectionInspector.lines(mc, true));
+        // Built at most 5 times a second: the numbers don't change faster than you can read them, and building them
+        // every frame cost ~2% of the frame (on top of F3's own slow text drawing).
+        long now = System.nanoTime();
+        if (now - f3BuiltAt > 200_000_000L || f3Cache == null) {
+            f3BuiltAt = now;
+            List<String> lines = new java.util.ArrayList<>();
+            lines.add("");
+            lines.addAll(simplifyF3Lines());
+            if (com.simplify.client.debug.SectionInspector.active()) {
+                lines.add("");
+                lines.addAll(com.simplify.client.debug.SectionInspector.lines(mc, d.inspectorDetailed));
+            }
+            f3Cache = lines;
         }
+        out.addAll(f3Cache);
     }
+
+    private static List<String> f3Cache;
+    private static long f3BuiltAt;
 
     /** Simplify's F3 lines (also written into debug dumps). */
     public static List<String> simplifyF3Lines() {
