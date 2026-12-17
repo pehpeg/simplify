@@ -33,6 +33,12 @@ public final class GlStateCache {
     private static boolean verifying, pushMismatch, off;
     private static int verified, mismatched;
     private static final java.util.Set<Integer> reported = new java.util.HashSet<>();
+    // per question: [times checked, times the record was wrong]; a question that is often wrong goes back to the driver
+    private static final java.util.Map<Integer, int[]> checks = new java.util.HashMap<>();
+    private static final java.util.Set<Integer> untrusted = new java.util.HashSet<>();
+
+    /** The shader program in use, as set through OpenGlHelper.glUseProgram (see MixinOpenGlHelperProgram). */
+    public static int program;
 
     // stats for F3 / the profile report
     public static long answered, passedThrough;
@@ -54,7 +60,7 @@ public final class GlStateCache {
         verifying = false;
         verified++;
         if (pushMismatch) mismatched++;
-        if (verified >= 16 && mismatched * 4 >= verified) {
+        if (verified >= 64 && mismatched * 2 >= verified && untrusted.size() >= 4) {
             off = true;
             LOG.warn("Simplify: GL state cache switched off: the game's record of the GL state disagreed with the driver in {} of {} checks", mismatched, verified);
         }
@@ -62,6 +68,20 @@ public final class GlStateCache {
 
     public static boolean isOff() {
         return off;
+    }
+
+    private static boolean trusted(int pname) {
+        return untrusted.isEmpty() || !untrusted.contains(pname);
+    }
+
+    private static void checked(int pname, boolean wrong) {
+        int[] c = checks.get(pname);
+        if (c == null) checks.put(pname, c = new int[2]);
+        c[0]++;
+        if (wrong) c[1]++;
+        if (c[0] >= 16 && c[1] * 4 >= c[0] && untrusted.add(pname)) {
+            LOG.warn("Simplify: GL state cache: the record of 0x{} was wrong in {} of {} checks, asking the driver for it from now on", Integer.toHexString(pname), c[1], c[0]);
+        }
     }
 
     private static void mismatch(int pname, Object cached, Object real) {
@@ -75,13 +95,14 @@ public final class GlStateCache {
 
     public static int getInt(int pname) {
         if (!use()) return realInt(pname);
-        int v = cachedInt(pname);
+        int v = trusted(pname) ? cachedInt(pname) : UNKNOWN;
         if (v == UNKNOWN) {
             passedThrough++;
             return realInt(pname);
         }
         if (verifying) {
             int r = realInt(pname);
+            checked(pname, r != v);
             if (r != v) mismatch(pname, v, r);
             return r;
         }
@@ -97,6 +118,7 @@ public final class GlStateCache {
 
     private static int cachedInt(int pname) {
         switch (pname) {
+            case 0x8B8D: return program;                                            // GL_CURRENT_PROGRAM
             case 0x84E0: return OpenGlHelper.defaultTexUnit + GlStateManager.activeTextureUnit; // GL_ACTIVE_TEXTURE
             case GL11.GL_DEPTH_FUNC: return GlStateManager.depthState.depthFunc;
             case GL11.GL_SHADE_MODEL: return GlStateManager.activeShadeModel;
@@ -112,7 +134,7 @@ public final class GlStateCache {
 
     public static boolean isEnabled(int cap) {
         if (!use()) return GL11.glIsEnabled(cap);
-        int v = cachedCap(cap);
+        int v = trusted(cap) ? cachedCap(cap) : -1;
         if (v < 0) {
             passedThrough++;
             return GL11.glIsEnabled(cap);
@@ -120,6 +142,7 @@ public final class GlStateCache {
         boolean c = v == 1;
         if (verifying) {
             boolean r = GL11.glIsEnabled(cap);
+            checked(cap, r != c);
             if (r != c) mismatch(cap, c, r);
             return r;
         }
@@ -149,13 +172,24 @@ public final class GlStateCache {
         }
     }
 
+    /**
+     * For a restore that sets a capability "on the card and in the game's record whatever the record thought":
+     * true when the record (trusted, and checked against the driver) already says so, so the two driver calls can be skipped.
+     */
+    public static boolean capAlreadySet(int cap, boolean on) {
+        if (!use() || verifying || !trusted(cap)) return false;
+        int v = cachedCap(cap);
+        return v >= 0 && (v == 1) == on;
+    }
+
     // ------------------------------------------------------------------ the rest
 
     public static boolean getBoolean(int pname) {
-        if (use() && pname == GL11.GL_DEPTH_WRITEMASK) {
+        if (use() && pname == GL11.GL_DEPTH_WRITEMASK && trusted(pname)) {
             boolean c = GlStateManager.depthState.maskEnabled;
             if (verifying) {
                 boolean r = GL11.glGetBoolean(pname);
+                checked(pname, r != c);
                 if (r != c) mismatch(pname, c, r);
                 return r;
             }
@@ -168,15 +202,17 @@ public final class GlStateCache {
 
     /** Fills buf from its position, like glGetFloat, without moving the position. */
     public static void getFloat(int pname, FloatBuffer buf) {
-        if (use() && pname == GL11.GL_CURRENT_COLOR) {
+        if (use() && pname == GL11.GL_CURRENT_COLOR && trusted(pname)) {
             GlStateManager.Color col = GlStateManager.colorState;
             float r = col.red, g = col.green, bl = col.blue, a = col.alpha;
             if (r >= 0f && g >= 0f && bl >= 0f && a >= 0f) {   // after resetColor the record is -1: unknown
                 if (verifying) {
                     GL11.glGetFloat(pname, buf);
                     int p = buf.position();
-                    if (Math.abs(buf.get(p) - r) > 0.004f || Math.abs(buf.get(p + 1) - g) > 0.004f
-                            || Math.abs(buf.get(p + 2) - bl) > 0.004f || Math.abs(buf.get(p + 3) - a) > 0.004f) {
+                    boolean wrong = Math.abs(buf.get(p) - r) > 0.004f || Math.abs(buf.get(p + 1) - g) > 0.004f
+                            || Math.abs(buf.get(p + 2) - bl) > 0.004f || Math.abs(buf.get(p + 3) - a) > 0.004f;
+                    checked(pname, wrong);
+                    if (wrong) {
                         mismatch(pname, r + "," + g + "," + bl + "," + a, buf.get(p) + "," + buf.get(p + 1) + "," + buf.get(p + 2) + "," + buf.get(p + 3));
                     }
                     return;

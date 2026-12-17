@@ -12,7 +12,8 @@ import java.nio.FloatBuffer;
 
 /**
  * Visceral's GlGuard saves the GL state before each of its effects by asking the driver ~19 questions;
- * they are answered from the game's own record instead (see GlStateCache). Its restore is left as is.
+ * they are answered from the game's own record instead (see GlStateCache). Its restore skips the
+ * capabilities the (checked) record already has right.
  */
 @Pseudo
 @Mixin(targets = "com.visceral.client.GlGuard", remap = false)
@@ -40,5 +41,10 @@ public abstract class MixinVisceralGlGuard {
     @Redirect(method = "push", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glGetFloat(ILjava/nio/FloatBuffer;)V"), require = 0)
     private static void simplify$getFloat(int pname, FloatBuffer buf) {
         GlStateCache.getFloat(pname, buf);
+    }
+
+    @Inject(method = "cap", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void simplify$cap(int cap, boolean on, CallbackInfo ci) {
+        if (GlStateCache.capAlreadySet(cap, on)) ci.cancel();
     }
 }

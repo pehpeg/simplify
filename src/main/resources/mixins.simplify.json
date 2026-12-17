@@ -35,6 +35,8 @@
 		"misc.MixinTextureMap",
 		"misc.MixinEntityRenderer",
     "misc.MixinGlStateManagerFog",
+    "misc.MixinGlStateManagerBlend",
+    "misc.MixinOpenGlHelperProgram",
     "misc.MixinChunkRenderContainer",
     "misc.RenderGlobalFrustumAccessor"
 	]
