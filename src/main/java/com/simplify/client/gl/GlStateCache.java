@@ -219,6 +219,31 @@ public final class GlStateCache {
         return use() && !verifying && trusted(0x84E0);
     }
 
+    /**
+     * GlGuard.hud() puts the HUD state in place by switching every setting the wrong way and back
+     * (depth mask, blend, blend function, texture, lighting, colour, texture unit), so the driver is told
+     * each one twice whatever the game's record says: a dozen driver calls per effect. With the record
+     * trusted for all of them (checked against the driver), the same state is set the ordinary way, and
+     * GlStateManager skips whatever is already right. Returns false when the record can't be trusted;
+     * the original then runs.
+     */
+    public static boolean hudFast() {
+        if (!unitTrusted() || !trusted(GL11.GL_DEPTH_WRITEMASK) || !trusted(GL11.GL_BLEND) || !trusted(GL11.GL_TEXTURE_2D)
+                || !trusted(GL11.GL_LIGHTING) || !trusted(GL11.GL_CURRENT_COLOR)
+                || !trusted(0x80C9) || !trusted(0x80C8) || !trusted(0x80CB) || !trusted(0x80CA)) {
+            return false;
+        }
+        GlStateManager.depthMask(false);
+        restoreUnit(OpenGlHelper.defaultTexUnit);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableLighting();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        answered++;
+        return true;
+    }
+
     // ------------------------------------------------------------------ the rest
 
     public static boolean getBoolean(int pname) {

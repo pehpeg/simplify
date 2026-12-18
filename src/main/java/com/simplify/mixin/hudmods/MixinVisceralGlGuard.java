@@ -57,4 +57,9 @@ public abstract class MixinVisceralGlGuard {
     private static void simplify$restoreUnit(int unit) {
         GlStateCache.restoreUnit(unit);
     }
+
+    @Inject(method = "hud", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void simplify$hud(CallbackInfo ci) {
+        if (GlStateCache.hudFast()) ci.cancel();
+    }
 }
