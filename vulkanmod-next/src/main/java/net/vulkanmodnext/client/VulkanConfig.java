@@ -466,7 +466,7 @@ public final class VulkanConfig {
      * whoever is flying. Handing the drawing over removes the second of the
      * two, and the trail with it.
      */
-    static final boolean DEF_VULKAN_ENTITIES = true;
+    static final boolean DEF_VULKAN_ENTITIES = false; // Simplify: off by default (speckled creatures, no hurt flash or enchant glint)
     /** A round, warm sun instead of vanilla's square one. */
     static final boolean DEF_ROUND_SUN = false;
     /** A round moon with real phases instead of vanilla's sheet. */
@@ -2528,7 +2528,9 @@ public final class VulkanConfig {
     }
 
     public static boolean isVulkanEntities() {
-        return vulkanEntities;
+        // Simplify: the creature pass is drawn inside the Vulkan translucent pass; with water and glass
+        // left to the game, captured creatures were never drawn at all (invisible mobs).
+        return vulkanEntities && vulkanTranslucent;
     }
 
     public static void setVulkanEntities(boolean value) {
