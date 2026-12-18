@@ -19,6 +19,12 @@ public final class SimplifyConfig {
             "Checks itself against the driver and switches itself off if the record turns out to be wrong."})
     public static boolean glStateCache = true;
 
+    @Config.Name("throttleModelAnimation")
+    @Config.Comment({"Ice and Fire's dragons (and its other Tabula-model creatures) work out their whole pose every time they're drawn,",
+            "several times a frame. The pose is reused within a frame, and re-worked at most 144 times a second up close,",
+            "60 beyond 16 blocks and 30 beyond 48."})
+    public static boolean throttleModelAnimation = true;
+
     @Config.Name("entities")
     @Config.Comment("Entity culling, distance LOD and high-density LOD.")
     public static final Entities ENTITIES = new Entities();

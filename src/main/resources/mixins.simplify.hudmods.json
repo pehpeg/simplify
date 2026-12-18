@@ -1,5 +1,5 @@
 {
-	"package": "${mixin_package}.hudmods",
+	"package": "${mixin_package}",
 	"required": false,
 	"refmap": "${mixin_refmap}",
 	"minVersion": "0.8",
@@ -10,7 +10,8 @@
 	"mixins": [],
 	"server": [],
 	"client": [
-		"MixinFirmGripGlGuard",
-		"MixinVisceralGlGuard"
+		"hudmods.MixinFirmGripGlGuard",
+		"hudmods.MixinVisceralGlGuard",
+		"iaf.MixinIafTabulaModel"
 	]
 }
