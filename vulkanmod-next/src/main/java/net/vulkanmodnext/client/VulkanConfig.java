@@ -271,7 +271,7 @@ public final class VulkanConfig {
      * vanilla chunk buffers stop being needed for anything, which is what D6
      * waits on.
      */
-    static final boolean DEF_VULKAN_TRANSLUCENT = true;
+    static final boolean DEF_VULKAN_TRANSLUCENT = false; // Simplify: off by default (black patches on water on an RTX 3060, see UPSTREAM.txt)
     /** Show a frame-time graph in the corner of the screen. */
     static final boolean DEF_FRAME_GRAPH = false;
     /** How often the graph's numbers are recomputed, in milliseconds. */

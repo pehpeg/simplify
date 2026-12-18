@@ -1,1 +1,7 @@
 Upstream: https://github.com/VLOD-ZDOV/vulkanmod-next @ f0f284c (LGPL-3.0). Personal modified copy for use with Simplify; not published.
+
+Known problems found while testing (RTX 3060, driver 621.01, 2560x1080):
+- Vulkan Water and Glass: black patches flicker over water, with every water effect at 0 and with
+  creatures in Vulkan off. Water drawn by the game is fine. Defaulted off here until it's found.
+- Draw Creatures in Vulkan: creatures come out speckled (about half their pixels missing) in some
+  frames. Defaulted off; it also can't work without Vulkan Water and Glass (creatures were invisible).
