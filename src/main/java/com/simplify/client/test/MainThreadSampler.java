@@ -24,6 +24,11 @@ final class MainThreadSampler implements Runnable {
     /** For the hottest self methods: who called them (first frame outside GL/LWJGL/JNI and outside vanilla state helpers). */
     private final Map<String, Map<String, int[]>> callers = new HashMap<>();
     private final Map<String, int[]> chains = new HashMap<>();
+    // focus method -> (direct callee + where the time ends up) -> {on, off}
+    private final Map<String, Map<String, int[]>> inside = new HashMap<>();
+    private static final List<String> FOCUS = java.util.Arrays.asList(System.getProperty("simplify.profile.focus",
+            "TerrainHooks.renderChunkLayerInner,VkTerrainRenderer.renderLayer,VkTerrainRenderer.compositeInner,"
+                    + "VkTerrainRenderer.submitFrame,VkTerrainRenderer.beginFrame,RenderGlobal.func_174982_a,GlGuard.hud").split(","));
     private boolean wrote;
 
     MainThreadSampler(Thread target) {
@@ -80,6 +85,15 @@ final class MainThreadSampler implements Runnable {
         }
         String top = shortName(st[0]);
         self.computeIfAbsent(top, k -> new int[2])[b]++;
+        Set<String> seenF = new HashSet<>();
+        for (int f = st.length - 1; f >= 1; f--) {
+            String fk = shortName(st[f]);
+            if (FOCUS.contains(fk) && seenF.add(fk)) {
+                String child = shortName(st[f - 1]);
+                String key = f - 1 == 0 ? child + "  (itself)" : child + "  ... " + top;
+                inside.computeIfAbsent(fk, k -> new HashMap<>()).computeIfAbsent(key, k -> new int[2])[b]++;
+            }
+        }
         // caller: the first frame that is not LWJGL/JNI/GlStateManager-style plumbing, plus a short chain above it
         int i = 1;
         while (i < st.length && isPlumbing(st[i])) {
@@ -158,6 +172,20 @@ final class MainThreadSampler implements Runnable {
             List<Map.Entry<String, int[]>> cl = new ArrayList<>(cs.entrySet());
             cl.sort((a, b2) -> Integer.compare(b2.getValue()[0] + b2.getValue()[1], a.getValue()[0] + a.getValue()[1]));
             for (int j = 0; j < Math.min(6, cl.size()); j++) {
+                int[] v = cl.get(j).getValue();
+                out.add(String.format("      %5.2f%% | %5.2f%%  %s", pct(v[0], 0), pct(v[1], 1), cl.get(j).getKey()));
+            }
+        }
+        out.add("");
+        out.add("== Inside the focus methods: what they call, and where that time ends up (ON | OFF) ==");
+        for (String fm : FOCUS) {
+            Map<String, int[]> cs = inside.get(fm);
+            if (cs == null) continue;
+            int[] tot = inclusive.getOrDefault(fm, new int[2]);
+            out.add(String.format("  %s  (%.2f%% | %.2f%%)", fm, pct(tot[0], 0), pct(tot[1], 1)));
+            List<Map.Entry<String, int[]>> cl = new ArrayList<>(cs.entrySet());
+            cl.sort((a, b2) -> Integer.compare(b2.getValue()[0] + b2.getValue()[1], a.getValue()[0] + a.getValue()[1]));
+            for (int j = 0; j < Math.min(14, cl.size()); j++) {
                 int[] v = cl.get(j).getValue();
                 out.add(String.format("      %5.2f%% | %5.2f%%  %s", pct(v[0], 0), pct(v[1], 1), cl.get(j).getKey()));
             }
