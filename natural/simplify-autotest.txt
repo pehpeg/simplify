@@ -1,0 +1,906 @@
+Simplify in-game autotest: PASS (all captures taken) [normal world, seed 8091867987493326313]
+HOLES CHECK N02_surface_on_off vs N02_surface_on: 0.00% of pixels differ -> OK
+HOLES CHECK N05_walk_end_off vs N05_walk_end: 0.00% of pixels differ -> OK
+HOLES CHECK N06_walk_mid_pair_off vs N06_walk_mid_pair: 0.00% of pixels differ -> OK
+HOLES CHECK N12_fly80_end_off vs N12_fly80_end: 0.00% of pixels differ -> OK
+HOLES CHECK N15_cave_off vs N15_cave: 0.00% of pixels differ -> OK
+HOLES CHECK N19_cave_back_off vs N19_cave_back: 0.00% of pixels differ -> OK
+MOVING CHECK (walking 8 b/s): 61% of sections in view culled while moving (78/128) vs 90% standing at the same spot (302/335) -> OK
+MOVING CHECK (flying 40 b/s): 8% of sections in view culled while moving (18/228) vs 19% standing at the same spot (81/418) -> FAIL
+MOVING CHECK (flying 80 b/s): 8% of sections in view culled while moving (23/280) vs 14% standing at the same spot (55/385) -> OK
+JUMP CHECK: 55 sections culled standing still, 53 right after jumping -> OK
+BENCHMARK [Simplify] Benchmark results (4 x 4 s each, alternating, same spot):
+BENCHMARK   ON : 22 fps avg, 14 fps 1% low, server 2.2 ms/tick
+BENCHMARK   OFF: 21 fps avg, 13 fps 1% low, server 5.9 ms/tick
+BENCHMARK   Simplify's own main-thread time: 0.14 ms per frame (0.3% of a frame)
+BENCHMARK   Simplify's background threads: 12% of one CPU core
+BENCHMARK   Round by round: -9%, +6%, +6%, +7% (median +6%; if these disagree a lot, the world was still busy - run it again)
+BENCHMARK   => +3% average FPS, +7% 1% lows
+SERVER Server 1.8 ms/tick: world gen 0.0 (budget 43) | entities 0.6 (112 ticked, 548 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.2
+SERVER Slowest (per tick): EntityItem 0.6 ms (87), EntityElderGuardian 0.0 ms (1), EntityBat 0.0 ms (6) | last autosave 127 ms
+GL: llvmpipe (LLVM 22.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+Renderer: Relictium
+Window: 854x480 windowed
+Model poses: 0 worked out, 0 reused
+GL state cache: 0 answered, 0 passed to the driver
+test area (inland spot from the biome map): 97% land, 70% wooded, 58% hilly, biomes [ForestHills, Extreme Hills+, Forest, Plains, Taiga, Extreme Hills, TaigaHills]
+natural world: spawn 333,-2099, flight height 102.0, cave spot 349 17 -2145
+
+== N01_surface_off ==  Spawn, looking north, Simplify off
+fps=22  simplify=false wireframe=false boxes=false frozen=false
+cull camera: 333.50 73.43 -2099.50 | player eye: 333.50 73.43 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 265/8464 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=71 renderEntityStatic=0 terrain=265
+entities: checked=0 culled occl=0 dens=0 dist=0 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 4.6 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.30 ms/pass, objects=17 hidden=14
+cave culling: skipped 0 of 0 in view (+0 waiting for a re-check) | 55 of 266 around hidden (54 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+AUDIT: 0 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  0 sections in view, 0 drawn, 0 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: exact check of drawn sections: 0 ms, -1.0 s ago
+inspector: camera 333.50 73.43 -2099.50 in: air
+inspector: player feet 333.50 71.81 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 333 67 -2073, 27 blocks
+inspector: ▶ looked at: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 4 -130, 28 blocks away | flood fill: not covered | map: none | rays: never tested (culling has no section list!)
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 4 -129, 44 blocks away | flood fill: not covered | map: none | rays: never tested (culling has no section list!)
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: not covered | map: none | rays: never tested (culling has no section list!)
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: none | rays: never tested (culling has no section list!)
+Server 4.8 ms/tick: world gen 0.0 (budget 41) | entities 0.0 (0 ticked, 0 skipped far away) | block entities 0.0 (0 skipped far away) | other 4.8
+during this capture: at most 0 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 0/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N01_surface_off.png
+
+== N02_surface_on ==  Same view, Simplify on, then cave culling off (_off)
+fps=19  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 73.62 -2099.50 | player eye: 333.50 73.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 201/8464 Q: 4+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=265
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.8 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.29 ms/pass, objects=17 hidden=14
+cave culling: skipped 64 of 265 in view (+0 waiting for a re-check) | 43 of 268 around hidden (41 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 206 sections near + 0 further out can't be seen, 500230 blocks filled in 23.4 ms
+AUDIT: 201 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  265 sections in view, 201 drawn, 64 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 201
+inspector: ■ hidden: behind something (ray check): 41
+inspector: ■ hidden: behind something (depth map): 20
+inspector: ■ hidden: sealed off (flood fill): 2
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 0 ms, -1.0 s ago
+inspector: camera 333.50 73.62 -2099.50 in: air
+inspector: player feet 333.50 72.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 333 67 -2073, 27 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 20 4 -130, 28 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 4.8s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 322.7 72.5 -2077.3
+inspector:    line of sight (25 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -129, 44 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 4.8s ago, camera moved 0.0 since (allowed 1.4) | seen via a clear line to 322.7 73.5 -2061.3
+inspector:    line of sight (40 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: not proven hidden | rays: HIDDEN 4.5s ago, camera moved 0.0 since (allowed 3.2), buried
+occluder map: 21 sections proven hidden of 264 tested, 27825 surfaces from 536 sections in 27.3 ms, 4 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 21 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 209 floods made, frozen false
+Server 1.8 ms/tick: world gen 0.0 (budget 43) | entities 0.7 (148 ticked, 586 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.2
+Slowest (per tick): EntityItem 0.7 ms (90), EntityChicken 0.0 ms (26), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 13 culled in view, render distance 12, terrain tests 52/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N02_surface_on.png
+
+== N03_surface_stats ==  Same view, F3 + cull boxes
+fps=20  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 333.50 73.62 -2099.50 | player eye: 333.50 73.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 201/8464 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=265
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.5 ms/tick, 0 waiting to generate, client chunks: MultiplayerChunkCache: 529, 529
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.15 ms/pass, objects=17 hidden=14
+cave culling: skipped 64 of 265 in view (+0 waiting for a re-check) | 65 of 277 around hidden (63 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 206 sections near + 0 further out can't be seen, 479568 blocks filled in 34.7 ms
+AUDIT: 201 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  265 sections in view, 201 drawn, 64 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 201
+inspector: ■ hidden: behind something (ray check): 41
+inspector: ■ hidden: behind something (depth map): 20
+inspector: ■ hidden: sealed off (flood fill): 2
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 0.0 s ago
+inspector: camera 333.50 73.62 -2099.50 in: air
+inspector: player feet 333.50 72.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 333 67 -2073, 27 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 20 4 -130, 28 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 2.4s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 322.7 72.5 -2077.3
+inspector:    line of sight (25 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -129, 44 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 2.4s ago, camera moved 0.0 since (allowed 1.4) | seen via a clear line to 322.7 73.5 -2061.3
+inspector:    line of sight (40 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: not proven hidden | rays: HIDDEN 2.4s ago, camera moved 0.0 since (allowed 3.2), buried
+occluder map: 22 sections proven hidden of 273 tested, 27825 surfaces from 536 sections in 44.5 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 22 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 210 floods made, frozen false
+Server 1.5 ms/tick: world gen 0.0 (budget 44) | entities 0.6 (148 ticked, 586 skipped far away) | block entities 0.0 (13 skipped far away) | other 0.9
+Slowest (per tick): EntityItem 0.6 ms (90), EntityChicken 0.0 ms (26), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 64 culled in view, render distance 12, terrain tests 0/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N03_surface_stats.png
+
+== N04_walk_mid ==  Walking/jumping east at 8 blocks/s over the terrain, stats mid-walk
+fps=12  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 317.00 73.62 -2099.22 | player eye: 317.00 73.62 -2099.20 | vanilla camera off by 0.10
+vanilla: C: 7/9056 Q: 869+0i  | E: 0/58, B: 0
+hooks: inPass=116 shouldRender=1 renderEntityStatic=0 terrain=131
+entities: checked=57 culled occl=4 dens=0 dist=53 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 16.7 ms/tick, 25 waiting to generate, client chunks: MultiplayerChunkCache: 566, 566
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.55 ms/pass, objects=6 hidden=6
+cave culling: skipped 78 of 128 in view (+2 waiting for a re-check) | 139 of 338 around hidden (69 buried) | terrain pass: 0 tested in 0.2 ms on 1 threads, 0 queued
+camera speed 10.9 blocks/s, 1 path points per test
+flood fill: 238 sections near + 3 further out can't be seen, 481270 blocks filled in 106.4 ms
+AUDIT: 50 sections in view drawn; an exact ray test from this exact spot proves 43 of them can't be seen (6 within 64 blocks)
+inspector: Simplify inspector  128 sections in view, 50 drawn, 78 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 43
+inspector: ■ drawn: tested visible from here: 1
+inspector: ■ hidden: behind something (ray check): 29
+inspector: ■ hidden: behind something (depth map): 49
+inspector: ■ hidden: sealed off (flood fill): 3
+inspector: ■ hidden: only visible from off screen: 3
+inspector: exact check of drawn sections: 30 ms, 0.1 s ago
+inspector: camera 317.00 73.62 -2099.22 in: air
+inspector: player feet 317.00 72.00 -2099.20 on: dirt (blocks sight) | onGround true sneaking false 1st person, moving 10.9 b/s
+inspector: crosshair: dirt (blocks sight) at 316 73 -2100, 0 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 19 4 -132, 7 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.2 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 18 4 -132, 22 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.3s ago, camera moved 0.2 since (allowed 1.4), buried
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 17 4 -132, 37 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.3s ago, camera moved 0.2 since (allowed 0.9), buried
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 16 4 -132, 53 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.3s ago, camera moved 0.2 since (allowed 1.9), buried
+occluder map: 79 sections proven hidden of 334 tested, 26399 surfaces from 482 sections in 42.3 ms, 16 maps/s
+occluder map drift: camera 0.47 blocks from where the map was made (-0.13 0.44 -0.06), 79 of its hidden still apply (tolerance 1.00..1.00), speed 10.9
+occluder thread: 0 failures, 0 null maps, 259 floods made, frozen false
+Server 16.6 ms/tick: world gen 0.0 (budget 40) | entities 1.0 (134 ticked, 624 skipped far away) | block entities 0.0 (15 skipped far away) | other 15.7
+Slowest (per tick): EntityItem 0.9 ms (77), EntitySheep 0.0 ms (0), EntityChicken 0.0 ms (26) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 12 culled in view, render distance 12, terrain tests 1695/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N04_walk_mid.png
+
+== N05_walk_end ==  Walk 100 ticks then stop; screenshot right after, then cave culling off (_off)
+fps=19  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.00 73.62 -2099.50 | player eye: 333.00 73.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 135/8832 Q: 302+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=289
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +32/s received, server 4.4 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.52 ms/pass, objects=17 hidden=14
+cave culling: skipped 154 of 287 in view (+0 waiting for a re-check) | 105 of 490 around hidden (85 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 1.8 blocks/s, 1 path points per test
+flood fill: 204 sections near + 9 further out can't be seen, 535362 blocks filled in 34.2 ms
+AUDIT: 133 sections in view drawn; an exact ray test from this exact spot proves 7 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  287 sections in view, 133 drawn, 154 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 126
+inspector: ■ drawn: not tested yet: 7
+inspector: ■ hidden: behind something (ray check): 72
+inspector: ■ hidden: behind something (depth map): 73
+inspector: ■ hidden: sealed off (flood fill): 8
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 30 ms, 5.3 s ago
+inspector: camera 333.00 73.62 -2099.50 in: air
+inspector: player feet 333.00 72.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 1.8 b/s
+inspector: crosshair: grass (blocks sight) at 318 70 -2100, 15 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 19 4 -132, 22 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 320.5 68.3 -2098.7
+inspector:    line of sight (14 blocks) passes through: leaves x5
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 18 4 -132, 37 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 1.2) | seen via a clear line to 304.9 79.9 -2099.9
+inspector:    line of sight (29 blocks) passes only through air
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 17 4 -132, 53 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.4s ago, camera moved 0.0 since (allowed 1.2), buried
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 17 3 -132, 56 blocks away | flood fill: unreachable
+occluder map: 106 sections proven hidden of 486 tested, 27695 surfaces from 529 sections in 19.7 ms, 24 maps/s
+occluder map drift: camera 0.05 blocks from where the map was made (-0.03 -0.04 0.00), 106 of its hidden still apply (tolerance 1.00..1.00), speed 1.8
+occluder thread: 0 failures, 0 null maps, 365 floods made, frozen false
+Server 6.9 ms/tick: world gen 0.0 (budget 42) | entities 0.7 (138 ticked, 577 skipped far away) | block entities 0.0 (14 skipped far away) | other 6.3
+Slowest (per tick): EntityItem 0.6 ms (82), EntityChicken 0.0 ms (25), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 188 sections waiting for a re-test, at least 25 culled in view, render distance 12, terrain tests 2102/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N05_walk_end.png
+
+== N06_walk_mid_pair ==  Mid-walk screenshot, then cave culling off a moment later (_off)
+fps=17  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 320.20 75.73 -2099.50 | player eye: 319.80 75.84 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 93/8832 Q: 57+0i  | E: 0/61, B: 0
+hooks: inPass=122 shouldRender=1 renderEntityStatic=0 terrain=333
+entities: checked=60 culled occl=4 dens=0 dist=56 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +46/s received, server 4.8 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.64 ms/pass, objects=6 hidden=6
+cave culling: skipped 225 of 333 in view (+0 waiting for a re-check) | 158 of 578 around hidden (116 buried) | terrain pass: 0 tested in 0.2 ms on 1 threads, 0 queued
+camera speed 2.6 blocks/s, 1 path points per test
+flood fill: 209 sections near + 23 further out can't be seen, 559023 blocks filled in 27.2 ms
+AUDIT: 108 sections in view drawn; an exact ray test from this exact spot proves 13 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  333 sections in view, 108 drawn, 225 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 95
+inspector: ■ drawn: not tested yet: 1
+inspector: ■ hidden: behind something (ray check): 99
+inspector: ■ hidden: behind something (depth map): 119
+inspector: ■ hidden: sealed off (flood fill): 18
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 30 ms, 9.5 s ago
+inspector: camera 320.20 75.73 -2099.50 in: air
+inspector: player feet 319.80 74.22 -2099.50 on: air | onGround false sneaking false 1st person, moving 2.6 b/s
+inspector: crosshair: grass (blocks sight) at 316 74 -2100, 4 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 19 4 -132, 10 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.4 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 18 4 -132, 25 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.3s ago, camera moved 0.4 since (allowed 0.9)
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 17 4 -132, 41 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.1s ago, camera moved 0.0 since (allowed 0.8), buried
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 16 4 -132, 57 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 0.3s ago, camera moved 0.4 since (allowed 1.2), buried
+occluder map: 159 sections proven hidden of 573 tested, 29553 surfaces from 535 sections in 20.7 ms, 26 maps/s
+occluder map drift: camera 0.08 blocks from where the map was made (-0.08 0.00 0.00), 159 of its hidden still apply (tolerance 1.00..1.00), speed 2.6
+occluder thread: 0 failures, 0 null maps, 446 floods made, frozen false
+Server 4.5 ms/tick: world gen 0.0 (budget 42) | entities 0.6 (133 ticked, 608 skipped far away) | block entities 0.0 (15 skipped far away) | other 3.9
+Slowest (per tick): EntityItem 0.6 ms (76), EntitySheep 0.0 ms (0), EntityChicken 0.0 ms (26) | last autosave 20 ms
+during this capture: at most 185 sections waiting for a re-test, at least 74 culled in view, render distance 12, terrain tests 2881/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N06_walk_mid_pair.png
+
+== N04s_walk_spot_still ==  Where N04 took its stats, standing still
+fps=43  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 317.00 73.62 -2098.59 | player eye: 317.00 73.62 -2098.59 | vanilla camera off by 0.10
+vanilla: C: 33/8832 Q: 0+0i  | E: 0/63, B: 0
+hooks: inPass=126 shouldRender=1 renderEntityStatic=0 terrain=335
+entities: checked=62 culled occl=4 dens=0 dist=58 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.3 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.23 ms/pass, objects=6 hidden=6
+cave culling: skipped 302 of 335 in view (+0 waiting for a re-check) | 124 of 597 around hidden (100 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 238 sections near + 26 further out can't be seen, 476843 blocks filled in 19.5 ms
+AUDIT: 33 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  335 sections in view, 33 drawn, 302 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 33
+inspector: ■ hidden: behind something (ray check): 66
+inspector: ■ hidden: behind something (depth map): 215
+inspector: ■ hidden: sealed off (flood fill): 20
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 0.1 s ago
+inspector: camera 317.00 73.62 -2098.59 in: air
+inspector: player feet 317.00 72.00 -2098.59 on: air | onGround true sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 315 73 -2099, 1 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 19 4 -132, 8 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 4.7s ago, camera moved 0.3 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 18 4 -132, 22 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 4.5s ago, camera moved 0.0 since (allowed 1.4), buried
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 17 4 -132, 37 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 4.7s ago, camera moved 0.3 since (allowed 0.9), buried
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 16 4 -132, 53 blocks away | flood fill: reachable | map: not proven hidden | rays: HIDDEN 4.9s ago, camera moved 0.8 since (allowed 1.9), buried
+occluder map: 280 sections proven hidden of 592 tested, 26890 surfaces from 493 sections in 26.6 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 -0.00), 280 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 452 floods made, frozen false
+Server 1.3 ms/tick: world gen 0.0 (budget 44) | entities 0.6 (134 ticked, 578 skipped far away) | block entities 0.0 (15 skipped far away) | other 0.7
+Slowest (per tick): EntityItem 0.6 ms (79), EntityChicken 0.0 ms (25), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 302 culled in view, render distance 12, terrain tests 112/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N04s_walk_spot_still.png
+
+== N10s_fly40_spot_still ==  Where N10 took its stats, hovering still
+fps=17  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 333.00 103.62 -2099.50 | player eye: 333.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 337/8832 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=1 renderEntityStatic=0 terrain=418
+entities: checked=70 culled occl=2 dens=0 dist=68 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.8 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.46 ms/pass, objects=3 hidden=3
+cave culling: skipped 81 of 418 in view (+0 waiting for a re-check) | 94 of 656 around hidden (73 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 204 sections near + 3 further out can't be seen, 1132024 blocks filled in 66.1 ms
+AUDIT: 337 sections in view drawn; an exact ray test from this exact spot proves 1 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  418 sections in view, 337 drawn, 81 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 1
+inspector: ■ drawn: tested visible from here: 336
+inspector: ■ hidden: behind something (ray check): 53
+inspector: ■ hidden: behind something (depth map): 28
+inspector: exact check of drawn sections: 1 ms, 0.0 s ago
+inspector: camera 333.00 103.62 -2099.50 in: air
+inspector: player feet 333.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: leaves at 284 80 -2100, 54 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 17 5 -132, 55 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 5.2s ago, camera moved 0.0 since (allowed 1.7) | seen via a clear line to 288.5 81.7 -2106.0
+inspector:    line of sight (50 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 17 4 -132, 62 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 5.2s ago, camera moved 0.0 since (allowed 1.9) | seen via a clear line to 274.7 80.5 -2109.3
+inspector:    line of sight (64 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 16 4 -132, 76 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 5.2s ago, camera moved 0.0 since (allowed 2.4) | seen via a clear line to 258.7 80.5 -2109.3
+inspector:    line of sight (78 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 15 4 -132, 91 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 5.2s ago, camera moved 0.0 since (allowed 2.8) | seen via a clear line to 242.7 77.5 -2109.3
+inspector:    line of sight (95 blocks) passes only through air
+occluder map: 46 sections proven hidden of 656 tested, 38919 surfaces from 623 sections in 49.5 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 46 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 457 floods made, frozen false
+Server 1.8 ms/tick: world gen 0.0 (budget 43) | entities 0.8 (143 ticked, 569 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.1
+Slowest (per tick): EntityItem 0.7 ms (87), EntityChicken 0.0 ms (25), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 67 culled in view, render distance 12, terrain tests 126/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N10s_fly40_spot_still.png
+
+== N11s_fly80_spot_still ==  Where N11 took its stats, hovering still
+fps=18  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 353.00 103.62 -2099.50 | player eye: 353.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 330/8832 Q: 0+0i  | E: 0/77, B: 0
+hooks: inPass=154 shouldRender=7 renderEntityStatic=0 terrain=385
+entities: checked=76 culled occl=2 dens=0 dist=68 | LOD1=6 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 9.3 ms/tick, 50 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.26 ms/pass, objects=12 hidden=6
+cave culling: skipped 55 of 385 in view (+0 waiting for a re-check) | 66 of 602 around hidden (53 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 205 sections near + 3 further out can't be seen, 1039031 blocks filled in 83.8 ms
+AUDIT: 330 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  385 sections in view, 330 drawn, 55 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 330
+inspector: ■ hidden: behind something (ray check): 44
+inspector: ■ hidden: behind something (depth map): 10
+inspector: ■ hidden: sealed off (flood fill): 1
+inspector: exact check of drawn sections: 1 ms, 0.1 s ago
+inspector: camera 353.00 103.62 -2099.50 in: air
+inspector: player feet 353.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: dirt (blocks sight) at 296 77 -2100, 62 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 18 4 -132, 65 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 5.1s ago, camera moved 0.0 since (allowed 2.0) | seen via a clear line to 290.7 80.5 -2109.3
+inspector:    line of sight (67 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 17 4 -132, 80 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 5.0s ago, camera moved 0.0 since (allowed 2.5) | seen via a clear line to 274.7 80.5 -2109.3
+inspector:    line of sight (82 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 16 4 -132, 95 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 5.0s ago, camera moved 0.0 since (allowed 3.0) | seen via a clear line to 258.7 80.5 -2109.3
+inspector:    line of sight (98 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 16 3 -132, 101 blocks away | flood fill: not covered | map: not proven hidden | rays: never tested (602 sections in the culling list)
+occluder map: 38 sections proven hidden of 602 tested, 37063 surfaces from 603 sections in 38.7 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 38 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 469 floods made, frozen false
+Server 11.0 ms/tick: world gen 0.0 (budget 44) | entities 0.7 (142 ticked, 514 skipped far away) | block entities 0.0 (14 skipped far away) | other 10.3
+Slowest (per tick): EntityItem 0.7 ms (101), EntityChicken 0.0 ms (19), EntityCow 0.0 ms (4) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 52 culled in view, render distance 12, terrain tests 315/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N11s_fly80_spot_still.png
+
+== N07_still ==  Standing still at spawn
+fps=22  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 72.62 -2099.50 | player eye: 333.50 72.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 188/9200 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=243
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 2.6 ms/tick, 100 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.48 ms/pass, objects=17 hidden=14
+cave culling: skipped 55 of 243 in view (+1 waiting for a re-check) | 142 of 622 around hidden (116 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 206 sections near + 26 further out can't be seen, 470581 blocks filled in 38.3 ms
+AUDIT: 188 sections in view drawn; an exact ray test from this exact spot proves 2 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  243 sections in view, 188 drawn, 55 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 187
+inspector: ■ hidden: behind something (ray check): 37
+inspector: ■ hidden: behind something (depth map): 14
+inspector: ■ hidden: sealed off (flood fill): 4
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 5.2 s ago
+inspector: camera 333.50 72.62 -2099.50 in: air
+inspector: player feet 333.50 71.00 -2099.50 on: leaves | onGround true sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 333 66 -2074, 27 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 20 4 -130, 28 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 4.8s ago, camera moved 0.4 since (allowed 1.0) | seen via a clear line to 322.7 72.5 -2077.3
+inspector:    line of sight (25 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -129, 44 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 4.7s ago, camera moved 0.0 since (allowed 1.4) | seen via a clear line to 322.7 70.0 -2064.5
+inspector:    line of sight (37 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: not proven hidden | rays: HIDDEN 5.0s ago, camera moved 1.0 since (allowed 3.2), buried
+occluder map: 201 sections proven hidden of 618 tested, 26132 surfaces from 514 sections in 24.8 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 201 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 481 floods made, frozen false
+Server 2.6 ms/tick: world gen 0.0 (budget 43) | entities 0.7 (133 ticked, 567 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.9
+Slowest (per tick): EntityItem 0.6 ms (87), EntityElderGuardian 0.0 ms (1), EntityBat 0.0 ms (6) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 55 culled in view, render distance 12, terrain tests 264/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N07_still.png
+
+== N08_after_jumps ==  Three jumps at spawn, stats 1 s after landing
+fps=19  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 73.61 -2099.50 | player eye: 333.50 73.54 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 190/9200 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=243
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 2.1 ms/tick, 100 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.62 ms/pass, objects=17 hidden=14
+cave culling: skipped 53 of 243 in view (+0 waiting for a re-check) | 136 of 622 around hidden (120 buried) | terrain pass: 0 tested in 0.2 ms on 1 threads, 0 queued
+camera speed 0.1 blocks/s, 1 path points per test
+flood fill: 206 sections near + 19 further out can't be seen, 500230 blocks filled in 25.4 ms
+AUDIT: 190 sections in view drawn; an exact ray test from this exact spot proves 2 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  243 sections in view, 190 drawn, 53 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 190
+inspector: ■ hidden: behind something (ray check): 34
+inspector: ■ hidden: behind something (depth map): 17
+inspector: ■ hidden: sealed off (flood fill): 1
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 8.0 s ago
+inspector: camera 333.50 73.61 -2099.50 in: air
+inspector: player feet 333.50 71.92 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.1 b/s
+inspector: crosshair: grass (blocks sight) at 333 67 -2073, 27 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 20 4 -130, 28 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 1.3s ago, camera moved 0.4 since (allowed 1.0) | seen via a clear line to 322.7 72.5 -2077.3
+inspector:    line of sight (25 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -129, 44 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 1.3s ago, camera moved 0.4 since (allowed 1.4) | seen via a clear line to 322.7 73.5 -2061.3
+inspector:    line of sight (40 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: not proven hidden | rays: HIDDEN 7.9s ago, camera moved 0.0 since (allowed 3.2), buried
+occluder map: 178 sections proven hidden of 618 tested, 27822 surfaces from 535 sections in 22.6 ms, 29 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 178 of its hidden still apply (tolerance 1.00..1.00), speed 0.1
+occluder thread: 0 failures, 0 null maps, 487 floods made, frozen false
+Server 2.0 ms/tick: world gen 0.0 (budget 43) | entities 0.7 (133 ticked, 567 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.3
+Slowest (per tick): EntityItem 0.7 ms (87), EntityChicken 0.0 ms (19), EntityElderGuardian 0.0 ms (1) | last autosave 20 ms
+during this capture: at most 0 sections waiting for a re-test, at least 53 culled in view, render distance 12, terrain tests 386/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N08_after_jumps.png
+
+== N09_fly_warmup ==  Flight path once, so both compared flights see generated chunks
+fps=10  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 413.00 103.62 -2099.50 | player eye: 413.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 284/8832 Q: 622+0i  | E: 0/90, B: 0
+hooks: inPass=180 shouldRender=6 renderEntityStatic=0 terrain=326
+entities: checked=89 culled occl=0 dens=0 dist=84 | LOD1=5 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=5 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +14/s received, server 21.1 ms/tick, 150 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.26 ms/pass, objects=14 hidden=9
+cave culling: skipped 41 of 324 in view (+0 waiting for a re-check) | 21 of 443 around hidden (20 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 191 sections near + 1 further out can't be seen, 1095175 blocks filled in 58.8 ms
+AUDIT: 283 sections in view drawn; an exact ray test from this exact spot proves 3 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  324 sections in view, 283 drawn, 41 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 279
+inspector: ■ drawn: not tested yet: 4
+inspector: ■ hidden: behind something (ray check): 7
+inspector: ■ hidden: behind something (depth map): 18
+inspector: ■ hidden: sealed off (flood fill): 15
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 13.2 s ago
+inspector: camera 413.00 103.62 -2099.50 in: air
+inspector: player feet 413.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: leaves at 336 68 -2100, 84 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 4 -132, 76 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 1.2s ago, camera moved 0.0 since (allowed 2.4) | seen via a clear line to 338.7 80.5 -2109.3
+inspector:    line of sight (78 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -132, 91 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 1.2s ago, camera moved 0.0 since (allowed 2.8) | seen via a clear line to 322.7 80.5 -2109.3
+inspector:    line of sight (94 blocks) passes through: leaves x3
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 3 -132, 98 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 1.2s ago, camera moved 0.0 since (allowed 3.0) | seen via a clear line to 323.5 64.5 -2100.0
+inspector:    line of sight (98 blocks) passes through: leaves x7
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 19 3 -132, 112 blocks away | flood fill: not covered | map: not proven hidden | rays: never tested (443 sections in the culling list)
+occluder map: 30 sections proven hidden of 443 tested, 35702 surfaces from 596 sections in 49.9 ms, 19 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 30 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 534 floods made, frozen false
+Server 24.2 ms/tick: world gen 23.5 (budget 38) | entities 1.3 (134 ticked, 397 skipped far away) | block entities 0.0 (7 skipped far away) | other 0.0
+Slowest (per tick): EntityItem 1.1 ms (99), EntityChicken 0.1 ms (12), EntityMinecartChest 0.0 ms (2) | last autosave 31 ms
+during this capture: at most 398 sections waiting for a re-test, at least 31 culled in view, render distance 12, terrain tests 4357/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N09_fly_warmup.png
+
+== N10_fly40_mid ==  Flying east at 40 blocks/s, stats mid-flight
+fps=11  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 333.00 103.62 -2099.50 | player eye: 333.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 210/9200 Q: 859+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=1 renderEntityStatic=0 terrain=228
+entities: checked=70 culled occl=2 dens=0 dist=68 | LOD1=0 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +215/s received, server 23.4 ms/tick, 225 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.55 ms/pass, objects=3 hidden=3
+cave culling: skipped 18 of 228 in view (+0 waiting for a re-check) | 29 of 496 around hidden (22 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 15.1 blocks/s, 1 path points per test
+flood fill: 204 sections near + 4 further out can't be seen, 1122591 blocks filled in 42.4 ms
+AUDIT: 210 sections in view drawn; an exact ray test from this exact spot proves 1 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  228 sections in view, 210 drawn, 18 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 1
+inspector: ■ drawn: tested visible from here: 207
+inspector: ■ drawn: visible earlier, re-check due: 2
+inspector: ■ hidden: behind something (ray check): 9
+inspector: ■ hidden: behind something (depth map): 9
+inspector: exact check of drawn sections: 0 ms, 0.0 s ago
+inspector: camera 333.00 103.62 -2099.50 in: air
+inspector: player feet 333.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 15.1 b/s
+inspector: crosshair: leaves at 284 80 -2100, 54 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 17 5 -132, 55 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 1.7) | seen via a clear line to 288.5 81.7 -2106.0
+inspector:    line of sight (50 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 17 4 -132, 62 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 1.9) | seen via a clear line to 274.7 80.5 -2109.3
+inspector:    line of sight (64 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 16 4 -132, 76 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 2.4) | seen via a clear line to 258.7 80.5 -2109.3
+inspector:    line of sight (78 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 15 4 -132, 91 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 2.8) | seen via a clear line to 242.7 77.5 -2109.3
+inspector:    line of sight (95 blocks) passes only through air
+occluder map: 45 sections proven hidden of 496 tested, 38429 surfaces from 616 sections in 42.9 ms, 18 maps/s
+occluder map drift: camera 0.80 blocks from where the map was made (-0.80 0.00 0.00), 45 of its hidden still apply (tolerance 1.00..1.00), speed 15.1
+occluder thread: 0 failures, 0 null maps, 560 floods made, frozen false
+Server 23.8 ms/tick: world gen 3.8 (budget 35) | entities 1.5 (121 ticked, 562 skipped far away) | block entities 0.0 (15 skipped far away) | other 18.5
+Slowest (per tick): EntityItem 1.5 ms (73), EntityMinecartChest 0.0 ms (4), EntityChicken 0.0 ms (20) | last autosave 31 ms
+during this capture: at most 0 sections waiting for a re-test, at least 9 culled in view, render distance 12, terrain tests 4529/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N10_fly40_mid.png
+
+== N11_fly80_mid ==  Flying east at 80 blocks/s, stats mid-flight
+fps=9  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 353.00 103.62 -2099.50 | player eye: 353.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 258/9200 Q: 423+0i  | E: 0/77, B: 0
+hooks: inPass=154 shouldRender=7 renderEntityStatic=0 terrain=280
+entities: checked=76 culled occl=2 dens=0 dist=68 | LOD1=6 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +139/s received, server 18.2 ms/tick, 224 waiting to generate, client chunks: MultiplayerChunkCache: 575, 575
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.61 ms/pass, objects=12 hidden=6
+cave culling: skipped 23 of 280 in view (+0 waiting for a re-check) | 23 of 506 around hidden (18 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 11.7 blocks/s, 1 path points per test
+flood fill: 205 sections near + 3 further out can't be seen, 1116232 blocks filled in 66.2 ms
+AUDIT: 257 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  280 sections in view, 257 drawn, 23 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 255
+inspector: ■ drawn: visible earlier, re-check due: 2
+inspector: ■ hidden: behind something (ray check): 14
+inspector: ■ hidden: behind something (depth map): 8
+inspector: ■ hidden: sealed off (flood fill): 1
+inspector: exact check of drawn sections: 1 ms, 0.1 s ago
+inspector: camera 353.00 103.62 -2099.50 in: air
+inspector: player feet 353.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 11.7 b/s
+inspector: crosshair: dirt (blocks sight) at 296 77 -2100, 62 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 18 4 -132, 65 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 2.0) | seen via a clear line to 290.7 80.5 -2109.3
+inspector:    line of sight (67 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 17 4 -132, 80 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 2.5) | seen via a clear line to 274.7 80.5 -2109.3
+inspector:    line of sight (82 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 16 4 -132, 95 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.3s ago, camera moved 0.0 since (allowed 3.0) | seen via a clear line to 258.7 80.5 -2109.3
+inspector:    line of sight (98 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 16 3 -132, 101 blocks away | flood fill: not covered | map: not proven hidden | rays: never tested (506 sections in the culling list)
+occluder map: 46 sections proven hidden of 506 tested, 37815 surfaces from 605 sections in 36.6 ms, 16 maps/s
+occluder map drift: camera 0.49 blocks from where the map was made (-0.49 0.00 0.00), 46 of its hidden still apply (tolerance 1.00..1.00), speed 11.7
+occluder thread: 0 failures, 0 null maps, 577 floods made, frozen false
+Server 21.7 ms/tick: world gen 0.5 (budget 28) | entities 0.8 (126 ticked, 548 skipped far away) | block entities 0.0 (13 skipped far away) | other 20.4
+Slowest (per tick): EntityItem 0.8 ms (79), EntityMinecartChest 0.0 ms (3), EntityChicken 0.0 ms (20) | last autosave 31 ms
+during this capture: at most 249 sections waiting for a re-test, at least 23 culled in view, render distance 12, terrain tests 3629/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N11_fly80_mid.png
+
+== N12_fly80_end ==  80 blocks/s for 40 ticks, screenshot right after stopping, then cave culling off (_off)
+fps=11  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 413.00 103.62 -2099.50 | player eye: 413.00 103.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 294/8832 Q: 412+0i  | E: 0/90, B: 0
+hooks: inPass=180 shouldRender=6 renderEntityStatic=0 terrain=340
+entities: checked=89 culled occl=0 dens=0 dist=84 | LOD1=5 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=5 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +342/s received, server 14.3 ms/tick, 223 waiting to generate, client chunks: MultiplayerChunkCache: 552, 552
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.68 ms/pass, objects=14 hidden=9
+cave culling: skipped 45 of 338 in view (+0 waiting for a re-check) | 24 of 469 around hidden (23 buried) | terrain pass: 0 tested in 0.1 ms on 1 threads, 0 queued
+camera speed 5.9 blocks/s, 1 path points per test
+flood fill: 191 sections near + 2 further out can't be seen, 1171261 blocks filled in 70.7 ms
+AUDIT: 293 sections in view drawn; an exact ray test from this exact spot proves 4 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  338 sections in view, 293 drawn, 45 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 290
+inspector: ■ drawn: not tested yet: 3
+inspector: ■ hidden: behind something (ray check): 9
+inspector: ■ hidden: behind something (depth map): 16
+inspector: ■ hidden: sealed off (flood fill): 19
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 1 ms, 2.4 s ago
+inspector: camera 413.00 103.62 -2099.50 in: air
+inspector: player feet 413.00 102.00 -2099.50 on: air | onGround false sneaking false 1st person, moving 5.9 b/s
+inspector: crosshair: leaves at 336 68 -2100, 84 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 4 -132, 76 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 2.4) | seen via a clear line to 338.7 80.5 -2109.3
+inspector:    line of sight (78 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -132, 91 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 2.8) | seen via a clear line to 322.7 80.5 -2109.3
+inspector:    line of sight (94 blocks) passes through: leaves x3
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 3 -132, 98 blocks away | flood fill: not covered | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 3.0) | seen via a clear line to 323.5 64.5 -2100.0
+inspector:    line of sight (98 blocks) passes through: leaves x7
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 19 3 -132, 112 blocks away | flood fill: not covered | map: not proven hidden | rays: never tested (469 sections in the culling list)
+occluder map: 42 sections proven hidden of 469 tested, 35577 surfaces from 595 sections in 25.2 ms, 19 maps/s
+occluder map drift: camera 0.20 blocks from where the map was made (-0.20 0.00 0.00), 42 of its hidden still apply (tolerance 1.00..1.00), speed 5.9
+occluder thread: 0 failures, 0 null maps, 603 floods made, frozen false
+Server 15.2 ms/tick: world gen 0.0 (budget 29) | entities 1.6 (137 ticked, 508 skipped far away) | block entities 0.0 (12 skipped far away) | other 13.5
+Slowest (per tick): EntityItem 1.6 ms (96), EntitySheep 0.0 ms (0), EntityCow 0.0 ms (4) | last autosave 31 ms
+during this capture: at most 307 sections waiting for a re-test, at least 29 culled in view, render distance 12, terrain tests 5073/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N12_fly80_end.png
+
+== N15_cave ==  Inside a cave, then cave culling off (_off)
+fps=67  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 349.50 18.62 -2145.50 | player eye: 349.50 18.62 -2145.50 | vanilla camera off by 0.10
+vanilla: C: 11/9504 Q: 0+0i  | E: 0/94, B: 0
+hooks: inPass=188 shouldRender=2 renderEntityStatic=0 terrain=47
+entities: checked=93 culled occl=28 dens=0 dist=64 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +153/s received, server 7.9 ms/tick, 198 waiting to generate, client chunks: MultiplayerChunkCache: 594, 594
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.26 ms/pass, objects=35 hidden=34
+cave culling: skipped 36 of 47 in view (+0 waiting for a re-check) | 4 of 542 around hidden (2 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 117 sections near + 497 further out can't be seen, 3686 blocks filled in 0.3 ms
+AUDIT: 11 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  47 sections in view, 11 drawn, 36 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 11
+inspector: ■ hidden: behind something (ray check): 4
+inspector: ■ hidden: sealed off (flood fill): 30
+inspector: ■ hidden: only visible from off screen: 2
+inspector: exact check of drawn sections: 1 ms, 9.0 s ago
+inspector: camera 349.50 18.62 -2145.50 in: air
+inspector: player feet 349.50 17.00 -2145.50 on: water | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: stone (blocks sight) at 349 17 -2137, 9 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 1 -134, 12 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 5.7s ago, camera moved 0.0 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 21 1 -133, 27 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 5.4s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 344.0 29.3 -2128.5
+inspector:    line of sight (21 blocks) passes only through air
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -133, 28 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -132, 43 blocks away | flood fill: unreachable
+occluder map: 507 sections proven hidden of 534 tested, 9327 surfaces from 101 sections in 24.2 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 507 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 649 floods made, frozen false
+Server 10.5 ms/tick: world gen 0.0 (budget 44) | entities 0.7 (113 ticked, 555 skipped far away) | block entities 0.0 (11 skipped far away) | other 9.8
+Slowest (per tick): EntityItem 0.6 ms (89), EntityChicken 0.0 ms (3), EntityCow 0.0 ms (1) | last autosave 31 ms
+during this capture: at most 60 sections waiting for a re-test, at least 33 culled in view, render distance 12, terrain tests 216/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N15_cave.png
+
+== N16_cave_stats ==  Same cave view, F3 + cull boxes + wireframe
+fps=55  simplify=true wireframe=true boxes=true frozen=false
+cull camera: 349.50 18.62 -2145.50 | player eye: 349.50 18.62 -2145.50 | vanilla camera off by 0.10
+vanilla: C: 11/9504 Q: 0+0i  | E: 0/94, B: 0
+hooks: inPass=188 shouldRender=2 renderEntityStatic=0 terrain=47
+entities: checked=93 culled occl=28 dens=0 dist=64 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.4 ms/tick, 198 waiting to generate, client chunks: MultiplayerChunkCache: 594, 594
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.37 ms/pass, objects=35 hidden=34
+cave culling: skipped 36 of 47 in view (+0 waiting for a re-check) | 4 of 542 around hidden (2 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 117 sections near + 497 further out can't be seen, 3686 blocks filled in 0.4 ms
+AUDIT: 11 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  47 sections in view, 11 drawn, 36 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 11
+inspector: ■ hidden: behind something (ray check): 4
+inspector: ■ hidden: sealed off (flood fill): 30
+inspector: ■ hidden: only visible from off screen: 2
+inspector: exact check of drawn sections: 0 ms, 0.1 s ago
+inspector: camera 349.50 18.62 -2145.50 in: air
+inspector: player feet 349.50 17.00 -2145.50 on: water | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: stone (blocks sight) at 349 17 -2137, 9 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 1 -134, 12 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 2.2s ago, camera moved 0.0 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 21 1 -133, 27 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 2.2s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 344.0 29.3 -2128.5
+inspector:    line of sight (21 blocks) passes only through air
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -133, 28 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -132, 43 blocks away | flood fill: unreachable
+occluder map: 507 sections proven hidden of 534 tested, 9327 surfaces from 101 sections in 27.7 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 507 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 650 floods made, frozen false
+Server 1.4 ms/tick: world gen 0.0 (budget 44) | entities 0.7 (113 ticked, 554 skipped far away) | block entities 0.0 (11 skipped far away) | other 0.7
+Slowest (per tick): EntityItem 0.6 ms (89), EntityChicken 0.0 ms (3), EntityCow 0.0 ms (1) | last autosave 31 ms
+during this capture: at most 0 sections waiting for a re-test, at least 36 culled in view, render distance 12, terrain tests 0/s
+particles: live=1 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N16_cave_stats.png
+
+== N17_cave_turn ==  Turning around in the cave (2 s), stats at the end
+fps=48  simplify=true wireframe=false boxes=true frozen=false
+cull camera: 349.50 18.62 -2145.50 | player eye: 349.50 18.62 -2145.50 | vanilla camera off by 0.10
+vanilla: C: 11/9504 Q: 0+0i  | E: 0/94, B: 0
+hooks: inPass=188 shouldRender=2 renderEntityStatic=0 terrain=47
+entities: checked=93 culled occl=28 dens=0 dist=64 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.6 ms/tick, 198 waiting to generate, client chunks: MultiplayerChunkCache: 594, 594
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.30 ms/pass, objects=35 hidden=34
+cave culling: skipped 36 of 47 in view (+0 waiting for a re-check) | 4 of 678 around hidden (2 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 117 sections near + 600 further out can't be seen, 3686 blocks filled in 0.4 ms
+AUDIT: 11 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  47 sections in view, 11 drawn, 36 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 11
+inspector: ■ hidden: behind something (ray check): 4
+inspector: ■ hidden: sealed off (flood fill): 30
+inspector: ■ hidden: only visible from off screen: 2
+inspector: exact check of drawn sections: 0 ms, 0.1 s ago
+inspector: camera 349.50 18.62 -2145.50 in: air
+inspector: player feet 349.50 17.00 -2145.50 on: water | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: stone (blocks sight) at 349 17 -2137, 9 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 1 -134, 12 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 21 1 -133, 27 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 0.4s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 344.0 29.3 -2128.5
+inspector:    line of sight (21 blocks) passes only through air
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -133, 28 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 0 -132, 43 blocks away | flood fill: unreachable
+occluder map: 626 sections proven hidden of 670 tested, 9327 surfaces from 101 sections in 28.7 ms, 4 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 626 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 650 floods made, frozen false
+Server 1.5 ms/tick: world gen 0.0 (budget 43) | entities 0.9 (113 ticked, 553 skipped far away) | block entities 0.0 (11 skipped far away) | other 0.6
+Slowest (per tick): EntityItem 0.8 ms (89), EntityChicken 0.0 ms (3), EntityCow 0.0 ms (1) | last autosave 31 ms
+during this capture: at most 0 sections waiting for a re-test, at least 22 culled in view, render distance 12, terrain tests 179/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N17_cave_turn.png
+
+== N19_cave_back ==  Cave, looking the other way, then cave culling off (_off)
+fps=88  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 349.50 18.62 -2145.50 | player eye: 349.50 18.62 -2145.50 | vanilla camera off by 0.10
+vanilla: C: 4/9504 Q: 0+0i  | E: 0/94, B: 0
+hooks: inPass=188 shouldRender=2 renderEntityStatic=0 terrain=18
+entities: checked=93 culled occl=28 dens=0 dist=64 | LOD1=1 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.5 ms/tick, 198 waiting to generate, client chunks: MultiplayerChunkCache: 594, 594
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.39 ms/pass, objects=35 hidden=34
+cave culling: skipped 14 of 18 in view (+0 waiting for a re-check) | 4 of 678 around hidden (2 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 117 sections near + 600 further out can't be seen, 3686 blocks filled in 0.4 ms
+AUDIT: 4 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  18 sections in view, 4 drawn, 14 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 4
+inspector: ■ hidden: sealed off (flood fill): 14
+inspector: exact check of drawn sections: 0 ms, 4.0 s ago
+inspector: camera 349.50 18.62 -2145.50 in: air
+inspector: player feet 349.50 17.00 -2145.50 on: water | onGround false sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: stone (blocks sight) at 349 18 -2151, 5 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 21 1 -135, 10 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 3.9s ago, camera moved 0.0 since (allowed 1.0) | always drawn: right next to the camera
+inspector:   behind it: hidden: sealed off (flood fill)
+inspector:    section 21 1 -136, 24 blocks away | flood fill: unreachable
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 21 0 -137, 40 blocks away | flood fill: unreachable
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 21 0 -138, 56 blocks away | flood fill: unreachable
+occluder map: 626 sections proven hidden of 670 tested, 9327 surfaces from 101 sections in 28.7 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 626 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 650 floods made, frozen false
+Server 1.6 ms/tick: world gen 0.0 (budget 44) | entities 0.7 (112 ticked, 534 skipped far away) | block entities 0.0 (11 skipped far away) | other 0.9
+Slowest (per tick): EntityItem 0.6 ms (89), EntityChicken 0.0 ms (2), EntityCow 0.0 ms (1) | last autosave 31 ms
+during this capture: at most 0 sections waiting for a re-test, at least 14 culled in view, render distance 12, terrain tests 4/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N19_cave_back.png
+
+== N20_benchmark ==  The built-in benchmark at spawn (Simplify on vs off)
+fps=22  simplify=true wireframe=false boxes=false frozen=false
+cull camera: 333.50 72.62 -2099.50 | player eye: 333.50 72.62 -2099.50 | vanilla camera off by 0.10
+vanilla: C: 185/9568 Q: 0+0i  | E: 0/71, B: 0
+hooks: inPass=142 shouldRender=4 renderEntityStatic=0 terrain=243
+entities: checked=70 culled occl=8 dens=0 dist=59 | LOD1=3 LOD2=0 LOD3=0 impostorsDrawn=0 looks=1
+adaptive: mobs on screen=0 cut1=1024.0 cut2=1024.0 cut3=1024.0 | particles on screen=0 factor=1 nearCut=1024.0 thinned=0
+chunks: +0/s received, server 1.8 ms/tick, 273 waiting to generate, client chunks: MultiplayerChunkCache: 598, 598
+block entities: checked=0 culled occl=0 dist=0
+occlusion thread: 0.19 ms/pass, objects=17 hidden=14
+cave culling: skipped 58 of 243 in view (+0 waiting for a re-check) | 130 of 748 around hidden (113 buried) | terrain pass: 0 tested in 0.0 ms on 1 threads, 0 queued
+camera speed 0.0 blocks/s, 1 path points per test
+flood fill: 206 sections near + 87 further out can't be seen, 461612 blocks filled in 26.9 ms
+AUDIT: 185 sections in view drawn; an exact ray test from this exact spot proves 0 of them can't be seen (0 within 64 blocks)
+inspector: Simplify inspector  243 sections in view, 185 drawn, 58 culled
+inspector: ■ DRAWN BUT CAN'T BE SEEN (missed): 0
+inspector: ■ drawn: tested visible from here: 185
+inspector: ■ hidden: behind something (ray check): 38
+inspector: ■ hidden: behind something (depth map): 17
+inspector: ■ hidden: sealed off (flood fill): 2
+inspector: ■ hidden: only visible from off screen: 1
+inspector: exact check of drawn sections: 0 ms, 54.5 s ago
+inspector: camera 333.50 72.62 -2099.50 in: air
+inspector: player feet 333.50 71.00 -2099.50 on: leaves | onGround true sneaking false 1st person, moving 0.0 b/s
+inspector: crosshair: grass (blocks sight) at 333 66 -2074, 27 blocks
+inspector: ▶ looked at: drawn: tested visible from here
+inspector:    section 20 4 -130, 28 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 7.4s ago, camera moved 0.0 since (allowed 1.0) | seen via a clear line to 322.7 72.5 -2077.3
+inspector:    line of sight (25 blocks) passes only through air
+inspector:   behind it: drawn: tested visible from here
+inspector:    section 20 4 -129, 44 blocks away | flood fill: reachable | map: not proven hidden | rays: visible 7.4s ago, camera moved 0.0 since (allowed 1.4) | seen via a clear line to 322.7 70.0 -2064.5
+inspector:    line of sight (37 blocks) passes only through air
+inspector:   behind it: not in the renderer's list (renderer culled it / empty)
+inspector:    section 20 3 -129, 47 blocks away | flood fill: unreachable
+inspector:   behind it: hidden: behind something (ray check)
+inspector:    section 20 3 -128, 62 blocks away | flood fill: not covered | map: not proven hidden | rays: HIDDEN 7.4s ago, camera moved 0.0 since (allowed 3.1), buried
+occluder map: 316 sections proven hidden of 744 tested, 26298 surfaces from 523 sections in 122.7 ms, 0 maps/s
+occluder map drift: camera 0.00 blocks from where the map was made (0.00 0.00 0.00), 316 of its hidden still apply (tolerance 1.00..1.00), speed 0.0
+occluder thread: 0 failures, 0 null maps, 658 floods made, frozen false
+Server 1.8 ms/tick: world gen 0.0 (budget 43) | entities 0.6 (112 ticked, 548 skipped far away) | block entities 0.0 (13 skipped far away) | other 1.2
+Slowest (per tick): EntityItem 0.6 ms (87), EntityElderGuardian 0.0 ms (1), EntityBat 0.0 ms (6) | last autosave 127 ms
+during this capture: at most 110 sections waiting for a re-test, at least 0 culled in view, render distance 12, terrain tests 65/s
+particles: live=0 checked=0 culled occl=0 dist=0 dens=0 gpu=0
+gpu particles: off
+screenshot: screenshots/simplify_N20_benchmark.png
