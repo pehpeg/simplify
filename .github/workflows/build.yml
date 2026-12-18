@@ -33,6 +33,8 @@ jobs:
 
       - name: Build VulkanMod-Next (Simplify's modified copy)
         run: |
+          # shader compiler, so edited shaders are rebuilt (the committed .spv is used otherwise)
+          sudo apt-get install -y -q glslang-tools >/dev/null || true
           cd vulkanmod-next
           chmod +x gradlew
           ./gradlew --no-daemon build -x test

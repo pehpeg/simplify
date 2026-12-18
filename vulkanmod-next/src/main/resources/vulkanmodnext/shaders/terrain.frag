@@ -1020,6 +1020,24 @@ const float FOLIAGE_UPRIGHT = 0.65;
 // photograph's.
 const float FACING_CURVE = 0.35;
 
+// Simplify: how many light levels a face turned fully away from a dynamic light loses, at full
+// directional strength (half of it at the usual 50%).
+const float FACING_LEVELS = 3.0;
+// Simplify: how wide, in light-map coordinates (16/256 is one level), the blend between the
+// game's block light and a dynamic light is.
+const float LIGHT_BLEND = 0.15;
+
+// b is the dynamic light; the blend narrows to nothing as it fades to the bottom of the light map,
+// so the edge of its reach (and every dark surface it doesn't reach) is exactly max(), with no ring.
+float softMax(float a, float b, float k) {
+    k *= clamp((b - 8.0 / 256.0) / k, 0.0, 1.0);
+    if (k < 1.0e-4) {
+        return max(a, b);
+    }
+    float h = max(k - abs(a - b), 0.0) / k;
+    return max(a, b) + h * h * k * 0.25;
+}
+
 /**
  * How much of a source's light a face turned this way receives.
  *
@@ -1591,7 +1609,12 @@ void main() {
             // points — so a dropped torch lights the underside of the floor it
             // sits on exactly as brightly as the top. The strength is how far
             // to go from vanilla's answer towards this one.
-            level *= mix(1.0, directionalTerm(normal, toSource, distance, backFace), directional);
+            //
+            // Taken off the level rather than multiplied into it (Simplify): the light map is steep, so
+            // halving a level of 10 to 5 turned every wall the torch met at an angle nearly black while
+            // the one facing it stayed lit — a held torch lit "some things" and a placed one lit all.
+            // At most FACING_LEVELS levels at full strength, for a face turned fully away.
+            level -= (1.0 - directionalTerm(normal, toSource, distance, backFace)) * 2.0 * FACING_LEVELS * directional;
         }
         if (level > 0.0 && tracedLights < maxTracedLights && distance <= tracedCutoff) {
             // Counted rather than bounded by the loop: a fragment usually has
@@ -1631,7 +1654,10 @@ void main() {
     // look lit rather than filled, and it is also what makes a cave lit from
     // beyond that range go dark — so which of the two wins is the player's to
     // choose and not ours.
-    blockLight = max(blockLight * (1.0 - frame.lightShadow.y), tracedBlock);
+    // A soft maximum, not max() (Simplify): the game's block light is interpolated across each
+    // triangle and the carried light falls off in a sphere, and the line where one overtakes the
+    // other was a hard-edged patch on a wall with the triangle's diagonal running through it.
+    blockLight = softMax(blockLight * (1.0 - frame.lightShadow.y), tracedBlock, LIGHT_BLEND);
     // The sun's shadow, and it moves the sky light rather than multiplying the
     // result.
     //
